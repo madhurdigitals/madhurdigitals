@@ -329,6 +329,7 @@ async function saveStaffEdit(id) {
   });
   const newPhoto = document.getElementById("edit_photo_file")?.files[0] || null;
   const oldPhoto = staffEditPhotoLink;
+  const removePhoto = typeof mdPhotoRemoveAsked === "function" && mdPhotoRemoveAsked();   // P2b.7
   const btn = document.getElementById("staffSaveBtn");
   btn.disabled = true; btn.innerText = "⏳ Saving…";
   const res = await updateStaff(data);
@@ -340,6 +341,9 @@ async function saveStaffEdit(id) {
       await replacePhotoSafely(newPhoto, sessionStorage.getItem("school_id"), school, id, oldPhoto, true);
       showToast("Photo updated");
     } catch (err) { showToast("Details saved, but the photo was NOT changed: " + (err.message || "upload failed")); }
+  } else if (removePhoto && oldPhoto) {
+    try { await mdPhotoRemoveSaved(school, id, oldPhoto, true); showToast("Photo removed"); }
+    catch (err) { showToast("Details saved, but the photo was NOT removed: " + (err.message || "no answer from the server")); }
   }
   loadStaffRecent();
 }

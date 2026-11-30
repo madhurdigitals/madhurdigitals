@@ -747,6 +747,7 @@ async function saveEdit(student_id) {
   const newPhotoFile = document.getElementById("edit_photo_file")?.files[0] || null;
   const oldPhotoLink = currentEditPhotoLink;
   const editSchoolId = sessionStorage.getItem("school_id");
+  const removePhoto = typeof mdPhotoRemoveAsked === "function" && mdPhotoRemoveAsked();   // P2b.7: Photo ▾ → Remove
 
   // find row in table FIRST (for instant update)
   const rows = document.querySelectorAll("#recentTable tr");
@@ -788,6 +789,9 @@ async function saveEdit(student_id) {
       console.error("Photo update failed:", err);
       showToast("Details saved, but the photo was NOT changed: " + (err.message || "upload failed"));
     }
+  } else if (removePhoto && oldPhotoLink) {
+    try { await mdPhotoRemoveSaved(school, student_id, oldPhotoLink, false); showToast("Photo removed"); }
+    catch (err) { showToast("Details saved, but the photo was NOT removed: " + (err.message || "no answer from the server")); }
   }
 
   // STEP 3: fetch latest backend data
@@ -1221,7 +1225,7 @@ function formatDOB(value) {
 /* ── P2a: "?" tips next to a box's name (hover or click to read; Tab skips them) ── */
 function mdTipText(input) {
   const id = input.id || "";
-  if (id === "studentPhoto") return "Choose a clear face photo, or use Take Photo for the camera.";
+  if (id === "studentPhoto") return "Tap the photo box to open the camera, or use Photo \u25BE to choose a file.";   // P2b.7
   if (input.dataset.dobBound === "1" || id === "dob" || /(^|_)dob$/.test(id)) {
     const staff = input.dataset.personKind === "staff";
     return "Type 8 digits: 12072001 becomes 12/07/2001. Age must be " + (staff ? "12 to 100 for staff." : "1 to 80 for students.");

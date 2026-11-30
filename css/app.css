@@ -1152,3 +1152,114 @@ a.md-login__mark:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
   /* on a phone the file box shows only its button; the chosen photo appears in the small picture */
   .md-records .photo-upload-wrap input[type="file"] { font-size: 0; flex: 0 0 auto; }
 }
+
+/* =====================================================================
+   P2b.7: one Photo ▾ button (forms and edit popups) + the camera box
+   ===================================================================== */
+.md-photo { display: flex !important; align-items: center; gap: 12px; flex-wrap: nowrap !important; min-width: 0; position: relative; }
+.md-photo input[type="file"], .md-photo .camera-btn { display: none !important; }
+.md-photo__side { position: relative; display: inline-flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.md-photo__btn { font: inherit; font-size: 13px; font-weight: 600; height: 34px; padding: 0 12px; border: 1px solid var(--md-line-2); border-radius: var(--md-r-sm); background: var(--md-surface); color: var(--md-ink); cursor: pointer; white-space: nowrap; }
+.md-photo__btn:hover { border-color: var(--md-ink-3); }
+.md-photo__btn:focus-visible, .md-photo__box:focus-visible, .md-photo__menu button:focus-visible { outline: none; box-shadow: var(--md-focus); }
+.md-photo__note { font-size: 12px; color: var(--md-ink-2); }
+.md-photo__note:empty { display: none; }
+/* Add records / Staff entry: the box is the camera button */
+.md-photo__box { flex: 0 0 auto; width: 72px; height: 72px; padding: 0; border: 1px dashed var(--md-line-2); border-radius: var(--md-r-sm); background: var(--md-surface-2); color: var(--md-ink-2); cursor: pointer; overflow: hidden; display: grid; place-items: center; }
+.md-photo__box:hover { border-color: var(--md-action); color: var(--md-action); }
+.md-photo__box img { width: 100% !important; height: 100% !important; object-fit: cover; border: 0 !important; border-radius: 0 !important; display: block; }
+.md-photo__box img[src=""], .md-photo__box img:not([src]) { display: none !important; }
+.md-photo__ph { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; line-height: 1.1; }
+.md-photo__box img:not([src=""]):not([style*="none"]) + .md-photo__ph { display: none; }
+/* edit popups: the small picture */
+.md-photo__pic { flex: 0 0 auto; display: inline-flex; }
+.md-photo__pic img { width: 56px !important; height: 56px !important; object-fit: cover; border-radius: 6px; border: 1px solid var(--md-line); }
+.md-photo__pic .no-photo-label { width: 56px; height: 56px; display: inline-grid; place-items: center; text-align: center; font-size: 10px; line-height: 1.1; color: var(--md-ink-3); border: 1px dashed var(--md-line-2); border-radius: 6px; }
+.md-photo__pic .md-photo__gone { color: var(--md-danger); border-color: var(--md-danger); }
+/* the menu */
+.md-photo__menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; min-width: 160px; padding: 4px; background: var(--md-surface); border: 1px solid var(--md-line); border-radius: var(--md-r-sm); box-shadow: var(--md-shadow-2); display: flex; flex-direction: column; }
+.md-photo__menu button { font: inherit; font-size: 14px; text-align: left; padding: 9px 12px; min-height: 40px; border: 0; border-radius: 4px; background: none; color: var(--md-ink); cursor: pointer; }
+.md-photo__menu button:hover { background: var(--md-tint); }
+.md-photo__menu button.is-danger { color: var(--md-danger); }
+
+/* the camera */
+.md-cam { position: fixed; inset: 0; z-index: 1000001; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 20, 28, .62); }
+.md-cam[hidden] { display: none; }
+.md-cam__box { width: 480px; max-width: 100%; max-height: 100%; overflow: auto; background: var(--md-surface); color: var(--md-ink); border-radius: var(--md-r-lg); box-shadow: var(--md-shadow-3); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.md-cam__head { display: flex; align-items: center; justify-content: space-between; }
+.md-cam__head h3 { margin: 0; font-size: 18px; font-weight: 700; }
+.md-cam__x { font: inherit; font-size: 16px; width: 36px; height: 36px; border: 0; border-radius: var(--md-r-sm); background: none; color: var(--md-ink-2); cursor: pointer; }
+.md-cam__x:hover { background: var(--md-surface-2); color: var(--md-ink); }
+.md-cam__stage { position: relative; background: #000; border-radius: var(--md-r-md); overflow: hidden; aspect-ratio: 4 / 3; display: grid; place-items: center; }
+.md-cam__stage[hidden] { display: none; }
+.md-cam__video, .md-cam__shot { width: 100%; height: 100%; object-fit: contain; display: block; }
+.md-cam__video[hidden], .md-cam__shot[hidden], .md-cam__wait[hidden] { display: none; }
+.md-cam__wait { margin: 0; color: #fff; font-size: 14px; }
+.md-cam__msg { font-size: 14px; line-height: 1.5; }
+.md-cam__msg[hidden] { display: none; }
+.md-cam__msg .md-cam__title { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+.md-cam__msg ol { margin: 0 0 8px; padding-left: 20px; }
+.md-cam__msg li { margin: 4px 0; }
+.md-cam__msg .md-cam__note { margin: 0; color: var(--md-ink-2); }
+.md-cam__bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+.md-cam__picklbl { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--md-ink-2); margin-right: auto; min-width: 0; }
+.md-cam__pick { font: inherit; font-size: 13px; height: 36px; max-width: 220px; border: 1px solid var(--md-line-2); border-radius: var(--md-r-sm); background: var(--md-surface); color: var(--md-ink); }
+body.md-cam-open { overflow: hidden; }
+body.md-cam-open .md-tabbar { display: none !important; }
+@media (max-width: 600px) {
+  .md-cam { padding: 0; align-items: stretch; }
+  .md-cam__box { width: 100%; border-radius: 0; padding: 12px; }
+  .md-cam__stage { aspect-ratio: auto; flex: 1 1 auto; min-height: 0; }
+  .md-cam__bar .md-btn { flex: 1 1 auto; min-height: 44px; }
+}
+
+/* =====================================================================
+   Records P2b.7: More filters gets Done (and ✖ on a phone); phone filter area in two short lines;
+   the list of selected students
+   ===================================================================== */
+.md-records .md-rec__morehead { display: none; }
+.md-records .md-rec__morefoot { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.md-records .md-rec__moredone { min-width: 96px; }
+.md-records .md-rec__group--list[hidden] { display: none; }
+@media (max-width: 699px) {
+  /* line 1: search · line 2: More filters | Table | Cards | Select */
+  .md-records .md-rec__bar { gap: 8px; }
+  .md-records .md-rec__bar .filter-col.md-rec__search { flex: 1 1 100%; order: -1; }
+  .md-records .md-rec__bar .filter-col:has(#mdRecMoreBtn) { flex: 1 1 0; min-width: 0; }
+  .md-records .md-rec__bar .md-rec__viewcol { flex: 1.2 1 0; min-width: 0; }
+  .md-records .md-rec__bar > #mdRecSelectBtn { flex: 0 0 auto; width: auto; height: 40px; padding: 0 12px; font-size: 13px; margin: 0; }
+  .md-records .md-rec__bar > #mdRecSelectBtn[hidden] { display: none; }
+  .md-records .md-rec__bar .md-rec__morebtn, .md-records .md-rec__bar .md-rec__view button { height: 40px; }
+  /* the panel: full height on the page (no inner scroll), Done stays in reach above the bottom bar */
+  .md-records .md-rec__more { max-height: none; overflow: visible; padding: 12px; gap: 14px; }
+  .md-records .md-rec__morehead { display: flex; align-items: center; justify-content: space-between; margin: -4px 0 -6px; }
+  .md-records .md-rec__moretitle { font-weight: 700; font-size: 15px; color: var(--md-ink); }
+  .md-records .md-rec__morex { font: inherit; font-size: 15px; width: 40px; height: 40px; border: 0; border-radius: var(--md-r-sm); background: none; color: var(--md-ink-2); cursor: pointer; }
+  .md-records .md-rec__morex:hover { background: var(--md-surface); color: var(--md-ink); }
+  .md-records .md-rec__group--list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--md-line); }
+  .md-records .md-rec__group--list > .filter-col { display: flex !important; flex-direction: column; gap: 4px; width: 100%; }
+  .md-records .md-rec__group--list > .filter-col[style*="display: none"] { display: none !important; }
+  .md-records .md-rec__group--list .filter-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; margin: 0; font-size: 12px; font-weight: 600; color: var(--md-ink-2); }
+  .md-records .md-rec__group--list .md-rec__colscol > .filter-label { display: none; }
+  .md-records .md-rec__group--list .filter-input, .md-records .md-rec__group--list .dropdown-btn { width: 100%; height: 40px; }
+  .md-records .md-rec__group--list .md-rec__morebtn { width: 100%; height: 40px; }
+  .md-records .md-rec__group--list .dropdown-content { position: static; width: 100%; max-height: 50vh; margin-top: 4px; }
+  .md-records .md-rec__group--list .md-rec__cols { position: static; width: 100%; max-height: none; margin-top: 4px; box-shadow: none; }
+  .md-records .md-rec__morefoot { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 5; margin: 0 -12px -12px; padding: 10px 12px; background: var(--md-surface-2); border-top: 1px solid var(--md-line); }
+  .md-records .md-rec__moredone { width: 100%; min-height: 44px; }
+}
+
+/* selected students: "3 selected ▾" opens the list; each can be dropped with ✖ */
+.md-records .md-rec__selbtn { font: inherit; font-size: 13px; color: var(--md-ink); background: var(--md-surface); border: 1px solid var(--md-line-2); border-radius: var(--md-r-sm); height: 32px; padding: 0 10px; cursor: pointer; white-space: nowrap; }
+.md-records .md-rec__selbtn:hover { border-color: var(--md-ink-3); }
+.md-records .md-rec__selbtn:focus-visible, .md-records .md-rec__selx:focus-visible { outline: none; box-shadow: var(--md-focus); }
+.md-records .md-rec__selhidden { font-size: 12px; font-weight: 600; color: var(--md-warning); }
+.md-records .md-rec__sellist { flex: 1 1 100%; order: 10; list-style: none; margin: 4px 0 0; padding: 4px; max-height: 40vh; overflow: auto; background: var(--md-surface); border: 1px solid var(--md-line); border-radius: var(--md-r-sm); }
+.md-records .md-rec__sellist li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 4px; font-size: 13px; }
+.md-records .md-rec__sellist li + li { border-top: 1px solid var(--md-line); }
+.md-records .md-rec__sellist .md-rec__selid { font-variant-numeric: tabular-nums; color: var(--md-ink-2); min-width: 54px; }
+.md-records .md-rec__sellist .md-rec__selname { font-weight: 600; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-records .md-rec__sellist .md-rec__selcls { color: var(--md-ink-2); white-space: nowrap; }
+.md-records .md-rec__sellist .md-rec__seltag { font-size: 11px; font-weight: 600; color: var(--md-warning); background: var(--md-warning-tint); padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
+.md-records .md-rec__selx { flex: 0 0 auto; font: inherit; font-size: 13px; width: 32px; height: 32px; border: 0; border-radius: 4px; background: none; color: var(--md-ink-2); cursor: pointer; }
+.md-records .md-rec__selx:hover { background: var(--md-danger-tint); color: var(--md-danger); }

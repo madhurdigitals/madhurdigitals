@@ -77,6 +77,9 @@
     </div>
 
     <div id="mdRecMore" class="md-rec__more" hidden>
+      <div class="md-rec__morehead"><span class="md-rec__moretitle">Filters</span><button type="button" class="md-rec__morex" aria-label="Close filters" onclick="msMoreDone()">✖</button></div>
+      <!-- P2b.7: on a phone, Show / Class-Section / Columns move in here (same boxes, same ids) -->
+      <div class="md-rec__group md-rec__group--list" id="mdRecMoreList" hidden></div>
       <div class="md-rec__group">
         <div class="md-rec__gtitle">Missing</div>
         <div id="mdRecMissing" class="md-rec__ticks"></div>
@@ -99,6 +102,7 @@
           <option value="">All Users</option>
         </select>
       </div>
+      <div class="md-rec__morefoot"><button type="button" class="md-btn md-btn--primary md-rec__moredone" id="mdRecMoreDone" onclick="msMoreDone()">Done</button></div>
     </div>
 
     <div class="md-rec__chipsline">

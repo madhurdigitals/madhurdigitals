@@ -436,7 +436,8 @@ if (typeof mdTipText !== "function") {
   // eslint-disable-next-line no-var
   var mdTipText = function (input) {
     const id = input.id || "";
-    if (id === "studentPhoto" || id === "edit_photo_file") return "Choose a clear face photo.";
+    if (id === "studentPhoto") return "Tap the photo box to open the camera, or use Photo \u25BE to choose a file.";   // P2b.7
+    if (id === "edit_photo_file") return "Use Photo \u25BE to take, upload or remove the photo. It changes when you press Save.";
     if (input.dataset.dobBound === "1" || id === "dob" || /(^|_)dob$/.test(id)) {
       const staff = input.dataset.personKind === "staff";
       return "Type 8 digits: 12072001 becomes 12/07/2001. Age must be " + (staff ? "12 to 100 for staff." : "1 to 80 for students.");
@@ -1188,3 +1189,352 @@ async function restoreStudentsMany(ids)  { return apiGet({ action: "restoreStude
 async function purgeStudentsMany(ids)    { return apiGet({ action: "purgeStudentsMany", ids: ids.join(",") }); }
 async function restoreStaffMany(items)   { return apiGet({ action: "restoreStaffMany", items: items.join(",") }); }
 async function purgeStaffMany(items)     { return apiGet({ action: "purgeStaffMany", items: items.join(",") }); }
+
+
+
+/* =====================================================================
+   P2b.7: CAMERA + ONE "Photo ▾" BUTTON (Add records, Staff entry and the 4 edit popups)
+   - mdCameraOpen(onFile): camera inside the page (laptop webcam, USB camera or phone), live preview,
+     Capture → Retake / Use photo. Phones start on the back camera; the last camera used is remembered.
+   - Camera blocked or missing: a box says why, how to allow it on this device, and offers the
+     phone's own camera app (needs no permission) or Choose file - a photo can always be added.
+   - Every .photo-upload-wrap on those pages gets the Photo ▾ button. The file box (#studentPhoto /
+     #edit_photo_file) stays and is hidden, so saving works exactly as before.
+   ===================================================================== */
+const MD_CAM = { stream: null, onFile: null, devices: [], opener: null, canvas: null, token: 0 };
+function mdCamPrefs() { try { return JSON.parse(localStorage.getItem("mdCam") || "{}") || {}; } catch (e) { return {}; } }
+function mdCamSavePrefs(p) { try { localStorage.setItem("mdCam", JSON.stringify(Object.assign(mdCamPrefs(), p))); } catch (e) { /* private mode */ } }
+function mdIsTouch() { return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); }
+function mdCamEl() {
+  let el = document.getElementById("mdCam");
+  if (el) return el;
+  el = document.createElement("div");
+  el.id = "mdCam"; el.className = "md-cam"; el.hidden = true;
+  el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "mdCamTitle");
+  el.innerHTML = `<div class="md-cam__box">
+      <div class="md-cam__head"><h3 id="mdCamTitle">Take photo</h3><button type="button" class="md-cam__x" data-cam="close" aria-label="Close">✖</button></div>
+      <div class="md-cam__stage"><video class="md-cam__video" playsinline autoplay muted></video><img class="md-cam__shot" alt="Captured photo" hidden><p class="md-cam__wait">Starting camera…</p></div>
+      <div class="md-cam__msg" hidden></div>
+      <div class="md-cam__bar"></div>
+    </div>`;
+  el.addEventListener("click", e => {
+    e.stopPropagation();                               // the edit popup underneath must not take this as "a click outside"
+    const b = e.target.closest && e.target.closest("[data-cam]");
+    if (!b) return;
+    const a = b.dataset.cam;
+    if (a === "close") mdCameraClose();
+    else if (a === "capture") mdCamCapture();
+    else if (a === "retake") mdCamRetake();
+    else if (a === "use") mdCamUse();
+    else if (a === "switch") mdCamSwitch();
+    else if (a === "retry") mdCamStart();
+    else if (a === "app") mdCamPickFile(true);
+    else if (a === "file") mdCamPickFile(false);
+  });
+  el.addEventListener("change", e => { if (e.target.classList.contains("md-cam__pick")) mdCamStart(e.target.value); });
+  document.body.appendChild(el);
+  return el;
+}
+function mdCameraOpen(onFile) {
+  const el = mdCamEl();
+  MD_CAM.onFile = onFile; MD_CAM.opener = document.activeElement;
+  el.hidden = false;
+  document.body.classList.add("md-cam-open");
+  mdCamStart();
+}
+function mdCamStop() {
+  if (MD_CAM.stream) { MD_CAM.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) { /* already stopped */ } }); }
+  MD_CAM.stream = null;
+}
+function mdCameraClose() {
+  MD_CAM.token++;
+  mdCamStop();
+  const el = document.getElementById("mdCam");
+  if (el) { el.hidden = true; const v = el.querySelector("video"); if (v) v.srcObject = null; }
+  document.body.classList.remove("md-cam-open");
+  const o = MD_CAM.opener; MD_CAM.opener = null; MD_CAM.onFile = null;
+  if (o && o.focus && o.isConnected) { try { o.focus(); } catch (e) { /* gone */ } }
+}
+function mdCamView(state, msgHtml) {
+  const el = mdCamEl();
+  const video = el.querySelector("video"), shot = el.querySelector(".md-cam__shot"), wait = el.querySelector(".md-cam__wait");
+  const msg = el.querySelector(".md-cam__msg"), bar = el.querySelector(".md-cam__bar"), stage = el.querySelector(".md-cam__stage");
+  stage.hidden = state === "problem";
+  video.hidden = state !== "live"; shot.hidden = state !== "shot"; wait.hidden = state !== "wait";
+  msg.hidden = !msgHtml; msg.innerHTML = msgHtml || "";
+  const touch = mdIsTouch(), many = MD_CAM.devices.length > 1;
+  let html = "";
+  if (state === "live") {
+    if (many && !touch) {
+      const cur = MD_CAM.stream && MD_CAM.stream.getVideoTracks()[0] && MD_CAM.stream.getVideoTracks()[0].getSettings().deviceId;
+      html += `<label class="md-cam__picklbl">Camera <select class="md-cam__pick">${MD_CAM.devices.map((d, i) =>
+        `<option value="${mdEsc(d.deviceId)}"${d.deviceId === cur ? " selected" : ""}>${mdEsc(d.label || "Camera " + (i + 1))}</option>`).join("")}</select></label>`;
+    }
+    if (many && touch) html += `<button type="button" class="md-btn md-btn--secondary" data-cam="switch">⟲ Switch camera</button>`;
+    html += `<button type="button" class="md-btn md-btn--primary" data-cam="capture">Capture</button>`;
+    html += `<button type="button" class="md-btn md-btn--secondary" data-cam="close">Cancel</button>`;
+  } else if (state === "shot") {
+    html += `<button type="button" class="md-btn md-btn--secondary" data-cam="retake">Retake</button>`;
+    html += `<button type="button" class="md-btn md-btn--primary" data-cam="use">Use photo</button>`;
+  } else if (state === "problem") {
+    html += `<button type="button" class="md-btn md-btn--primary" data-cam="retry">Try again</button>`;
+    if (touch) html += `<button type="button" class="md-btn md-btn--secondary" data-cam="app">Use phone's camera app</button>`;
+    html += `<button type="button" class="md-btn md-btn--secondary" data-cam="file">Choose file</button>`;
+    html += `<button type="button" class="md-btn md-btn--secondary" data-cam="close">Cancel</button>`;
+  } else {
+    html += `<button type="button" class="md-btn md-btn--secondary" data-cam="close">Cancel</button>`;
+  }
+  bar.innerHTML = html;
+  const first = bar.querySelector(".md-btn--primary") || bar.querySelector("button");
+  if (first && first.focus) { try { first.focus(); } catch (e) { /* not shown yet */ } }
+}
+// the steps that unblock the camera, for the device in hand
+function mdCamHowTo() {
+  const ua = navigator.userAgent || "", host = mdEsc(location.hostname || "this site");
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && mdIsTouch())) {
+    return `<ol><li>Open the iPhone <b>Settings</b> app → <b>Safari</b> → <b>Camera</b>.</li><li>Choose <b>Ask</b> or <b>Allow</b>.</li><li>Come back here and tap <b>Try again</b>.</li></ol>`;
+  }
+  if (/Android/i.test(ua)) {
+    return `<ol><li>Open <b>Chrome</b> → ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Camera</b>.</li><li>Tap <b>${host}</b> and choose <b>Allow</b>.</li>
+      <li>Still blocked? Phone <b>Settings</b> → <b>Apps</b> → <b>Chrome</b> → <b>Permissions</b> → <b>Camera</b> → <b>Allow</b>.</li><li>Come back here and tap <b>Try again</b>.</li></ol>`;
+  }
+  return `<ol><li>Click the camera or lock icon at the left of the address bar.</li><li>Set <b>Camera</b> to <b>Allow</b>.</li>
+    <li>On Windows also check <b>Settings</b> → <b>Privacy</b> → <b>Camera</b> lets the browser use it.</li><li>Click <b>Try again</b>.</li></ol>`;
+}
+function mdCamProblem(kind) {
+  mdCamStop();
+  const touch = mdIsTouch();
+  const other = touch ? "Or use the phone's camera app, or choose a photo file." : "Or choose a photo file.";
+  let html;
+  if (kind === "blocked") html = `<p class="md-cam__title">Camera is blocked for this site</p>${mdCamHowTo()}<p class="md-cam__note">${other}</p>`;
+  else if (kind === "busy") html = `<p class="md-cam__title">The camera is being used by another app</p><p>Close the other app (video call, camera), then try again.</p><p class="md-cam__note">${other}</p>`;
+  else html = `<p class="md-cam__title">No camera found</p><p>Connect a camera and try again.</p><p class="md-cam__note">${other}</p>`;
+  mdCamView("problem", html);
+}
+async function mdCamStart(deviceId) {
+  const token = ++MD_CAM.token;
+  mdCamStop();
+  mdCamView("wait");
+  const md = navigator.mediaDevices;
+  if (!md || !md.getUserMedia) return mdCamProblem("none");
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      const st = await navigator.permissions.query({ name: "camera" });
+      if (token !== MD_CAM.token) return;
+      if (st && st.state === "denied") return mdCamProblem("blocked");
+    }
+  } catch (e) { /* this browser cannot say: just try */ }
+  const p = mdCamPrefs();
+  const want = deviceId || p.deviceId || "";
+  const facing = { facingMode: { ideal: p.facing || "environment" } };   // phones: back camera first
+  const size = { width: { ideal: 1280 }, height: { ideal: 960 } };
+  let stream = null, err = null;
+  try { stream = await md.getUserMedia({ audio: false, video: Object.assign(want ? { deviceId: { exact: want } } : facing, size) }); }
+  catch (e) { err = e; }
+  if (!stream && want && err && /Overconstrained|NotFound/.test(err.name || "")) {   // the remembered camera is gone
+    mdCamSavePrefs({ deviceId: "" });
+    try { stream = await md.getUserMedia({ audio: false, video: Object.assign({}, facing, size) }); err = null; } catch (e) { err = e; }
+  }
+  if (token !== MD_CAM.token) { if (stream) stream.getTracks().forEach(t => t.stop()); return; }
+  if (!stream) {
+    const n = (err && err.name) || "";
+    return mdCamProblem(/NotAllowed|Security|PermissionDenied/.test(n) ? "blocked" : /NotReadable|TrackStart|Abort/.test(n) ? "busy" : "none");
+  }
+  MD_CAM.stream = stream;
+  const track = stream.getVideoTracks()[0];
+  const set = (track && track.getSettings) ? track.getSettings() : {};
+  if (deviceId || set.deviceId) mdCamSavePrefs({ deviceId: deviceId || set.deviceId || "", facing: set.facingMode || p.facing || "environment" });
+  try { MD_CAM.devices = (await md.enumerateDevices()).filter(d => d.kind === "videoinput"); } catch (e) { MD_CAM.devices = []; }
+  if (token !== MD_CAM.token) return;
+  const video = mdCamEl().querySelector("video");
+  video.srcObject = stream;
+  try { const pr = video.play && video.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* autoplay attribute does it */ }
+  mdCamView("live");
+}
+function mdCamSwitch() {
+  const list = MD_CAM.devices;
+  if (list.length < 2) return;
+  const track = MD_CAM.stream && MD_CAM.stream.getVideoTracks()[0];
+  const cur = track && track.getSettings ? track.getSettings().deviceId : "";
+  const i = list.findIndex(d => d.deviceId === cur);
+  mdCamStart(list[(i + 1) % list.length].deviceId);
+}
+function mdCamCapture() {
+  const el = mdCamEl(), video = el.querySelector("video");
+  const w = video.videoWidth, h = video.videoHeight;
+  if (!w || !h) { showToast("The camera is still starting. Try again in a moment."); return; }
+  const scale = Math.min(1, 1600 / Math.max(w, h));          // keeps uploads quick on phones
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+  c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+  MD_CAM.canvas = c;
+  el.querySelector(".md-cam__shot").src = c.toDataURL("image/jpeg", 0.9);
+  mdCamView("shot");
+}
+function mdCamRetake() { MD_CAM.canvas = null; mdCamView("live"); }
+function mdCamUse() {
+  const c = MD_CAM.canvas, cb = MD_CAM.onFile;
+  if (!c) return;
+  c.toBlob(blob => {
+    if (!blob) { showToast("Could not keep the photo. Try again."); return; }
+    const file = new File([blob], `photo_${Date.now()}.jpg`, { type: "image/jpeg" });
+    mdCameraClose();
+    if (cb) cb(file);
+  }, "image/jpeg", 0.9);
+}
+// the phone's own camera app (no site permission needed) or a file
+function mdCamPickFile(cameraApp) {
+  const cb = MD_CAM.onFile;
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
+  if (cameraApp) inp.setAttribute("capture", "environment");
+  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (f && cb) cb(f); };
+  mdCamEl().appendChild(inp);                         // inside the camera box, so its click stays there too
+  mdCameraClose();
+  inp.click();
+}
+
+/* ── the Photo ▾ button ── */
+function mdPhotoSetFile(inp, file) {
+  if (typeof DataTransfer === "undefined") { showToast("This browser cannot attach the photo. Use Choose file."); return; }
+  const dt = new DataTransfer(); dt.items.add(file);
+  inp.files = dt.files;
+  delete inp.dataset.mdRemove;
+  inp.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function mdPhotoClear(inp) {
+  inp.value = "";
+  inp.dispatchEvent(new Event("change", { bubbles: true }));
+}
+// the small picture of an edit popup: new photo / will be removed / saved photo / no photo
+function mdPhotoPaint(wrap) {
+  const inp = wrap.querySelector('input[type="file"]'), pic = wrap.querySelector(".md-photo__pic");
+  if (!inp || !pic) return;
+  const f = inp.files && inp.files[0], orig = wrap.dataset.mdOrig || "";
+  const note = wrap.querySelector(".md-photo__note");
+  if (f) {
+    let img = pic.querySelector("img");
+    if (!img) { pic.innerHTML = `<img alt="New photo">`; img = pic.querySelector("img"); }
+    if (typeof URL !== "undefined" && URL.createObjectURL) img.src = URL.createObjectURL(f);
+    if (note) note.textContent = "New photo · saved with Save";
+  } else if (inp.dataset.mdRemove === "1") {
+    pic.innerHTML = `<span class="no-photo-label md-photo__gone">Will be removed</span>`;
+    if (note) note.textContent = "Removed when you press Save";
+  } else {
+    pic.innerHTML = orig ? `<img src="${mdEsc(orig)}" alt="Current photo">` : `<span class="no-photo-label">No photo</span>`;
+    if (note) note.textContent = "";
+  }
+}
+function mdPhotoEnhance(wrap) {
+  if (!wrap || wrap.dataset.mdPhoto) return;
+  const inp = wrap.querySelector('input[type="file"]');
+  if (!inp) return;
+  wrap.dataset.mdPhoto = "1";
+  const form = inp.id === "studentPhoto";
+  wrap.classList.add("md-photo", form ? "md-photo--form" : "md-photo--edit");
+  if (form) {
+    // Add records / Staff entry: the photo box itself opens the camera
+    const box = document.createElement("button");
+    box.type = "button"; box.className = "md-photo__box"; box.setAttribute("aria-label", "Take photo");
+    box.innerHTML = `<span class="md-photo__ph" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</span>`;
+    const prev = document.getElementById("photoPreview");
+    if (prev && wrap.contains(prev)) box.insertBefore(prev, box.firstChild);
+    wrap.insertBefore(box, wrap.firstChild);
+    box.addEventListener("click", () => mdCameraOpen(f => mdPhotoSetFile(inp, f)));
+  } else {
+    const cur = wrap.querySelector("img, .no-photo-label");
+    wrap.dataset.mdOrig = (cur && cur.tagName === "IMG") ? cur.getAttribute("src") || "" : "";
+    const pic = document.createElement("span"); pic.className = "md-photo__pic";
+    wrap.insertBefore(pic, wrap.firstChild);
+    wrap.querySelectorAll(":scope > img, :scope > .no-photo-label").forEach(n => n.remove());
+    inp.addEventListener("change", () => { if (inp.files && inp.files[0]) delete inp.dataset.mdRemove; mdPhotoPaint(wrap); });
+  }
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "md-photo__btn"; btn.textContent = "Photo ▾";
+  btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false");
+  btn.addEventListener("click", e => { e.stopPropagation(); mdPhotoMenu(wrap, btn); });
+  const side = document.createElement("span"); side.className = "md-photo__side";
+  side.appendChild(btn);
+  const note = document.createElement("span"); note.className = "md-photo__note"; note.setAttribute("aria-live", "polite");
+  side.appendChild(note);
+  wrap.appendChild(side);
+  if (!form) mdPhotoPaint(wrap);
+}
+function mdPhotoMenuClose() {
+  const m = document.getElementById("mdPhotoMenu");
+  if (!m) return false;
+  const btn = m.parentNode && m.parentNode.querySelector(".md-photo__btn");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+  m.remove();
+  return true;
+}
+function mdPhotoMenu(wrap, btn) {
+  if (mdPhotoMenuClose()) return;                     // a second click closes it
+  const inp = wrap.querySelector('input[type="file"]');
+  const form = wrap.classList.contains("md-photo--form");
+  const hasNew = !!(inp.files && inp.files[0]), hasOld = !!wrap.dataset.mdOrig, removing = inp.dataset.mdRemove === "1";
+  const items = [["take", "Take photo"], ["file", form ? "Choose file" : "Upload"]];
+  if (removing) items.push(["keep", "Keep photo"]);
+  else if (hasNew || hasOld) items.push(["remove", "Remove"]);
+  const m = document.createElement("div");
+  m.id = "mdPhotoMenu"; m.className = "md-photo__menu"; m.setAttribute("role", "menu");
+  m.innerHTML = items.map(([k, t]) => `<button type="button" role="menuitem" data-ph="${k}"${k === "remove" ? ' class="is-danger"' : ""}>${t}</button>`).join("");
+  btn.parentNode.appendChild(m);
+  btn.setAttribute("aria-expanded", "true");
+  m.addEventListener("click", e => {
+    e.stopPropagation();
+    const b = e.target.closest("[data-ph]"); if (!b) return;
+    const k = b.dataset.ph;
+    mdPhotoMenuClose();
+    if (k === "take") mdCameraOpen(f => mdPhotoSetFile(inp, f));
+    else if (k === "file") { inp.removeAttribute("capture"); inp.click(); }
+    else if (k === "keep") { delete inp.dataset.mdRemove; mdPhotoPaint(wrap); btn.focus(); }
+    else if (k === "remove") {
+      if (hasNew) mdPhotoClear(inp);                   // drop the photo just chosen first
+      else if (hasOld) { inp.dataset.mdRemove = "1"; mdPhotoPaint(wrap); }
+      btn.focus();
+    }
+  });
+  const first = m.querySelector("button"); if (first) first.focus();
+}
+// an edit popup asked to remove the saved photo (and no new photo was chosen)
+function mdPhotoRemoveAsked() {
+  const i = document.getElementById("edit_photo_file");
+  return !!(i && i.dataset.mdRemove === "1" && !(i.files && i.files[0]));
+}
+// clear the photo link, then delete the file (the file is only removed once the link is gone)
+async function mdPhotoRemoveSaved(school, personId, oldLink, isStaff) {
+  const r = isStaff ? await saveStaffPhotoLink(school, personId, "") : await savePhotoLink(school, personId, "");
+  if (!r || r.error) throw new Error((r && r.error) || "no answer from the server");
+  const pid = String(oldLink || "").split("|")[0];
+  if (pid) { try { await deleteCloudinaryPhoto(pid); } catch (e) { /* the file stays: harmless */ } }
+}
+function mdPhotoInit() {
+  const b = document.body;
+  if (!b || !(b.classList.contains("md-addrec") || b.classList.contains("md-records"))) return;
+  const scan = root => { if (root.querySelectorAll) root.querySelectorAll(".photo-upload-wrap").forEach(mdPhotoEnhance); };
+  scan(document);
+  new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(n => {
+    if (n.nodeType !== 1) return;
+    if (n.classList && n.classList.contains("photo-upload-wrap")) mdPhotoEnhance(n); else scan(n);
+  }))).observe(b, { childList: true, subtree: true });
+}
+// set up at once (on window) so these run before every page's own Esc / click handlers
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("click", e => {
+    const m = document.getElementById("mdPhotoMenu");
+    if (m && !m.contains(e.target) && !(e.target.closest && e.target.closest(".md-photo__btn"))) mdPhotoMenuClose();
+  }, true);
+  // Esc: camera first, then the photo menu (one thing per Esc)
+  window.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    const cam = document.getElementById("mdCam");
+    if (cam && !cam.hidden) { e.stopImmediatePropagation(); e.preventDefault(); mdCameraClose(); return; }
+    if (document.getElementById("mdPhotoMenu")) {
+      e.stopImmediatePropagation(); e.preventDefault();
+      const btn = document.getElementById("mdPhotoMenu").parentNode.querySelector(".md-photo__btn");
+      mdPhotoMenuClose(); if (btn) btn.focus();
+    }
+  }, true);
+}
+if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mdPhotoInit); else mdPhotoInit(); }

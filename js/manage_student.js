@@ -43,6 +43,7 @@ let msStateUsed = false;                // the saved filters are read once, when
 let msSort = null;                      // P2b.3: { key, dir } from a clicked heading (null = class → name)
 let msSelecting = false;                // P2b.4: Select mode (tick boxes shown)
 let msSel = new Set();                  // P2b.4: ticked IDs (kept across pages)
+let msSelListOpen = false;              // P2b.7: the list of selected students is open
 let msDupCache = null;                  // P2b.4: id -> [ids of possible duplicates]
 let msDensity = (function () { try { return localStorage.getItem("mdRecDensity") === "compact" ? "compact" : "normal"; } catch (e) { return "normal"; } })();
 let msView = (function () {
@@ -202,6 +203,7 @@ function msSetupShowFilter() {
   }
   col.style.display = (recordType === "staff" || msPastSession()) ? "none" : "";
   col.querySelector("select").value = msShow;
+  msPhoneFilters();   // P2b.7
 }
 
 function msJoinedBadge(s) {
@@ -687,6 +689,7 @@ async function saveEditDynamic(id) {
   const newPhotoFile = document.getElementById("edit_photo_file")?.files[0] || null;
   const oldPhotoLink = currentEditPhotoLink;
   const editSchoolId = sessionStorage.getItem("school_id");
+  const removePhoto = typeof mdPhotoRemoveAsked === "function" && mdPhotoRemoveAsked();   // P2b.7: Photo ▾ → Remove
 
   // P2b: show the new values at once (the list, the open panel), at the same place in the list
   const target = students.find(s => String(s["Student_ID"]) === String(id));
@@ -717,6 +720,9 @@ async function saveEditDynamic(id) {
       console.error("Photo update failed:", err);
       showToast("Details saved, but the photo was NOT changed: " + (err.message || "upload failed"), "error");
     }
+  } else if (removePhoto && oldPhotoLink) {
+    try { await mdPhotoRemoveSaved(school, id, oldPhotoLink, false); showToast("Photo removed", "success"); }
+    catch (err) { showToast("Details saved, but the photo was NOT removed: " + (err.message || "no answer from the server"), "error"); }
   }
 
   // P2b: what the server really stored (and the new photo), without losing filters or the page
@@ -797,7 +803,10 @@ function renderChips() {
   const any = countActiveFilters() > 0 || !!msSort;
   const clr = document.getElementById("mdRecClearAll"); if (clr) clr.hidden = !any;
   const more = document.getElementById("mdRecMoreBtn");
-  if (more) { const n = msMissing.length + msActiveRules().length + (f ? 1 : 0) + (t ? 1 : 0) + (by ? 1 : 0); more.textContent = n ? `More filters (${n})` : "More filters"; }
+  if (more) {
+    let n = msMissing.length + msActiveRules().length + (f ? 1 : 0) + (t ? 1 : 0) + (by ? 1 : 0);
+    if (msIsPhone()) n += selectedFilters.length + (msShow !== "in" && recordType !== "staff" ? 1 : 0);   // P2b.7: these are inside More on a phone
+    more.textContent = n ? `More filters (${n})` : "More filters"; }
 }
 
 function removeFilter(value) {
@@ -926,6 +935,7 @@ async function saveStaffEditManage(id) {
   });
   const newPhoto = document.getElementById("edit_photo_file")?.files[0] || null;
   const oldPhoto = staffEditPhotoLink;
+  const removePhoto = typeof mdPhotoRemoveAsked === "function" && mdPhotoRemoveAsked();   // P2b.7
   const btn = document.getElementById("staffSaveBtn");
   btn.disabled = true; btn.innerText = "⏳ Saving…";
   const res = await updateStaff(data);
@@ -937,6 +947,9 @@ async function saveStaffEditManage(id) {
       await replacePhotoSafely(newPhoto, sessionStorage.getItem("school_id"), school, id, oldPhoto, true);
       showToast("Photo updated", "success");
     } catch (err) { showToast("Details saved, but the photo was NOT changed: " + (err.message || "upload failed"), "error"); }
+  } else if (removePhoto && oldPhoto) {
+    try { await mdPhotoRemoveSaved(school, id, oldPhoto, true); showToast("Photo removed", "success"); }
+    catch (err) { showToast("Details saved, but the photo was NOT removed: " + (err.message || "no answer from the server"), "error"); }
   }
   await loadStudents();
 }
@@ -1062,6 +1075,39 @@ function msToggleMore(force) {
   const open = typeof force === "boolean" ? force : box.hidden;
   box.hidden = !open;
   if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+// P2b.7: Done / ✖ fold More filters away (filters already work as soon as they are picked)
+function msMoreDone() {
+  msToggleMore(false);
+  const btn = document.getElementById("mdRecMoreBtn");
+  const card = btn && btn.closest(".md-rec__filters");
+  if (card && card.getBoundingClientRect && card.getBoundingClientRect().top < 0 && card.scrollIntoView) card.scrollIntoView({ block: "start" });
+  if (btn && btn.focus) btn.focus();
+}
+// P2b.7: on a phone (below 700px) Show, Class-Section and Columns live inside More filters and Select sits
+// beside Table | Cards. The very same elements move (ids, handlers and values stay); wider screens put them back.
+const MS_PHONE_MQ = "(max-width: 699px)";
+function msIsPhone() { return !!(window.matchMedia && window.matchMedia(MS_PHONE_MQ).matches); }
+function msPhoneFilters() {
+  const list = document.getElementById("mdRecMoreList"), grid = document.querySelector(".md-rec__bar");
+  if (!list || !grid) return;
+  const moving = [document.getElementById("msShowCol"), document.getElementById("groupBtn")?.closest(".filter-col"), document.querySelector(".md-rec__colscol")].filter(Boolean);
+  const sel = document.getElementById("mdRecSelectBtn");
+  const phone = msIsPhone();
+  const keep = el => { if (!el.__mdHome) { el.__mdHome = document.createComment("md-home"); el.parentNode.insertBefore(el.__mdHome, el); } };
+  if (phone) {
+    moving.forEach((el, i) => { keep(el); if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null); });   // Show, Class-Section, Columns
+    if (sel) { keep(sel); if (sel.parentNode !== grid) grid.appendChild(sel); }
+  } else {
+    moving.concat(sel ? [sel] : []).forEach(el => { if (el.__mdHome && el.__mdHome.parentNode && el.previousSibling !== el.__mdHome) el.__mdHome.parentNode.insertBefore(el, el.__mdHome.nextSibling); });
+  }
+  list.hidden = !phone;
+  document.body.classList.toggle("md-rec--phone", phone);
+  if (typeof renderChips === "function" && document.getElementById("selectedChips")) renderChips();   // the More filters count
+}
+if (window.matchMedia) {
+  const mq = window.matchMedia(MS_PHONE_MQ);
+  if (mq.addEventListener) mq.addEventListener("change", msPhoneFilters); else if (mq.addListener) mq.addListener(msPhoneFilters);
 }
 function msBuildMore() {
   const miss = document.getElementById("mdRecMissing"), fix = document.getElementById("mdRecFix");
@@ -1680,7 +1726,7 @@ function msSelectStart() {
   renderSmartTable(); msRenderBulk();
 }
 function msSelectDone() {
-  msSelecting = false; msSel = new Set();
+  msSelecting = false; msSel = new Set(); msSelListOpen = false;
   document.body.classList.remove("md-rec--selecting");
   if (typeof renderSmartTable === "function" && document.getElementById("studentTable")) renderSmartTable();
   msRenderBulk();
@@ -1700,7 +1746,15 @@ function msRenderBulk() {
   if (!msSelecting) { bar.innerHTML = ""; return; }
   const n = msSel.size, all = filteredData.length;
   const deleted = msShow === "deleted";
-  bar.innerHTML = `<span class="md-rec__bulkcount"><b>${n.toLocaleString()}</b> selected</span>
+  // P2b.7: who exactly is selected (a search can hide some of them)
+  const inList = new Set(filteredData.map(s => String(s[idKey])));
+  const hiddenN = [...msSel].filter(id => !inList.has(id)).length;
+  if (!n) msSelListOpen = false;
+  const countHtml = n
+    ? `<button type="button" class="md-rec__bulkcount md-rec__selbtn" id="mdRecSelBtn" aria-expanded="${msSelListOpen}" aria-controls="mdRecSelList" onclick="msToggleSelList()"><b>${n.toLocaleString()}</b> selected ${msSelListOpen ? "▴" : "▾"}</button>`
+      + (hiddenN ? `<span class="md-rec__selhidden">${hiddenN.toLocaleString()} not in the current list</span>` : "")
+    : `<span class="md-rec__bulkcount"><b>0</b> selected</span>`;
+  bar.innerHTML = `${countHtml}
     ${n < all ? `<button type="button" class="md-rec__link" onclick="msSelectAllMatching()">Select all ${all.toLocaleString()} matching</button>` : ""}
     ${n ? `<button type="button" class="md-rec__link" onclick="msSelectClear()">Clear</button>` : ""}
     <span class="md-rec__bulkacts">
@@ -1708,9 +1762,34 @@ function msRenderBulk() {
                 : `${recordType !== "staff" ? `<button type="button" class="btn-delete ms-left" ${n ? "" : "disabled"} onclick="msBulkLeft()">🚪 Left</button>` : ""}
                    <button type="button" class="btn-delete" ${n ? "" : "disabled"} onclick="msBulkDelete()">Delete</button>`}
       <button type="button" class="md-rec__donebtn" onclick="msSelectDone()">Done</button>
-    </span>`;
+    </span>${n && msSelListOpen ? msSelListHtml(inList) : ""}`;
   msMeasureBar();
 }
+function msToggleSelList(force) {
+  msSelListOpen = typeof force === "boolean" ? force : !msSelListOpen;
+  msRenderBulk();
+  document.getElementById("mdRecSelBtn")?.focus();
+}
+function msSelListHtml(inList) {
+  const rows = [...msSel].map(id => {
+    const s = students.find(x => String(x[idKey]) === id) || {};
+    const where = recordType === "staff" ? msVal(s.Designation) : [msVal(s.Class), msVal(s.Section)].filter(Boolean).join("-");
+    const name = msVal(s.Name) || "(no name)";
+    return `<li><span class="md-rec__selid">${msEsc(id)}</span><span class="md-rec__selname">${msEsc(name)}</span>${where ? `<span class="md-rec__selcls">${msEsc(where)}</span>` : ""}${inList.has(id) ? "" : `<span class="md-rec__seltag">Not in list</span>`}<button type="button" class="md-rec__selx" aria-label="Remove ${msEsc(name)} from the selection" onclick="msSelDrop(${msEsc(JSON.stringify(id))})">✖</button></li>`;
+  }).join("");
+  return `<ul class="md-rec__sellist" id="mdRecSelList" aria-label="Selected">${rows}</ul>`;
+}
+function msSelDrop(id) {
+  msSel.delete(String(id));
+  document.querySelectorAll("[data-id]").forEach(r => { if (r.dataset.id === String(id)) { r.classList.remove("is-selected"); const b = r.querySelector(".md-rec__selbox"); if (b) b.checked = false; } });
+  msRenderBulk();
+  const next = document.querySelector("#mdRecSelList .md-rec__selx") || document.getElementById("mdRecSelBtn") || document.querySelector(".md-rec__donebtn");
+  if (next && next.focus) next.focus();
+}
+// Esc folds the selected list first
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && msSelListOpen && document.getElementById("mdRecSelList")) { e.stopImmediatePropagation(); msToggleSelList(false); }
+}, true);
 function msSelNames() {
   return [...msSel].map(id => { const s = students.find(x => String(x[idKey]) === id); return s && s.Name ? `${id} ${s.Name}` : id; });
 }
@@ -1791,6 +1870,12 @@ function msOpenPhotoMenu(btn, id) {
 // the file boxes live outside the menu, so closing the menu never loses the chosen file
 let msPhotoFor = null;
 function msPhotoPick(inputId) {
+  if (inputId === "mdRecPhotoCam" && typeof mdCameraOpen === "function") {   // P2b.7: the same camera as everywhere (back camera first, laptop webcam too)
+    const id = msPhotoFor;
+    msCloseRowMenu();
+    mdCameraOpen(f => { if (id) msPhotoChosen(id, f); });
+    return;
+  }
   let inp = document.getElementById(inputId);
   if (!inp) {
     inp = document.createElement("input");
@@ -1871,3 +1956,4 @@ document.addEventListener("change", e => {
   img.title = inp.files[0].name;
 });
 
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", msPhoneFilters); else msPhoneFilters();   // P2b.7
