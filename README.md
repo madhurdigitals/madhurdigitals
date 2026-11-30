@@ -7,7 +7,7 @@
 | Records, phone | Line 1: search. Line 2: More filters · Table / Cards · Select. Show, Class-Section and Columns are inside More filters (same boxes, same ids). The More filters count includes them on a phone. |
 | Records, laptop | Bar unchanged. More filters has a **Done** button. |
 | More filters | Filters apply as soon as they're picked. **Done** (and ✖ on a phone) only closes the panel. On a phone, Done stays visible above the bottom bar. |
-| Selected list | "3 selected ▾" lists every selected student (ID, name, class), each with a ✖ to drop it. "2 not in the current list" shows when a search hides some. Esc folds the list. |
+| Selected list | "Select all N matching" now reads "Select all N (all pages)". "3 selected ▾" lists every selected student (ID, name, class), each with a ✖ to drop it. "2 not in the current list" shows when a search hides some. Esc folds the list. |
 | Photo ▾ | One button in all 4 edit popups (Records student and staff, Add records, Staff entry): **Take photo / Upload / Remove**. Remove only happens on **Save**, and **Keep photo** undoes it. The old file box stays, hidden, with the same id. |
 | Add records + Staff entry forms | **Tap the photo box** to open the camera. Photo ▾ has Take photo / Choose file / Remove. The old "📷 Take Photo" button is hidden. |
 | Camera | Opens inside the page on laptops (webcam or USB camera) and phones. Flow: Capture → Retake or Use photo. Phones start on the **back camera**. The last camera used is remembered. A laptop with 2+ cameras shows a Camera list; a phone shows Switch camera. Large photos are resized to 1600 px on the longest side. |
@@ -44,6 +44,6 @@ No Code.gs change. Production stays on R1 Code.gs.
 8. **Staff tab:** the same Photo ▾ in Staff entry and in the Records staff edit popup.
 
 ## Checks done
-- Tests: new test_p2b7 (22 tests). Full kit **888 passed, 0 failed**. 7 mutations all caught.
+- Tests: new test_p2b7 (23 tests). Full kit **889 passed, 0 failed**. 7 mutations all caught.
 - Pixel comparison of app.css: Dashboard, Help and Login are identical (the phone top bar differs only by known noise). Add records changes in the photo row, as expected.
 - Real Chrome, with a fake camera and with the camera blocked: Add records (laptop and phone), Records (phone and laptop), both edit popups. No page errors.

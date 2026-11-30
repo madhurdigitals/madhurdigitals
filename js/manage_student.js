@@ -1755,7 +1755,7 @@ function msRenderBulk() {
       + (hiddenN ? `<span class="md-rec__selhidden">${hiddenN.toLocaleString()} not in the current list</span>` : "")
     : `<span class="md-rec__bulkcount"><b>0</b> selected</span>`;
   bar.innerHTML = `${countHtml}
-    ${n < all ? `<button type="button" class="md-rec__link" onclick="msSelectAllMatching()">Select all ${all.toLocaleString()} matching</button>` : ""}
+    ${n < all ? `<button type="button" class="md-rec__link" onclick="msSelectAllMatching()" title="Ticks every student that fits the current filters and search, on every page">Select all ${all.toLocaleString()} (all pages)</button>` : ""}
     ${n ? `<button type="button" class="md-rec__link" onclick="msSelectClear()">Clear</button>` : ""}
     <span class="md-rec__bulkacts">
       ${deleted ? `<button type="button" class="btn-edit" ${n ? "" : "disabled"} onclick="msRestore([...msSel])">↩ Restore</button>`
