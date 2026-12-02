@@ -155,6 +155,9 @@
       cursor: pointer; width: auto; margin: 0;
     }
 
+    .perm-note { font-size: 13px; line-height: 1.5; color: #1f2937; background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 8px; padding: 10px 12px; margin: -6px 0 14px; }
+    .perm-note[hidden] { display: none; }
+
     /* ── SCHOOL CHECKLIST ── */
     .school-list {
       max-height: 140px; overflow-y: auto;
@@ -363,6 +366,10 @@
       <input type="checkbox" value="schools">
       <span>🏫 Manage Schools</span>
     </label>
+    <label class="perm-item" title="Take, upload and replace photos only - details read-only, phone numbers hidden">
+      <input type="checkbox" value="photos" id="photosPermBox">
+      <span>📸 Photos</span>
+    </label>
     <label class="perm-item">
       <input type="checkbox" value="restore">
       <span>♻️ Restore Students</span>
@@ -401,6 +408,8 @@
     </label>
 
   </div>
+  <!-- P2d.6: what a Photos login can do, shown while the tick is on -->
+  <div class="perm-note" id="photosPermNote" role="note" hidden></div>
 
   <div class="popup-actions">
     <button class="btn-save"   onclick="saveUser()">Save</button>
@@ -457,8 +466,30 @@ const PERM_LABELS = {
   export:"💾 Export", bulk:"📤 Bulk", form:"📄 Forms",
   schools:"🏫 Schools", restore:"♻️ Restore", users:"👥 Users",
   vendors:"🤝 Vendors", own_schools:"🏫 Own schools", own_users:"👥 Own users", templates:"🎨 Templates", staff:"👩‍🏫 Staff",
-  session:"🔁 Session"
+  session:"🔁 Session", photos:"📸 Photos"
 };
+
+// P2d.6: a short, plain note on what the 📸 Photos permission lets this person do
+function photosPermNote() {
+  const note = document.getElementById("photosPermNote");
+  if (!note) return;
+  const box = document.getElementById("photosPermBox");
+  const has = v => { const c = document.querySelector(`#permGrid input[value="${v}"]`); return !!(c && c.checked && c.closest(".perm-item").style.display !== "none"); };
+  if (!box || !box.checked || box.closest(".perm-item").style.display === "none") { note.hidden = true; return; }
+  const full = ["add", "manage", "bulk", "print", "export", "form", "restore"].filter(has);
+  note.hidden = false;
+  note.innerHTML = full.length
+    ? `<b>📸 Photos</b>: can open the Photos page and take, upload and replace photos. ${has("manage") ? "Manage Students already allows this, and more." : "With the other permissions ticked, this person also sees full student details."}`
+    : `<b>📸 Photos only</b>: this person can open the <b>Photos</b> page for their schools and <b>take, upload and replace</b> photos (one by one or in bulk).
+       They see names, classes and other details <b>read-only</b>: <b>phone numbers are hidden</b> (98•••••123) and <b>no address</b> is shown.
+       They <b>can't</b> edit or delete records, remove a photo, print or export. Every photo they save records their name and the time.${has("staff") ? " With Staff data, the same applies to staff." : ""}`;
+}
+document.addEventListener("change", e => {
+  if (!(e.target && e.target.closest && e.target.closest("#permGrid"))) return;
+  photosPermNote();
+  const note = document.getElementById("photosPermNote");
+  if (e.target.id === "photosPermBox" && note && !note.hidden && note.scrollIntoView) note.scrollIntoView({ block: "nearest" });
+});
 
 // SE3a: ticking 🔁 Session & promotion asks first - it changes the class of every student of a school
 function sessionPermWarn(cb) {
@@ -503,12 +534,12 @@ function passwordInfoText(u) {
 
 /* ── VENDORS (Phase 2) ── */
 let allVendorsList = [];
-const VENDOR_LOGIN_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "restore", "own_schools", "own_users", "templates", "staff", "session"];
-const SCHOOL_LOGIN_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "restore", "staff"];
+const VENDOR_LOGIN_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "restore", "own_schools", "own_users", "templates", "staff", "session", "photos"];
+const SCHOOL_LOGIN_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "restore", "staff", "photos"];
 
 // The logged-in person is a vendor login managing its OWN people (Manage own users)
 function iAmVendor() { return getRole() === "vendor"; }
-const VENDOR_STAFF_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "templates", "staff"];
+const VENDOR_STAFF_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "templates", "staff", "photos"];
 const VENDOR_LOGIN_DEFAULTS = ["add", "manage", "print", "bulk", "form", "templates", "restore", "own_schools", "own_users", "staff"];
 const VENDOR_STAFF_DEFAULTS = ["add", "manage", "bulk", "form"];   // Print + Export unticked for staff
 
@@ -867,6 +898,7 @@ function handleRoleChange(userChanged) {
   vBox.disabled       = !iCanManageVendors();
   vItem.style.opacity = vBox.disabled ? "0.55" : "";
   vItem.title         = vBox.disabled ? "Only an admin with Manage Vendors can change this" : "";
+  photosPermNote();   // P2d.6
 }
 
 /* ── OPEN ADD POPUP ── */
