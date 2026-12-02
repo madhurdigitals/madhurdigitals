@@ -1870,6 +1870,12 @@ function msOpenPhotoMenu(btn, id) {
 // the file boxes live outside the menu, so closing the menu never loses the chosen file
 let msPhotoFor = null;
 function msPhotoPick(inputId) {
+  if (inputId === "mdRecPhotoUp" && typeof mdPhotoChoose === "function") {   // P2d.1: pick → Adjust photo → save
+    const id = msPhotoFor;
+    msCloseRowMenu();
+    mdPhotoChoose(f => { if (id) msPhotoChosen(id, f); });
+    return;
+  }
   if (inputId === "mdRecPhotoCam" && typeof mdCameraOpen === "function") {   // P2b.7: the same camera as everywhere (back camera first, laptop webcam too)
     const id = msPhotoFor;
     msCloseRowMenu();

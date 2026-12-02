@@ -1201,7 +1201,8 @@ async function purgeStaffMany(items)     { return apiGet({ action: "purgeStaffMa
    - Every .photo-upload-wrap on those pages gets the Photo ▾ button. The file box (#studentPhoto /
      #edit_photo_file) stays and is hidden, so saving works exactly as before.
    ===================================================================== */
-const MD_CAM = { stream: null, onFile: null, devices: [], opener: null, canvas: null, token: 0 };
+const MD_CAM = { stream: null, onFile: null, devices: [], opener: null, canvas: null, token: 0, from: "", adj: null };
+const MD_PHOTO_OUT = 800;      // P2d.1: every photo is saved as this square (what the card shows)
 function mdCamPrefs() { try { return JSON.parse(localStorage.getItem("mdCam") || "{}") || {}; } catch (e) { return {}; } }
 function mdCamSavePrefs(p) { try { localStorage.setItem("mdCam", JSON.stringify(Object.assign(mdCamPrefs(), p))); } catch (e) { /* private mode */ } }
 function mdIsTouch() { return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); }
@@ -1213,7 +1214,16 @@ function mdCamEl() {
   el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "mdCamTitle");
   el.innerHTML = `<div class="md-cam__box">
       <div class="md-cam__head"><h3 id="mdCamTitle">Take photo</h3><button type="button" class="md-cam__x" data-cam="close" aria-label="Close">✖</button></div>
-      <div class="md-cam__stage"><video class="md-cam__video" playsinline autoplay muted></video><img class="md-cam__shot" alt="Captured photo" hidden><p class="md-cam__wait">Starting camera…</p></div>
+      <div class="md-cam__who" hidden></div>
+      <div class="md-cam__stage"><video class="md-cam__video" playsinline autoplay muted></video><div class="md-cam__frame" aria-hidden="true" hidden></div><p class="md-cam__wait">Starting camera…</p></div>
+      <div class="md-adj" hidden>
+        <div class="md-adj__stage" tabindex="0" aria-label="Photo: drag to move, arrow keys move, + and - zoom">
+          <img class="md-adj__img" alt="" draggable="false">
+          <div class="md-adj__frame" aria-hidden="true"><div class="md-adj__guide"></div></div>
+        </div>
+        <p class="md-adj__hint">Only the part inside the square is saved. <span class="md-adj__guidetxt"></span></p>
+        <label class="md-adj__zoom">Zoom <input type="range" class="md-adj__range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></label>
+      </div>
       <div class="md-cam__msg" hidden></div>
       <div class="md-cam__bar"></div>
     </div>`;
@@ -1225,22 +1235,51 @@ function mdCamEl() {
     if (a === "close") mdCameraClose();
     else if (a === "capture") mdCamCapture();
     else if (a === "retake") mdCamRetake();
-    else if (a === "use") mdCamUse();
+    else if (a === "use") mdAdjUse();
+    else if (a === "rotate") mdAdjRotate();
     else if (a === "switch") mdCamSwitch();
     else if (a === "retry") mdCamStart();
     else if (a === "app") mdCamPickFile(true);
     else if (a === "file") mdCamPickFile(false);
   });
   el.addEventListener("change", e => { if (e.target.classList.contains("md-cam__pick")) mdCamStart(e.target.value); });
+  el.querySelector(".md-adj__range").addEventListener("input", e => mdAdjZoomTo(Number(e.target.value)));
+  mdAdjWire(el.querySelector(".md-adj__stage"));
+  if (window.addEventListener) window.addEventListener("resize", () => { if (!el.hidden) { mdCamFitFrame(); mdAdjLayout(true); } });
+  el.querySelector("video").addEventListener("loadedmetadata", mdCamFitFrame);
   document.body.appendChild(el);
   return el;
 }
-function mdCameraOpen(onFile) {
+function mdCamOpenBox(onFile, who) {
   const el = mdCamEl();
   MD_CAM.onFile = onFile; MD_CAM.opener = document.activeElement;
+  const w = el.querySelector(".md-cam__who");
+  w.hidden = !who; w.textContent = who || "";
   el.hidden = false;
   document.body.classList.add("md-cam-open");
+  mdPhotoGuideLoad();
+  return el;
+}
+// Take photo: camera → Capture → Adjust → Use photo. onFile gets the saved square (a File).
+function mdCameraOpen(onFile, who) {
+  mdCamOpenBox(onFile, who);
+  MD_CAM.from = "camera";
   mdCamStart();
+}
+// Upload / Choose file: pick a photo → Adjust → Use photo
+function mdPhotoChoose(onFile, who) {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
+  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) mdPhotoAdjustOpen(f, onFile, who); };
+  (document.body || document.documentElement).appendChild(inp);
+  inp.click();
+}
+// Adjust a photo that is already here (a File or a canvas)
+function mdPhotoAdjustOpen(src, onFile, who) {
+  mdCamOpenBox(onFile, who);
+  MD_CAM.from = "file";
+  mdCamStop();
+  mdAdjLoad(src);
 }
 function mdCamStop() {
   if (MD_CAM.stream) { MD_CAM.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) { /* already stopped */ } }); }
@@ -1251,16 +1290,20 @@ function mdCameraClose() {
   mdCamStop();
   const el = document.getElementById("mdCam");
   if (el) { el.hidden = true; const v = el.querySelector("video"); if (v) v.srcObject = null; }
+  if (MD_CAM.adj && MD_CAM.adj.url && typeof URL !== "undefined" && URL.revokeObjectURL) { try { URL.revokeObjectURL(MD_CAM.adj.url); } catch (e) { /* gone */ } }
+  MD_CAM.adj = null; MD_CAM.canvas = null;
   document.body.classList.remove("md-cam-open");
   const o = MD_CAM.opener; MD_CAM.opener = null; MD_CAM.onFile = null;
   if (o && o.focus && o.isConnected) { try { o.focus(); } catch (e) { /* gone */ } }
 }
 function mdCamView(state, msgHtml) {
   const el = mdCamEl();
-  const video = el.querySelector("video"), shot = el.querySelector(".md-cam__shot"), wait = el.querySelector(".md-cam__wait");
-  const msg = el.querySelector(".md-cam__msg"), bar = el.querySelector(".md-cam__bar"), stage = el.querySelector(".md-cam__stage");
-  stage.hidden = state === "problem";
-  video.hidden = state !== "live"; shot.hidden = state !== "shot"; wait.hidden = state !== "wait";
+  const video = el.querySelector("video"), wait = el.querySelector(".md-cam__wait"), frame = el.querySelector(".md-cam__frame");
+  const msg = el.querySelector(".md-cam__msg"), bar = el.querySelector(".md-cam__bar"), stage = el.querySelector(".md-cam__stage"), adj = el.querySelector(".md-adj");
+  el.querySelector("#mdCamTitle").textContent = state === "adjust" ? "Adjust photo" : "Take photo";
+  stage.hidden = !(state === "live" || state === "wait");
+  adj.hidden = state !== "adjust";
+  video.hidden = state !== "live"; wait.hidden = state !== "wait"; frame.hidden = state !== "live";
   msg.hidden = !msgHtml; msg.innerHTML = msgHtml || "";
   const touch = mdIsTouch(), many = MD_CAM.devices.length > 1;
   let html = "";
@@ -1273,8 +1316,11 @@ function mdCamView(state, msgHtml) {
     if (many && touch) html += `<button type="button" class="md-btn md-btn--secondary" data-cam="switch">⟲ Switch camera</button>`;
     html += `<button type="button" class="md-btn md-btn--primary" data-cam="capture">Capture</button>`;
     html += `<button type="button" class="md-btn md-btn--secondary" data-cam="close">Cancel</button>`;
-  } else if (state === "shot") {
-    html += `<button type="button" class="md-btn md-btn--secondary" data-cam="retake">Retake</button>`;
+  } else if (state === "adjust") {
+    html += `<button type="button" class="md-btn md-btn--secondary md-adj__rot" data-cam="rotate" aria-label="Turn the photo">⟲ Rotate</button>`;
+    html += MD_CAM.from === "camera"
+      ? `<button type="button" class="md-btn md-btn--secondary" data-cam="retake">Retake</button>`
+      : `<button type="button" class="md-btn md-btn--secondary" data-cam="close">Cancel</button>`;
     html += `<button type="button" class="md-btn md-btn--primary" data-cam="use">Use photo</button>`;
   } else if (state === "problem") {
     html += `<button type="button" class="md-btn md-btn--primary" data-cam="retry">Try again</button>`;
@@ -1314,6 +1360,7 @@ function mdCamProblem(kind) {
 async function mdCamStart(deviceId) {
   const token = ++MD_CAM.token;
   mdCamStop();
+  MD_CAM.from = "camera";
   mdCamView("wait");
   const md = navigator.mediaDevices;
   if (!md || !md.getUserMedia) return mdCamProblem("none");
@@ -1350,6 +1397,17 @@ async function mdCamStart(deviceId) {
   video.srcObject = stream;
   try { const pr = video.play && video.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* autoplay attribute does it */ }
   mdCamView("live");
+  mdCamFitFrame();
+}
+// the square drawn over the live camera: the same square Adjust starts with (the middle of the picture)
+function mdCamFitFrame() {
+  const el = document.getElementById("mdCam");
+  if (!el) return;
+  const v = el.querySelector("video"), f = el.querySelector(".md-cam__frame"), st = el.querySelector(".md-cam__stage");
+  const vw = v.videoWidth, vh = v.videoHeight, sw = st.clientWidth, sh = st.clientHeight;
+  if (!vw || !vh || !sw || !sh) return;
+  const k = Math.min(sw / vw, sh / vh), dw = vw * k, dh = vh * k, side = Math.min(dw, dh);
+  Object.assign(f.style, { width: side + "px", height: side + "px", left: (sw - side) / 2 + "px", top: (sh - side) / 2 + "px" });
 }
 function mdCamSwitch() {
   const list = MD_CAM.devices;
@@ -1363,18 +1421,142 @@ function mdCamCapture() {
   const el = mdCamEl(), video = el.querySelector("video");
   const w = video.videoWidth, h = video.videoHeight;
   if (!w || !h) { showToast("The camera is still starting. Try again in a moment."); return; }
-  const scale = Math.min(1, 1600 / Math.max(w, h));          // keeps uploads quick on phones
   const c = document.createElement("canvas");
-  c.width = Math.round(w * scale); c.height = Math.round(h * scale);
-  c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
-  MD_CAM.canvas = c;
-  el.querySelector(".md-cam__shot").src = c.toDataURL("image/jpeg", 0.9);
-  mdCamView("shot");
+  c.width = w; c.height = h;
+  c.getContext("2d").drawImage(video, 0, 0, w, h);
+  mdCamStop();                                         // the picture is taken: the camera light goes off
+  mdAdjLoad(c);
 }
-function mdCamRetake() { MD_CAM.canvas = null; mdCamView("live"); }
-function mdCamUse() {
-  const c = MD_CAM.canvas, cb = MD_CAM.onFile;
-  if (!c) return;
+function mdCamRetake() { MD_CAM.adj = null; mdCamStart(); }
+// the phone's own camera app (no site permission needed) or a file - then Adjust as usual
+function mdCamPickFile(cameraApp) {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
+  if (cameraApp) inp.setAttribute("capture", "environment");
+  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) { MD_CAM.from = "file"; mdAdjLoad(f); } };
+  mdCamEl().appendChild(inp);                         // inside the camera box, so its click stays there too
+  mdCamStop();
+  inp.click();
+}
+
+/* ── P2d.1: Adjust photo - the square the card uses, with the school's photo shape drawn inside ── */
+// a photo (File or canvas) → an <img>-ready source; photos the browser cannot show (some iPhone HEIC) are saved as they are
+function mdAdjLoad(src) {
+  const el = mdCamEl(), img = el.querySelector(".md-adj__img");
+  const token = ++MD_CAM.token;
+  let url = "";
+  if (src && src.getContext) url = src.toDataURL("image/jpeg", 0.92);
+  else if (typeof URL !== "undefined" && URL.createObjectURL) url = URL.createObjectURL(src);
+  MD_CAM.adj = { src, url, w: 0, h: 0, s: 1, min: 1, tx: 0, ty: 0, rot: 0 };
+  mdCamView("adjust");
+  img.onload = () => {
+    if (token !== MD_CAM.token || !MD_CAM.adj) return;
+    MD_CAM.adj.w = img.naturalWidth; MD_CAM.adj.h = img.naturalHeight;
+    img.style.width = img.naturalWidth + "px"; img.style.height = img.naturalHeight + "px";
+    mdAdjLayout(false);
+  };
+  img.onerror = () => {
+    if (token !== MD_CAM.token) return;
+    const cb = MD_CAM.onFile, file = src && !src.getContext ? src : null;
+    mdCameraClose();
+    if (file && cb) { showToast("This photo can't be shown here, so it is saved as it is."); cb(file); }
+    else showToast("This photo could not be opened. Choose another one.");
+  };
+  img.src = url;
+  mdAdjGuide();
+}
+// frame = the square in the middle of the box; the photo always covers it
+function mdAdjFrame() {
+  const st = mdCamEl().querySelector(".md-adj__stage"), f = mdCamEl().querySelector(".md-adj__frame");
+  const W = st.clientWidth || 300, H = st.clientHeight || W;
+  const side = Math.round(Math.min(W, H) * 0.82);
+  const fx = Math.round((W - side) / 2), fy = Math.round((H - side) / 2);
+  Object.assign(f.style, { width: side + "px", height: side + "px", left: fx + "px", top: fy + "px" });
+  return { fx, fy, fs: side };
+}
+function mdAdjLayout(keep) {
+  const a = MD_CAM.adj;
+  if (!a || !a.w) return;
+  const { fx, fy, fs } = mdAdjFrame();
+  const min = fs / Math.min(a.w, a.h);
+  if (!keep || !a.min) {
+    a.min = min; a.s = min;
+    a.tx = fx + (fs - a.w * a.s) / 2; a.ty = fy + (fs - a.h * a.s) / 2;
+  } else {
+    const zoom = a.s / a.min; a.min = min; a.s = min * zoom;
+  }
+  mdAdjApply();
+}
+function mdAdjClamp() {
+  const a = MD_CAM.adj, { fx, fy, fs } = mdAdjFrame();
+  a.s = Math.max(a.min, Math.min(a.min * 4, a.s));
+  a.tx = Math.min(fx, Math.max(fx + fs - a.w * a.s, a.tx));
+  a.ty = Math.min(fy, Math.max(fy + fs - a.h * a.s, a.ty));
+}
+function mdAdjApply() {
+  const a = MD_CAM.adj;
+  if (!a) return;
+  mdAdjClamp();
+  const el = mdCamEl();
+  el.querySelector(".md-adj__img").style.transform = `translate(${a.tx}px, ${a.ty}px) scale(${a.s})`;
+  const r = el.querySelector(".md-adj__range"); if (r) r.value = String(Math.round(a.s / a.min * 100) / 100);
+}
+function mdAdjZoomTo(z) {
+  const a = MD_CAM.adj; if (!a || !a.w) return;
+  const { fx, fy, fs } = mdAdjFrame(), cx = fx + fs / 2, cy = fy + fs / 2;
+  const ns = Math.max(a.min, Math.min(a.min * 4, a.min * z));
+  a.tx = cx - (cx - a.tx) * ns / a.s; a.ty = cy - (cy - a.ty) * ns / a.s; a.s = ns;
+  mdAdjApply();
+}
+function mdAdjMove(dx, dy) { const a = MD_CAM.adj; if (!a || !a.w) return; a.tx += dx; a.ty += dy; mdAdjApply(); }
+// drag with mouse or finger, pinch with two fingers, wheel and keys
+function mdAdjWire(stage) {
+  const pts = new Map(); let last = null, pinch = 0;
+  stage.addEventListener("pointerdown", e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (stage.setPointerCapture) try { stage.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } last = { x: e.clientX, y: e.clientY }; e.preventDefault(); });
+  stage.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size >= 2) {
+      const [p, q] = [...pts.values()], d = Math.hypot(p.x - q.x, p.y - q.y);
+      if (pinch) { const a = MD_CAM.adj; if (a) mdAdjZoomTo((a.s / a.min) * d / pinch); }
+      pinch = d; return;
+    }
+    if (last) mdAdjMove(e.clientX - last.x, e.clientY - last.y);
+    last = { x: e.clientX, y: e.clientY };
+  });
+  const up = e => { pts.delete(e.pointerId); pinch = 0; last = pts.size ? [...pts.values()][0] : null; };
+  stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+  stage.addEventListener("wheel", e => { const a = MD_CAM.adj; if (!a) return; e.preventDefault(); mdAdjZoomTo((a.s / a.min) * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+  stage.addEventListener("keydown", e => {
+    const a = MD_CAM.adj; if (!a) return;
+    const step = 8, map = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+    if (map[e.key]) { e.preventDefault(); mdAdjMove(map[e.key][0], map[e.key][1]); }
+    else if (e.key === "+" || e.key === "=") { e.preventDefault(); mdAdjZoomTo(a.s / a.min * 1.1); }
+    else if (e.key === "-") { e.preventDefault(); mdAdjZoomTo(a.s / a.min / 1.1); }
+  });
+}
+function mdAdjRotate() {
+  const a = MD_CAM.adj, img = mdCamEl().querySelector(".md-adj__img");
+  if (!a || !a.w) return;
+  const c = document.createElement("canvas");
+  c.width = a.h; c.height = a.w;
+  const g = c.getContext("2d");
+  g.translate(c.width / 2, c.height / 2); g.rotate(-Math.PI / 2); g.drawImage(img, -a.w / 2, -a.h / 2);
+  const was = MD_CAM.from;
+  mdAdjLoad(c);
+  MD_CAM.from = was; mdCamView("adjust");
+}
+// the square inside the frame → an 800 × 800 JPEG File
+function mdAdjUse() {
+  const a = MD_CAM.adj, cb = MD_CAM.onFile, img = mdCamEl().querySelector(".md-adj__img");
+  if (!a || !a.w) return;
+  const { fx, fy, fs } = mdAdjFrame();
+  const sx = (fx - a.tx) / a.s, sy = (fy - a.ty) / a.s, sw = fs / a.s;
+  const c = document.createElement("canvas");
+  c.width = MD_PHOTO_OUT; c.height = MD_PHOTO_OUT;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, sx, sy, sw, sw, 0, 0, c.width, c.height);
   c.toBlob(blob => {
     if (!blob) { showToast("Could not keep the photo. Try again."); return; }
     const file = new File([blob], `photo_${Date.now()}.jpg`, { type: "image/jpeg" });
@@ -1382,16 +1564,73 @@ function mdCamUse() {
     if (cb) cb(file);
   }, "image/jpeg", 0.9);
 }
-// the phone's own camera app (no site permission needed) or a file
-function mdCamPickFile(cameraApp) {
-  const cb = MD_CAM.onFile;
-  const inp = document.createElement("input");
-  inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
-  if (cameraApp) inp.setAttribute("capture", "environment");
-  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (f && cb) cb(f); };
-  mdCamEl().appendChild(inp);                         // inside the camera box, so its click stays there too
-  mdCameraClose();
-  inp.click();
+// many photos at once: the middle square, as the card would take it (used when a photo was not adjusted)
+function mdPhotoSquare(file) {
+  return new Promise(resolve => {
+    if (typeof URL === "undefined" || !URL.createObjectURL || typeof Image === "undefined") { resolve(file); return; }
+    let can = null; try { can = document.createElement("canvas").getContext("2d"); } catch (e) { can = null; }
+    if (!can) { resolve(file); return; }                                   // no drawing here: saved as it is
+    const url = URL.createObjectURL(file), img = new Image();
+    const late = setTimeout(() => { img.onload = img.onerror = null; resolve(file); }, 15000);   // a photo that never opens is saved as it is
+    const done = f => { clearTimeout(late); resolve(f); };
+    img.onload = () => {
+      try {
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const c = document.createElement("canvas"); c.width = MD_PHOTO_OUT; c.height = MD_PHOTO_OUT;
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, c.width, c.height);
+        c.toBlob(b => { URL.revokeObjectURL(url); done(b ? new File([b], (file.name || "photo").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }) : file); }, "image/jpeg", 0.9);
+      } catch (e) { URL.revokeObjectURL(url); done(file); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); done(file); };   // cannot be read here (HEIC): saved as it is
+    img.src = url;
+  });
+}
+
+/* the school's photo shape on its card (drawn inside the square as a guide) */
+const MD_GUIDES = { template_1: { aspect: 1, shape: "square" }, template_2: { aspect: 1, shape: "circle" }, template_3: { aspect: 1, shape: "square" },
+                    template_4: { aspect: 18 / 21, shape: "square" }, template_5: { aspect: 4 / 5, shape: "square" } };
+let mdGuide = null, mdGuideKey = "";
+async function mdPhotoGuideLoad() {
+  const school = sessionStorage.getItem("school") || "";
+  const staff = /staff/i.test(sessionStorage.getItem("recordType") || sessionStorage.getItem("photoType") || "");
+  const key = school + "|" + staff;
+  if (mdGuideKey === key) return mdGuide;
+  mdGuideKey = key; mdGuide = null;
+  try {
+    const raw = await getSchools();
+    const h = raw && raw[0], row = (raw || []).slice(1).map(r => { const o = {}; (h || []).forEach((k, i) => o[k] = r[i]); return o; }).find(o => String(o.school) === school);
+    const tid = row ? String((staff && row.staff_template) || row.template || "") : "";
+    if (MD_GUIDES[tid]) mdGuide = MD_GUIDES[tid];
+    else if (tid) {
+      const res = await fetch(`${API_URL}?${new URLSearchParams({ action: "getCustomTemplates" }).toString()}`);
+      const ct = await res.json();
+      const ch = Array.isArray(ct) && ct[0];
+      const t = ch ? ct.slice(1).map(r => { const o = {}; ch.forEach((k, i) => o[k] = r[i]); return o; }).find(o => o.template_id === tid) : null;
+      if (t && t.base_template && MD_GUIDES[t.base_template]) mdGuide = MD_GUIDES[t.base_template];
+      else if (t) {
+        const lay = JSON.parse(t.layout_json || "{}");
+        const f = ((lay.front && lay.front.fields) || []).find(x => x.type === "photo");
+        if (f && Number(f.width) > 0 && Number(f.height) > 0) mdGuide = { aspect: Number(f.width) / Number(f.height), shape: f.shape === "circle" ? "circle" : f.shape === "rounded" ? "rounded" : "square" };
+      }
+    }
+  } catch (e) { mdGuide = null; }
+  if (mdGuideKey === key) mdAdjGuide();
+  return mdGuide;
+}
+function mdAdjGuide() {
+  const el = document.getElementById("mdCam");
+  if (!el) return;
+  const g = el.querySelector(".md-adj__guide"), t = el.querySelector(".md-adj__guidetxt"), lf = el.querySelector(".md-cam__frame");
+  const q = mdGuide;
+  g.className = "md-adj__guide";
+  if (!q || (q.aspect === 1 && q.shape === "square")) { g.hidden = true; t.textContent = q ? "The card shows the whole square." : ""; return; }
+  g.hidden = false;
+  const w = q.aspect < 1 ? q.aspect * 100 : 100, h = q.aspect > 1 ? 100 / q.aspect : 100;
+  Object.assign(g.style, { width: w + "%", height: h + "%", left: (100 - w) / 2 + "%", top: (100 - h) / 2 + "%" });
+  if (q.shape === "circle") g.classList.add("is-circle"); else if (q.shape === "rounded") g.classList.add("is-rounded");
+  t.textContent = q.shape === "circle" ? "The card shows the circle." : "The card shows the part inside the dashed line.";
+  if (lf) lf.classList.toggle("is-circle", q.shape === "circle");
 }
 
 /* ── the Photo ▾ button ── */
@@ -1487,7 +1726,7 @@ function mdPhotoMenu(wrap, btn) {
     const k = b.dataset.ph;
     mdPhotoMenuClose();
     if (k === "take") mdCameraOpen(f => mdPhotoSetFile(inp, f));
-    else if (k === "file") { inp.removeAttribute("capture"); inp.click(); }
+    else if (k === "file") mdPhotoChoose(f => mdPhotoSetFile(inp, f));            // P2d.1: pick → Adjust → into the same file box
     else if (k === "keep") { delete inp.dataset.mdRemove; mdPhotoPaint(wrap); btn.focus(); }
     else if (k === "remove") {
       if (hasNew) mdPhotoClear(inp);                   // drop the photo just chosen first

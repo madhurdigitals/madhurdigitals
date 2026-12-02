@@ -1,49 +1,50 @@
-# Release P2b.7: Records on phones, selected list, one Photo ▾ button, camera (apply after P2b.6 + P2c.1)
+# Release P2d.13: Bulk upload, Issues in 4 parts with clear statuses
+
+**Apply after P2d.12.** These files are based on P2d.12. GitHub `main` still shows P2b.7, so push P2d.1 to P2d.12 first, in order.
+
+Pages only: **no Code.gs change, no redeploy.**
 
 ## What changed
 
-| Area | Change |
+| Your request | Done |
 |---|---|
-| Records, phone | Line 1: search. Line 2: More filters · Table / Cards · Select. Show, Class-Section and Columns are inside More filters (same boxes, same ids). The More filters count includes them on a phone. |
-| Records, laptop | Bar unchanged. More filters has a **Done** button. |
-| More filters | Filters apply as soon as they're picked. **Done** (and ✖ on a phone) only closes the panel. On a phone, Done stays visible above the bottom bar. |
-| Selected list | "Select all N matching" now reads "Select all N (all pages)". "3 selected ▾" lists every selected student (ID, name, class), each with a ✖ to drop it. "2 not in the current list" shows when a search hides some. Esc folds the list. |
-| Photo ▾ | One button in all 4 edit popups (Records student and staff, Add records, Staff entry): **Take photo / Upload / Remove**. Remove only happens on **Save**, and **Keep photo** undoes it. The old file box stays, hidden, with the same id. |
-| Add records + Staff entry forms | **Tap the photo box** to open the camera. Photo ▾ has Take photo / Choose file / Remove. The old "📷 Take Photo" button is hidden. |
-| Camera | Opens inside the page on laptops (webcam or USB camera) and phones. Flow: Capture → Retake or Use photo. Phones start on the **back camera**. The last camera used is remembered. A laptop with 2+ cameras shows a Camera list; a phone shows Switch camera. Large photos are resized to 1600 px on the longest side. |
-| Camera blocked / missing / busy | A clear message, with steps to allow the camera on this device (Android, iPhone or laptop). Buttons: **Try again**, **Use phone's camera app** (phones; needs no permission) and **Choose file**. |
-| Records panel | Photo ▾ → Take photo uses the same camera. |
-| Help | Adding records → Photo; Common problems → "The camera doesn't open". |
+| "What you can do" was mixed | **Issues to look at** now has 4 parts: **Fix by hand** (you type the value; these rows can't be saved until fixed), **Suggested fixes** (check, then apply), **Possible duplicates** (decide), and **Check only** (saving allowed). A problem that had both kinds is split: Phone becomes "Wrong phone" (by hand) and "Phone can be tidied" (suggested); Date of birth becomes "Wrong date of birth" and "Date of birth in words". |
+| Status per line: green when all fixed, "12 fixed · 10 remaining" when partial | A new **Status** column: red **10 remaining**, orange **12 fixed · 10 remaining**, green **✓ All fixed**. Each part's heading shows its total and turns green when everything in it is done. |
+| Button colours | The main button follows the status: red **Fix here** when nothing is fixed yet, orange **Fix here** (plus Review again) when partly fixed, green **Review again** when all are fixed. The same goes for Review and fix (suggested fixes) and duplicates. |
+| 31/02/2015: no "right value" for an impossible date | Wrong dates and wrong phones start with an **empty box**. "Now" shows the old value with a short reason: **Not a real date / Can't be read / Age not allowed / Date in the future / Too short / Has letters / Must start with 6–9 / More than one number / Excel number format**. Type the right value, or tick **Leave empty**. An empty box changes nothing. Bug fixed: emptying a box used to erase the date. |
+| Review again: what is checked by the operator and what still needs checking | The Check column says what was done to each cell: *You typed it*, *Suggested by the page*, *Changed by the page*, *Left empty by you* or *Kept as written by you*, with the old value. Next to it is **✓ Checked by you** or **To check** with a tick box. Typed values count as checked. Suggestions used unchanged and automatic fixes (phone, class spelling, merged cells, blood group) count as "to check". The line then says "✓ All fixed · 10 to check". Typing in the table cell also makes the cell checked. |
+| Missing name = Invalid student | The row status reads "Invalid student: no name". It has its own line, separate from "Class empty". |
+| Filter for sheet | **Sheet ▾** next to the status buttons, shown when 2 or more sheets are loaded: "Class 5 · 3 rows · 1 to fix". |
+| Filter for class-section | **Class ▾**: "5-A · 25 rows · 3 to fix". It works together with the status buttons and the search. |
+| Classes not in your lists (your choice #8) | `13`, `Five`, `Prep`, section `Z`, and `4-B` when Section says C are now under **Fix by hand**. These rows can't be saved until you choose from the list or tick **Keep as written** (then the value is saved exactly as written). Spellings the page can match (`5th`, `nur`) stay as suggestions. |
+| Gap found by the 1,000-row file: "Age doesn't fit the class" also appeared on impossible dates | It is skipped when the date itself is wrong (it showed 11 rows; 4 were real). |
+| Gap found by the 1,000-row file: a "Total students: 1000" row was read as a student | Rows starting with Total / Grand total / Sub total (at most 3 cells) are left out and listed under Check only, with **Include it anyway**. |
 
 ## Files
 
-| File | Lines | Base |
+| File | Lines | Based on |
 |---|---|---|
-| js/api.js | 1540 | P2b.6 |
-| js/manage_student.js | 1959 | P2b.6 |
-| js/staff_entry.js | 349 | P2b.6 |
-| add_student.html | 1279 | P2b.6 |
-| manage_student.html | 180 | P2b.6 |
-| help.html | 219 | P2b.6 |
-| css/app.css | 1265 | P2b.6 |
-
-No Code.gs change. Production stays on R1 Code.gs.
+| `bulk_upload.html` | 234 | P2d.12 (the two fixed Phone / Class rows of the Issues table are now drawn by the page; new Status column; Sheet ▾ / Class ▾) |
+| `js/bulk_upload.js` | 2610 | P2d.12 |
+| `css/app.css` | 2114 | P2d.12 (new P2d.13 section at the end) |
+| `help.html` | 229 | P2d.12 (Bulk upload steps updated) |
 
 ## Apply
-1. Copy the 7 files over the same paths.
-2. Hard-refresh (Ctrl+Shift+R). On the phone app: close it fully and reopen it.
+Copy the 4 files over the same paths and push (after P2d.1 to P2d.12).
 
-## Test on TV_Test
-1. **Phone, Records:** search is on line 1; line 2 has More filters · Table/Cards · Select. Open More filters: In school, Class-Section and Columns are at the top. Pick a class: the list changes and the panel stays open. Press **Done**: it closes and the button shows "More filters (1)".
-2. **Laptop, Records:** the bar looks as before. More filters has a Done button.
-3. **Select:** select 2 students, search another and select it. The bar shows "3 selected ▾" and "2 not in the current list". Open the list, ✖ one, then check Delete names only the rest.
-4. **Add records (phone):** tap the photo box. The back camera opens. Capture → Use photo: the photo shows in the box. Then Photo ▾ → Remove clears it.
-5. **Add records (laptop):** the webcam opens the same way.
-6. **Edit popup (Records or Add records):** Photo ▾ → Remove shows "Will be removed". Cancel keeps the photo; Save removes it. Photo ▾ → Take photo puts the new photo in the small picture, and Save uploads it.
-7. **Blocked camera:** block the camera for the site, then tap the box. You see the steps plus Try again / Use phone's camera app / Choose file. Allow it again, then Try again works.
-8. **Staff tab:** the same Photo ▾ in Staff entry and in the Records staff edit popup.
+## Test on TV_Test (`TV_Test_students_1000_bugs.xlsx`; the Read me sheet lists every planted problem)
+The TV_Test class list should have NURSERY, LKG, UKG and 1–12, and sections A–D.
+1. Load the file. Check that it shows 998 rows (2 hidden rows and the Total row are left out), and the 4 parts in this order: Fix by hand · Suggested fixes · Possible duplicates · Check only.
+2. Invalid student → **Fix here** → type 1 name → Apply. The line shows "1 fixed · 3 remaining" (orange) and the button turns orange.
+3. Wrong date of birth → Fix here. The boxes are empty, with reasons. Tick **Leave empty** on one row and leave the others empty → Apply. Only that row changes.
+4. Phone can be tidied → Review and fix → Fix ticked. The line shows green **✓ All fixed · 10 to check**. Click **Review again**, tick a few rows as Checked, and see the "to check" number go down.
+5. Date of birth in words → Review and fix → change one suggestion → Apply → Review again. The changed one says "You typed it, ✓ Checked by you"; the others say "Suggested by the page, To check".
+6. Class / Section not in your lists → Fix here → choose a class for one row, tick **Keep as written** for another → Apply.
+7. **Class ▾** → pick a class → then **Need fixing** → then search for a name.
+8. On a phone: each Issues line stacks (title and rows, then status, meaning and buttons), and the filters are 2 per line.
 
-## Checks done
-- Tests: new test_p2b7 (23 tests). Full kit **889 passed, 0 failed**. 7 mutations all caught.
-- Pixel comparison of app.css: Dashboard, Help and Login are identical (the phone top bar differs only by known noise). Add records changes in the photo row, as expected.
-- Real Chrome, with a fake camera and with the camera blocked: Add records (laptop and phone), Records (phone and laptop), both edit popups. No page errors.
+## Checked here
+- Test kit: **1015 passed, 0 failed** (new `test_p2d13.js`: 9 tests). Tests for P2d.7–P2d.12 were updated to the new layout and wording; what they check is unchanged.
+- Mutation check: **17 of 17 caught**.
+- Pixel compare with the old and new app.css: dashboard, help, login, Add records, Records and Photos are **identical** at 1366 and 390.
+- Real Chrome (1366 / 390) with the 1,000-row file: it loads and draws in about 1.2 s, with no console errors.
