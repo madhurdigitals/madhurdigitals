@@ -36,7 +36,7 @@
     { group: "Records", items: [
       { label: "Add records",  sub: "One by one, with photo",       page: "add_student.html",    perm: "add",    pick: "add" },
       { label: "Records",      sub: "Find, edit, Left / Re-admit",  page: "manage_student.html", perm: "manage", pick: "manage" },
-      { label: "Photos",       sub: "Add or replace many at once",  page: "manage_photos.html",  perm: "manage", pick: "photos" },
+      { label: "Photos",       sub: "Add or replace many at once",  page: "manage_photos.html",  perm: "manage|photos", pick: "photos" },
       { label: "Bulk upload",  sub: "From an Excel sheet",          page: "bulk_upload.html",    perm: "bulk",   pick: "bulk" },
       { sep: true },
       { label: "Print cards",  page: "print_student.html",  perm: "print",  pick: "print" },
@@ -301,7 +301,7 @@
     { label: "Home",    icon: "home",    page: "dashboard.html" },
     { label: "Add",     icon: "add",     page: "add_student.html",    perm: "add",    pick: "add" },
     { label: "Records", icon: "records", page: "manage_student.html", perm: "manage", pick: "manage" },
-    { label: "Photos",  icon: "photos",  page: "manage_photos.html",  perm: "manage", pick: "photos" }
+    { label: "Photos",  icon: "photos",  page: "manage_photos.html",  perm: "manage|photos", pick: "photos" }
   ];
   var TAB_SPARES = [
     { label: "Print",  icon: "print",  page: "print_student.html",  perm: "print",  pick: "print" },

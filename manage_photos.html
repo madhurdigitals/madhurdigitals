@@ -2,244 +2,203 @@
 <html>
 <head>
   <title>Manage Photos — Madhur Digitals</title>
-
   <script src="js/protect.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/session.js"></script>
   <script src="js/record_types.js"></script>
+  <script src="js/staff_entry.js"></script>
   <script src="js/manage_photos.js" defer></script>
-
   <link rel="stylesheet" href="css/manage_student.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/layout.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <style>
-    /* ── STATS ── */
-    .photo-stats-row {
-      display: flex; gap: 12px; flex-wrap: wrap; margin: 15px 0;
-    }
-    .photo-stat-pill {
-      background: #fff; border-radius: 12px; padding: 10px 18px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06); font-size: 13px; color: #374151;
-    }
-    .photo-stat-pill b { color: #0d6efd; font-size: 16px; }
-
-    /* ── DROPZONE ── */
-    .dropzone {
-      border: 2px dashed #93c5fd; border-radius: 14px; padding: 40px 20px;
-      text-align: center; background: #f0f7ff; cursor: pointer;
-      transition: 0.2s; margin-bottom: 10px;
-    }
-    .dropzone:hover, .dropzone.dragover {
-      background: #e0f2fe; border-color: #0d6efd;
-    }
-    .dropzone p { margin: 6px 0; color: #374151; }
-    .dropzone .sub { font-size: 12px; color: #9ca3af; }
-
-    /* ── STUDENT GRID ── */
-    .photo-toolbar {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 10px; margin-bottom: 15px;
-    }
-    .photo-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-      gap: 14px;
-    }
-    .photo-card {
-      background: #fff; border-radius: 12px; padding: 10px; text-align: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06); cursor: pointer; transition: 0.15s;
-    }
-    .photo-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.1); }
-    .photo-card img, .photo-card .no-photo-box {
-      width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px;
-      background: #f1f5f9; display: flex; align-items: center; justify-content: center;
-      color: #9ca3af; font-size: 11px;
-    }
-    .photo-card .pc-name { font-weight: 600; font-size: 12px; margin-top: 6px; color: #374151;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .photo-card .pc-id { font-size: 11px; color: #9ca3af; }
-    .photo-card.missing { border: 1px solid #fca5a5; }
-
-    /* ── STAGING REVIEW ── */
-    .stage-section { margin-bottom: 22px; }
-    .stage-section h4 { margin-bottom: 8px; color: #374151; }
-    .stage-row {
-      display: flex; align-items: center; gap: 14px; background: #fff;
-      border-radius: 10px; padding: 10px 14px; margin-bottom: 8px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-    }
-    .stage-row img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; }
-    .stage-row .stage-info { flex: 1; min-width: 0; }
-    .stage-row .stage-info b { display: block; font-size: 13px; }
-    .stage-row .stage-info span { font-size: 11px; color: #9ca3af; }
-    .stage-row.unmatched { opacity: 0.7; }
-    .stage-row .compare-thumbs { display: flex; gap: 6px; align-items: center; }
-    .stage-row .compare-thumbs .arrow { color: #9ca3af; }
-
-    .toggle-group { display: flex; gap: 6px; }
-    .toggle-btn {
-      padding: 5px 12px; border-radius: 6px; border: 1px solid #d1d5db;
-      background: #f9fafb; cursor: pointer; font-size: 12px;
-    }
-    .toggle-btn.skip.active { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
-    .toggle-btn.replace.active { background: #dcfce7; border-color: #16a34a; color: #166534; }
-
-    .zoom-btn {
-      padding: 4px 8px; border-radius: 6px; border: 1px solid #d1d5db;
-      background: #fff; cursor: pointer; font-size: 11px;
-    }
-
-    /* ── ZOOM MODAL ── */
-    .zoom-overlay {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
-      z-index: 99999; align-items: center; justify-content: center;
-    }
-    .zoom-overlay.active { display: flex; }
-    .zoom-content {
-      background: #fff; border-radius: 14px; padding: 20px; max-width: 90vw;
-      max-height: 90vh; overflow: auto;
-    }
-    .zoom-images { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
-    .zoom-images div { text-align: center; }
-    .zoom-images img { max-width: 400px; max-height: 60vh; border-radius: 10px; object-fit: contain; }
-    .zoom-images p { font-weight: 600; margin-top: 8px; color: #374151; }
-    .zoom-close {
-      float: right; cursor: pointer; font-size: 20px; color: #6b7280;
-    }
-
-    /* ── PROGRESS ── */
-    .upload-progress-wrap { margin: 15px 0; display: none; }
-    .upload-progress-bar-bg {
-      background: #e5e7eb; border-radius: 10px; height: 10px; overflow: hidden;
-    }
-    .upload-progress-bar {
-      background: #0d6efd; height: 100%; width: 0%; transition: width 0.2s;
-    }
-    .upload-progress-text { font-size: 12px; color: #6b7280; margin-top: 4px; }
-
-    /* ── RESULTS ── */
-    .result-summary { display: flex; gap: 14px; flex-wrap: wrap; margin: 15px 0; }
-    .result-pill { padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; }
-    .result-pill.ok { background: #dcfce7; color: #166534; }
-    .result-pill.fail { background: #fee2e2; color: #991b1b; }
-  </style>
 </head>
-
-<body>
-
-<nav>
-  <div class="logo" onclick="location.href='dashboard.html'" style="cursor:pointer;">
-    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
-    <div>
-      <div class="title-text">Madhur Digitals</div>
-      <div class="school-name" id="schoolNameTop"></div>
+<body class="md-app md-photos" data-md-layout>
+<!-- P2d.1: the shared top bar (layout.js) replaces the old nav; Dashboard and Log out are in it -->
+<div class="md-school md-photos__strip">
+  <div class="md-school__in">
+    <h1 class="md-photos__title"><span id="photosHeading">📸 Photos</span></h1>
+    <div class="heading-wrapper">
+      <span class="md-school__tag heading-badge"><span class="md-school__label">School</span> <span id="schoolName"></span></span>
+      <span id="schoolNameTop" hidden></span>
     </div>
-  </div>
-  <div class="nav-actions">
-    <button onclick="changeSchool()">Change School</button>
-    <button onclick="location.href='dashboard.html'">Dashboard</button>
-    <button onclick="logout()">Logout</button>
-  </div>
-</nav>
-
-<div class="heading-wrapper">
-  <div class="heading-badge">
-    📸 Manage Photos: <span id="schoolName"></span>
+    <button type="button" class="md-btn md-btn--secondary md-btn--sm md-photos__change" onclick="changeSchool(event)">Change school</button>
   </div>
 </div>
 
-<div class="container">
-
-  <!-- STATS -->
-  <div class="photo-stats-row">
-    <div class="photo-stat-pill"><b id="statTotal">0</b> <span id="statTotalLbl">Total Students</span></div>
-    <div class="photo-stat-pill"><b id="statWithPhoto">0</b> With Photo</div>
-    <div class="photo-stat-pill"><b id="statMissing">0</b> Missing Photo</div>
+<main class="container md-photos__main" id="mdMain">
+  <!-- the old number pills: kept (hidden) so nothing that fills them breaks; the totals line replaces them -->
+  <div class="photo-stats-row" hidden>
+    <b id="statTotal">0</b> <span id="statTotalLbl">Total Students</span> <b id="statWithPhoto">0</b> <b id="statMissing">0</b>
   </div>
 
-  <!-- BULK UPLOAD CARD -->
-  <div class="card">
-    <h3>Bulk Upload Photos</h3>
-    <p style="color:#6b7280; font-size:13px;">
-      <span id="bulkHint">Select or drop photo files named exactly by Student ID (e.g. <code>80205.jpg</code>).</span>
-      Nothing uploads until you review and confirm below.
-    </p>
+  <!-- P2d.2: the three counts are also the Show filter -->
+  <div class="md-ph__tiles" role="group" aria-label="Show">
+    <button type="button" class="md-ph__tile" data-show="all" aria-pressed="true" onclick="phSetShow('all')"><span class="md-ph__tlbl" id="phTileAllLbl">All students</span><b id="phTileAll">0</b></button>
+    <button type="button" class="md-ph__tile" data-show="with" aria-pressed="false" onclick="phSetShow('with')"><span class="md-ph__tlbl">With photo</span><b id="phTileWith">0</b></button>
+    <button type="button" class="md-ph__tile md-ph__tile--miss" data-show="missing" aria-pressed="false" onclick="phSetShow('missing')"><span class="md-ph__tlbl">Missing photos</span><b id="phTileMiss">0</b></button>
+  </div>
 
-    <div class="dropzone" id="dropzone" onclick="document.getElementById('bulkFileInput').click()">
-      <p><b>📂 Drop photos here or click to select</b></p>
-      <p class="sub">Multiple files supported — JPG/PNG</p>
-      <input type="file" id="bulkFileInput" accept="image/*" multiple style="display:none;">
+  <!-- FIND STUDENTS -->
+  <div class="card md-ph__filters">
+    <div class="md-ph__bar">
+      <input id="searchPhotoName" class="md-ph__search" type="search" autocomplete="off" placeholder="Search name or ID" aria-label="Search name or ID">
+      <!-- P2d.3: tick one class or several -->
+      <div class="md-ph__dd">
+        <button type="button" class="md-ph__ddbtn" id="phClassBtn" aria-haspopup="true" aria-expanded="false" aria-controls="phClassList" onclick="phToggleClassList()">All classes ▾</button>
+        <div class="md-ph__ddlist" id="phClassList" hidden></div>
+      </div>
+      <button type="button" class="md-ph__filtbtn" id="phFiltBtn" aria-expanded="false" aria-controls="phFiltPanel" onclick="phToggleFilt()">More filters</button>
+      <div class="md-ph__view" role="group" aria-label="Show as">
+        <button type="button" id="phViewCards" aria-pressed="true" onclick="phSetView('cards')">Cards</button>
+        <button type="button" id="phViewTable" aria-pressed="false" onclick="phSetView('table')">Table</button>
+      </div>
+      <!-- kept for older code: ticked = Missing photos -->
+      <input type="checkbox" id="missingOnlyToggle" hidden onchange="phSetShow(this.checked ? 'missing' : 'all')">
     </div>
+    <div class="md-ph__filtpanel" id="phFiltPanel" hidden>
+      <div class="md-ph__fgroup"><div class="md-ph__ftitle">Missing</div><div class="md-ph__ticks" id="phMissingTicks"></div></div>
+      <div class="md-ph__fgroup"><div class="md-ph__ftitle">Added by</div><select id="phAddedBy" class="md-ph__class" onchange="phFiltersChanged()"><option value="">Anyone</option></select></div>
+      <div class="md-ph__ffoot"><button type="button" class="md-btn md-btn--primary md-btn--sm" onclick="phToggleFilt(false)">Done</button></div>
+    </div>
+    <div class="md-ph__totalsline">
+      <div class="md-ph__totals" id="phTotals" aria-live="polite"></div>
+      <div class="md-ph__chips" id="phChips"></div>
+      <div class="md-ph__startwrap">
+        <button type="button" class="md-btn md-btn--primary md-btn--sm md-ph__start" id="phStart" onclick="phStart('missing')" hidden>📷 Take photos</button>
+        <button type="button" class="md-btn md-btn--secondary md-btn--sm md-ph__startall" id="phStartAll" onclick="phStart('all')" hidden>Review all</button>
+        <button type="button" class="md-btn md-btn--secondary md-btn--sm md-ph__bulkopen" id="phBulkOpen" aria-expanded="false" aria-controls="phBulkCard" onclick="phBulkShow(true)">⬆ Bulk photo upload</button>
+      </div>
+    </div>
+  </div>
 
-    <div id="stagingArea" style="display:none;">
+  <!-- ADD MANY PHOTOS AT ONCE -->
+  <div class="card md-ph__bulk" id="phBulkCard" hidden>
+    <div class="md-ph__bulkhead">
+      <h2 class="md-ph__h2">Bulk photo upload</h2>
+      <div class="md-ph__bulkbtns">
+        <button type="button" class="md-btn md-btn--secondary md-btn--sm" onclick="document.getElementById('bulkFileInput').click()">Choose files</button>
+        <button type="button" class="md-btn md-btn--secondary md-btn--sm" id="phFolderBtn" onclick="document.getElementById('phFolderInput').click()">Choose folder</button>
+        <button type="button" class="md-btn md-btn--secondary md-btn--sm" onclick="document.getElementById('phZipInput').click()">ZIP file</button>
+        <button type="button" class="md-ph__bulkx" id="phBulkClose" onclick="phBulkShow(false)" aria-label="Close bulk photo upload">✖</button>
+      </div>
+    </div>
+    <p class="md-ph__hint"><span id="bulkHint">File name = the Student ID only: <code>80205.jpg</code>, <code>80205.jpeg</code> or <code>80205.png</code>.</span> Nothing uploads until you check and confirm.</p>
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop photos, a folder or a ZIP file here, or press to choose files" onclick="document.getElementById('bulkFileInput').click()">
+      Drop photos, a folder or a ZIP file here
+    </div>
+    <input type="file" id="bulkFileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple hidden>
+    <input type="file" id="phFolderInput" multiple webkitdirectory hidden>
+    <input type="file" id="phZipInput" accept=".zip,application/zip" hidden>
+
+    <div id="stagingArea" class="md-ph__staging" style="display:none;">
+      <div class="md-ph__stagesum" id="phStageSum"></div>
+      <div id="stageDup" class="stage-section"></div>
       <div id="stageNew" class="stage-section"></div>
       <div id="stageConflict" class="stage-section"></div>
       <div id="stageUnmatched" class="stage-section"></div>
-
-      <div class="btn-group">
-        <button class="submit-btn" id="confirmUploadBtn" onclick="confirmBulkUpload()" title="Upload the new photos and the replacements you chose">
-          ✅ Confirm & Upload
-        </button>
-        <button class="clear-btn" onclick="cancelStaging()">Cancel</button>
+      <div id="stageFailed" class="stage-section"></div>
+      <div class="md-ph__stagebar">
+        <button class="md-btn md-btn--primary submit-btn" id="confirmUploadBtn" onclick="confirmBulkUpload()" title="Upload the new photos and the replacements you chose">Upload</button>
+        <button class="md-btn md-btn--secondary clear-btn" onclick="cancelStaging()">Cancel</button>
       </div>
     </div>
-
     <div class="upload-progress-wrap" id="progressWrap">
-      <div class="upload-progress-bar-bg">
-        <div class="upload-progress-bar" id="progressBar"></div>
-      </div>
-      <div class="upload-progress-text" id="progressText">Uploading 0 / 0...</div>
+      <div class="upload-progress-bar-bg"><div class="upload-progress-bar" id="progressBar"></div></div>
+      <div class="upload-progress-text" id="progressText">Uploading 0 / 0…</div>
     </div>
-
     <div class="result-summary" id="resultSummary" style="display:none;"></div>
   </div>
 
-  <!-- STUDENT PHOTO GRID -->
-  <div class="card">
-    <div class="photo-toolbar">
-      <h3 style="margin:0;" id="gridTitle">Students</h3>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <input id="searchPhotoName" placeholder="Search name..." style="padding:8px; border-radius:8px; border:1px solid #d1d5db;">
-        <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:#374151;">
-          <input type="checkbox" id="missingOnlyToggle" onchange="renderPhotoGrid()">
-          Missing photos only
-        </label>
+  <!-- THE PHOTO GRID -->
+  <div class="card md-ph__gridcard">
+    <h2 class="md-ph__h2" id="gridTitle">🎓 Students</h2>
+    <div class="photo-grid" id="photoGrid"></div>
+    <div class="md-ph__tablewrap" id="phTableWrap" hidden>
+      <table class="md-ph__table">
+        <thead id="phTableHead"></thead>
+        <tbody id="phTableBody"></tbody>
+      </table>
+    </div>
+    <div class="md-ph__empty" id="phEmpty" hidden></div>
+    <div class="md-ph__showmore" id="phMoreWrap" hidden><button type="button" class="md-btn md-btn--secondary" id="phShowMore" onclick="phShowMore()">Show more</button></div>
+  </div>
+</main>
+
+<!-- ONE STUDENT AT A TIME: Prev / Next go through the list as it is filtered -->
+<div id="singlePhotoPopup" class="md-ph__panel" role="dialog" aria-modal="true" aria-labelledby="singlePhotoTitle" hidden>
+  <div class="md-ph__pbox">
+    <div class="md-ph__ptop">
+      <div class="md-ph__find">
+        <input id="phFind" type="search" autocomplete="off" placeholder="Find name or ID in this list" aria-label="Find name or ID in this list"
+               role="combobox" aria-expanded="false" aria-controls="phFindList" aria-autocomplete="list">
+        <ul id="phFindList" class="md-ph__findlist" role="listbox" hidden></ul>
+        <button type="button" class="md-ph__px md-ph__px--top" onclick="closeSinglePhotoPopup()" aria-label="Close">✖</button>
       </div>
     </div>
-    <div class="photo-grid" id="photoGrid"></div>
+    <div class="md-ph__pscroll">
+    <div class="md-ph__phead">
+      <div class="md-ph__pwho"><h3 id="singlePhotoTitle">Student photo</h3><div class="md-ph__psub" id="phPanelSub"></div>
+        <dl class="md-ph__facts" id="phFacts"></dl>
+        <button type="button" class="md-rec__link md-ph__morebtn" id="phMoreBtn" aria-expanded="false" aria-controls="phMore" onclick="phToggleMore()">More details ▾</button>
+        <dl class="md-ph__facts md-ph__morefacts" id="phMore" hidden></dl>
+        <button type="button" class="md-btn md-btn--secondary md-btn--sm md-ph__editbtn" id="phEditBtn" onclick="phOpenEdit()" hidden>✎ Edit details</button>
+      </div>
+      <span class="md-ph__ppos" id="phPos"></span>
+    </div>
+    <div class="md-ph__pbody">
+      <div class="md-ph__pic"><img id="singlePhotoPreview" src="" alt=""><span class="md-ph__nopic" id="phNoPic">No photo</span></div>
+      <div class="md-ph__pacts">
+        <button type="button" class="md-btn md-btn--primary" id="phTake" onclick="phTake()">📷 Take photo</button>
+        <button type="button" class="md-btn md-btn--secondary" id="phUpload" onclick="phUpload()">Upload</button>
+        <button type="button" class="md-btn md-btn--secondary md-ph__remove" id="phRemove" onclick="phRemove()">Remove</button>
+        <div class="md-ph__status" id="phStatus" aria-live="polite"></div>
+        <div class="md-ph__photoby" id="phPhotoBy"></div>
+      </div>
+    </div>
+    <!-- kept for older code: a file put here is saved by uploadSinglePhoto() -->
+    <input type="file" id="singlePhotoFile" accept="image/*" hidden>
+    <button type="button" id="singleUploadBtn" hidden onclick="uploadSinglePhoto()">Upload / Replace</button>
+    </div>
+    <div class="md-ph__pnav">
+      <button type="button" class="md-btn md-btn--secondary" id="phPrev" onclick="phStep(-1)">‹ Prev</button>
+      <span class="md-ph__run" id="phRun"></span>
+      <button type="button" class="md-btn md-btn--secondary" id="phNext" onclick="phStep(1)">Next ›</button>
+    </div>
   </div>
-
 </div>
 
-<!-- SINGLE PHOTO UPLOAD/REPLACE POPUP -->
-<div id="singlePhotoPopup" class="school-box">
-  <div class="modal" style="width:340px;">
-    <div class="school-header">
-      <h3 id="singlePhotoTitle">Student Photo</h3>
-      <span class="close-btn" onclick="closeSinglePhotoPopup()">✖</span>
-    </div>
-    <div style="text-align:center; margin: 15px 0;">
-      <img id="singlePhotoPreview" src="" style="width:140px; height:140px; border-radius:10px; object-fit:cover; background:#f1f5f9;">
-    </div>
-    <input type="file" id="singlePhotoFile" accept="image/*" style="width:100%; margin-bottom:12px;">
-    <div class="btn-group">
-      <button class="submit-btn" id="singleUploadBtn" onclick="uploadSinglePhoto()" title="Save this photo (a current photo is replaced only after the new one is saved)">Upload / Replace</button>
-      <button class="clear-btn" onclick="closeSinglePhotoPopup()">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- ZOOM COMPARE MODAL -->
-<div id="zoomOverlay" class="zoom-overlay">
-  <div class="zoom-content">
-    <span class="zoom-close" onclick="closeZoom()">✖</span>
+<!-- ZOOM COMPARE -->
+<div id="zoomOverlay" class="zoom-overlay" onclick="if (event.target === this) closeZoom()">
+  <div class="zoom-content" role="dialog" aria-modal="true" aria-label="Compare photos">
+    <button type="button" class="zoom-close" onclick="closeZoom()" aria-label="Close">✖</button>
     <div class="zoom-images" id="zoomImages"></div>
   </div>
 </div>
+
+<!-- P2d.3: a student who already has a photo: old and new side by side before anything is replaced -->
+<div id="phReplace" class="md-ph__rep" role="dialog" aria-modal="true" aria-labelledby="phRepTitle" hidden>
+  <div class="md-ph__repbox">
+    <h3 id="phRepTitle">Replace the photo?</h3>
+    <p class="md-ph__repwho" id="phRepWho"></p>
+    <div class="md-ph__repimgs">
+      <figure><img id="phRepOld" alt="Current photo"><figcaption>Current photo</figcaption></figure>
+      <figure><img id="phRepNew" alt="New photo"><figcaption>New photo</figcaption></figure>
+    </div>
+    <p class="md-ph__repnote">The current photo is deleted after the new one is saved.</p>
+    <div class="md-ph__repbar">
+      <button type="button" class="md-btn md-btn--secondary" id="phRepKeep">Keep current</button>
+      <button type="button" class="md-btn md-btn--primary" id="phRepYes">Replace</button>
+    </div>
+  </div>
+</div>
+
+<!-- P2d.5: EDIT POPUP - the same popup and rules as Manage Records (only for logins that can manage records) -->
+<div id="editPopup" class="school-box md-ph__edit" style="display:none;" role="dialog" aria-modal="true"></div>
 
 <!-- SCHOOL SELECTOR -->
 <div id="schoolBox" class="school-box">
@@ -257,6 +216,5 @@
 </div>
 
 <div id="toast" class="toast"></div>
-
 </body>
 </html>

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Print Cards</title>
-
+  <title>Print cards — Madhur Digitals</title>
   <script src="js/protect.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/session.js"></script>
   <script src="card_templates/template_registry.js"></script>
@@ -12,157 +12,179 @@
   <script src="js/print_student.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
+  <!-- the card and print rules stay in print_student.css (card output unchanged); app.css is the page around them -->
   <link rel="stylesheet" href="css/print_student.css">
-
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/layout.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    #printTypeTabs { display:none; justify-content:center; gap:8px; margin:10px auto 4px; flex-wrap:wrap; }
-    #printTypeTabs button { padding:9px 18px; border-radius:22px; border:2px solid #d1d5db; background:#fff; font-size:14px; font-weight:700; cursor:pointer; color:#374151; }
-    #printTypeTabs button.on { background:#0d6efd; border-color:#0d6efd; color:#fff; }
-    #noDesignBox { display:none; margin-top:12px; padding:10px 12px; border-radius:8px; border:1px solid; font-size:14px; }
-    #checklistSection { display:none; }
-    #checklistContainer { background:#e5e7eb; padding:10px; overflow:auto; }
-    @media print { #checklistSection { display:none !important; } }
-  </style>
 </head>
-
-<body>
-
-<nav>
-  <div class="logo" onclick="location.href='dashboard.html'" style="cursor:pointer;">
-    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
-    <div>
-      <div class="title-text">Madhur Digitals</div>
-      <div class="school-name" id="schoolNameTop"></div>
+<body class="md-app md-print" data-md-layout>
+<!-- P2e.1: the shared top bar (layout.js) replaces the old nav -->
+<div class="md-school md-pr__strip">
+  <div class="md-school__in">
+    <h1 class="md-pr__title"><span id="printHeading">🎓 Print Students</span></h1>
+    <div class="heading-wrapper">
+      <span class="md-school__tag heading-badge"><span class="md-school__label">School</span> <span id="schoolName"></span></span>
+      <span class="md-school__tag" id="prSessionTag" hidden></span>
+      <span id="schoolNameTop" hidden></span>
     </div>
-  </div>
-
-  <div class="nav-actions">
-    <button onclick="location.href='dashboard.html'">Dashboard</button>
-    <button onclick="logout()">Logout</button>
-  </div>
-</nav>
-
-<div class="heading-wrapper">
-  <div class="heading-badge">
-    <span id="printHeading">🎓 Print Students</span>: <span id="schoolName"></span>
+    <button type="button" class="md-btn md-btn--secondary md-btn--sm md-pr__change" onclick="prOpenSchool()">Change school</button>
   </div>
 </div>
-<div id="printTypeTabs" title="Which cards to print"></div>
 
-<div class="container">
-
-  <!-- FILTERS -->
-  <div class="card">
-
-    <input id="searchName" placeholder="Search name or ID">
-
-    <div id="noDesignBox"></div>
-
-    <div style="margin-top:15px;">
-      <b>Select Fields for Card:</b>
-      <div id="fieldSelector" style="display:flex; flex-wrap:wrap; gap:10px; margin-top:5px;"></div>
+<!-- P2e.1f: change school (same as the other pages) -->
+<div id="prSchoolBox" class="md-pr__dlg" hidden>
+  <div class="md-pr__dlgbox" role="dialog" aria-modal="true" aria-labelledby="prSchoolTitle">
+    <h2 class="md-pr__h2" id="prSchoolTitle">Change school</h2>
+    <label class="md-pr__dlglbl" for="prSchoolSelect">School</label>
+    <select id="prSchoolSelect"><option>Loading…</option></select>
+    <p class="md-pr__dlgerr" id="prSchoolErr" role="alert"></p>
+    <div class="md-pr__dlgacts">
+      <button type="button" class="md-btn md-btn--secondary" onclick="prCloseSchool()">Cancel</button>
+      <button type="button" class="md-btn md-btn--primary" onclick="prApplySchool()">Open this school</button>
     </div>
-
-    <div style="margin-top:10px;">
-      <div class="dropdown">
-        <button onclick="toggleDropdown('classSectionOptions', event)" id="groupBtn">
-          Select Class-Section
-        </button>
-        <div id="classSectionOptions" class="dropdown-content"></div>
-      </div>
-    </div>
-
   </div>
+</div>
 
-  <!-- TABLE -->
-  <div class="card">
+<main class="container md-pr__main" id="mdMain">
+  <div id="printTypeTabs" class="md-pr__types" role="group" aria-label="Which cards to print"></div>
 
-    <div class="table-wrapper">
-      <div style="
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        margin-bottom:10px;
-        position:relative;
-        width:100%;
-      ">
-        <div style="
-          position:absolute;
-          left:0;
-          display:flex;
-          align-items:center;
-          gap:6px;
-          white-space:nowrap;
-        ">
-          <input type="checkbox" id="globalSelect">
-          <label for="globalSelect">Select / Deselect All</label>
-        </div>
-
-        <div id="selectionCount" style="font-weight:600;">
-          Selected: 0
-        </div>
+  <!-- WHO -->
+  <section class="md-pr__box md-pr__who" aria-label="Who">
+    <div class="md-pr__bar">
+      <input id="searchName" class="md-pr__search" type="search" autocomplete="off" placeholder="Find a name or ID" aria-label="Find a name or ID">
+      <div class="dropdown md-pr__dd">
+        <button type="button" class="md-pr__ddbtn" onclick="toggleDropdown('classSectionOptions', event)" id="groupBtn" aria-haspopup="true">All classes ▾</button>
+        <div id="classSectionOptions" class="dropdown-content md-pr__ddlist"></div>
       </div>
+      <span class="md-pr__designname" id="prDesignTag"></span>
+    </div>
+    <div id="noDesignBox" class="md-pr__note" role="status"></div>
+    <details class="md-pr__fields" id="prFieldsBox">
+      <summary>Fields on the card</summary>
+      <div id="fieldSelector" class="md-pr__fieldgrid"></div>
+    </details>
+  </section>
 
-      <table>
+  <!-- READY? -->
+  <section class="md-pr__box" aria-label="Ready to print">
+    <div class="md-pr__head">
+      <h2 class="md-pr__h2">Ready to print?</h2>
+      <span class="md-pr__fitnote" id="prFitNote" aria-live="polite"></span>
+    </div>
+    <div class="md-pr__tiles" id="prTiles" role="group" aria-label="Show"></div>
+    <div class="md-pr__tablebar">
+      <label class="md-pr__all"><input type="checkbox" id="globalSelect"> <span id="globalSelectLbl">Tick all shown</span></label>
+      <span id="selectionCount" class="md-pr__count">0 ticked</span>
+    </div>
+    <div class="table-wrapper md-pr__tablewrap">
+      <table class="md-pr__table">
         <thead></thead>
         <tbody id="studentTable"></tbody>
       </table>
     </div>
+    <div id="pagination" hidden></div>
+  </section>
 
-    <div id="pagination" style="margin-top:10px;"></div>
-
-    <br>
-    <div style="display:flex; gap:10px; flex-wrap:wrap;">
-      <button onclick="generateCards()" class="submit-btn" id="generateBtn" title="Make the cards of the selected people with the card design">
-        Generate Cards (0)
-      </button>
-      <button onclick="showChecklist()" class="submit-btn" id="checklistBtn" style="background:#374151;" title="A plain black & white list for the school to check the data before printing">
-        📋 Verification checklist
-      </button>
+  <!-- PRINT -->
+  <section class="md-pr__sum" id="prSummary" aria-label="Print">
+    <div class="md-pr__sumtext" id="prSumText"></div>
+    <div class="md-pr__actions">
+      <button type="button" class="md-btn md-btn--secondary" id="checklistBtn" onclick="showChecklist()" title="For the school to check the data: a table of every detail, or the real cards marked CHECKLIST">Checklist</button>
+      <button type="button" class="md-btn md-btn--secondary" id="missingBtn" onclick="showMissingList()" title="Only the people with something missing, by class, for the class teacher">Missing list</button>
+      <button type="button" class="md-btn md-btn--primary" id="generateBtn" onclick="generateCards()">Preview cards (0)</button>
     </div>
+    <div class="md-pr__msg" id="prMsg" role="alert" hidden></div>
+  </section>
 
-  </div>
-
-  <!-- VERIFICATION CHECKLIST -->
-  <div id="checklistSection" class="card" style="text-align:center;">
-    <div style="display:flex; gap:10px; justify-content:center; margin-bottom:10px; flex-wrap:wrap;">
-      <button onclick="printChecklist()" class="submit-btn" title="Print the checklist (A4, black & white)">🖨 Print checklist</button>
-      <button onclick="downloadChecklistPDF()" class="submit-btn" title="Save the checklist as a PDF to send to the school">⬇ Download checklist PDF</button>
-      <button onclick="document.getElementById('checklistSection').style.display='none'" class="clear-btn">Close</button>
+  <!-- CHECKLIST / MISSING LIST -->
+  <section id="checklistSection" class="md-pr__box md-pr__listsec" aria-label="List to print">
+    <div class="md-pr__clhead">
+      <div>
+        <h2 class="md-pr__h2" id="checklistTitle">Checklist</h2>
+        <p class="md-pr__clsub" id="clSub"></p>
+      </div>
+      <button type="button" class="md-btn md-btn--ghost" onclick="closeChecklist()">✕ Close</button>
     </div>
-    <div id="checklistContainer"></div>
-  </div>
-
-  <div id="cardSection" class="card" style="display:none; text-align:center;">
-
-    <div style="display:flex; gap:10px; justify-content:center; margin-bottom:10px; flex-wrap:wrap;">
-      <button onclick="printAllCards()" class="submit-btn">Print</button>
-      <button onclick="downloadCardsPDF()" class="submit-btn">Download PDF</button>
-      <button onclick="printBackSheet()" class="submit-btn" id="printBackBtn" style="display:none;">Print Back Sheet</button>
-      <button onclick="downloadBackSheetPDF()" class="submit-btn" id="downloadBackBtn" style="display:none;">Download Back PDF</button>
+    <div class="md-pr__clrow">
+      <span class="md-pr__optlbl" id="clViewsLbl">Show as</span>
+      <div class="md-pr__views" id="clViews" role="group" aria-labelledby="clViewsLbl">
+        <button type="button" data-view="table" aria-pressed="true" onclick="clSetView('table')">Table</button>
+        <button type="button" data-view="cards" aria-pressed="false" onclick="clSetView('cards')">Cards</button>
+      </div>
+      <span class="md-pr__clhint" id="clViewNote" aria-live="polite"></span>
     </div>
+    <div class="md-pr__clrow">
+      <span class="md-pr__optlbl" id="clClassesLbl">Classes</span>
+      <div class="md-pr__views" id="clClasses" role="group" aria-labelledby="clClassesLbl">
+        <button type="button" data-by="run" aria-pressed="false" onclick="clSetByClass(false)">All together</button>
+        <button type="button" data-by="new" aria-pressed="false" onclick="clSetByClass(true)">Each class on new page</button>
+      </div>
+      <span class="md-pr__clhint" id="clClassHint"></span>
+    </div>
+    <div class="md-pr__clacts">
+      <button type="button" class="md-btn md-btn--primary" onclick="downloadChecklistPDF()" title="Save it as a PDF to send to the school">Download PDF</button>
+      <button type="button" class="md-btn md-btn--secondary" id="clPrintBtn" onclick="printChecklist()" title="Print it (A4, black and white)">Print</button>
+    </div>
+    <div class="md-pr__pager" id="clPager"></div>
+    <div id="checklistContainer" class="md-raw"></div>
+    <div class="md-pr__pager" id="clPager2"></div>
+  </section>
 
-    <div id="cardPagination" style="margin-bottom:10px;"></div>
-    <div id="cardContainer"></div>
+  <!-- CARDS (rendered exactly as before: md-raw keeps the page styles out of the cards) -->
+  <section id="cardSection" class="md-pr__cards" style="display:none;">
+    <div class="md-pr__cardbar">
+      <button type="button" class="md-btn md-btn--ghost md-pr__back" onclick="closeCards()">← Back to the list</button>
+      <span class="md-pr__cardsum" id="prCardSum"></span>
+      <div class="md-pr__actions">
+        <button type="button" onclick="printAllCards()" class="md-btn md-btn--primary" id="printCardsBtn">Print</button>
+        <button type="button" onclick="downloadCardsPDF()" class="md-btn md-btn--secondary" id="pdfCardsBtn">Download PDF</button>
+        <button type="button" onclick="printBackSheet()" class="md-btn md-btn--secondary" id="printBackBtn" style="display:none;">Print back sheet</button>
+        <button type="button" onclick="downloadBackSheetPDF()" class="md-btn md-btn--secondary" id="downloadBackBtn" style="display:none;">Back sheet PDF</button>
+        <button type="button" onclick="printCardSummary()" class="md-btn md-btn--secondary" id="cardSumBtn" title="One page: cards and sheets per class, with Packed / Delivered columns (plain paper, not recorded)">Class summary</button>
+        <button type="button" onclick="printTestSheet()" class="md-btn md-btn--ghost" id="testSheetBtn" title="Two 10 cm rulers and the card outline: check your printer prints at 100%">Printer test sheet</button>
+      </div>
+    </div>
+    <label class="md-pr__opt"><input type="checkbox" id="prCardsByClass" onchange="prSetCardsByClass(this.checked)"> Each class on a new sheet <span class="md-pr__clhint">(off: classes run on, no card space wasted)</span></label>
+    <p class="md-pr__tips" id="prPrintTips">Printer settings: <b>Scale 100%</b> (not "Fit to page") · <b>Margins: None</b> · <b>Background graphics</b> ticked · Epson: <b>Borderless off</b>. Not sure? Print the test sheet first.</p>
+    <div id="cardPagination" class="md-pr__pager"></div>
+    <div id="cardContainer" class="md-raw"></div>
+    <div id="cardPagination2" class="md-pr__pager"></div>
+  </section>
 
+  <!-- off-screen: cards measured here to find text that doesn't fit -->
+  <div id="prMeasure" class="md-raw md-pr__measure" aria-hidden="true"></div>
+</main>
+
+<!-- REPRINT REASON -->
+<div id="prReasonOverlay" class="md-pr__overlay" hidden></div>
+<div id="prReason" class="md-pr__dialog" role="dialog" aria-modal="true" aria-labelledby="prReasonTitle" hidden>
+  <h3 id="prReasonTitle">Printed before</h3>
+  <p id="prReasonText"></p>
+  <div id="prReasonList" class="md-pr__reasons" role="radiogroup" aria-label="Why print again"></div>
+  <input type="text" id="prReasonNote" class="md-pr__reasonnote" maxlength="200" placeholder="Why are they printed again?" hidden>
+  <div class="md-pr__reasonerr" id="prReasonErr" role="alert"></div>
+  <div class="md-pr__dfoot">
+    <button type="button" class="md-btn md-btn--secondary" onclick="prReasonDone(null)">Cancel</button>
+    <button type="button" class="md-btn md-btn--primary" id="prReasonOk" onclick="prReasonOk()">Continue</button>
   </div>
 </div>
 
-<div id="pdfLoadingOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:99999; align-items:center; justify-content:center; flex-direction:column;">
-  <div style="background:#fff; padding:30px 40px; border-radius:14px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.2);">
+<!-- Ctrl+P on this page prints only this note (cards are printed with the Print button, which records them first) -->
+<div id="prNoPrint" class="md-pr__noprint">To print cards, use the Print button on the Print cards page: it records the cards first. Printing from the browser menu prints only this note.</div>
+
+<div id="pdfLoadingOverlay" class="md-pr__loading" style="display:none;">
+  <div class="md-pr__loadbox">
     <div class="pdf-spinner"></div>
-    <p id="pdfLoadingText" style="margin-top:15px; font-weight:600; color:#374151;">Preparing PDF...</p>
+    <p id="pdfLoadingText">Preparing PDF...</p>
   </div>
 </div>
-
 <script>
-  // Set school name in nav
   const _schoolName = sessionStorage.getItem("school_name") || sessionStorage.getItem("school") || "";
   document.getElementById("schoolName").innerText = _schoolName;
   document.getElementById("schoolNameTop").innerText = _schoolName;
 </script>
-
 </body>
 </html>

@@ -13,97 +13,127 @@
   <script src="js/bulk_upload.js" defer></script>
 
   <link rel="stylesheet" href="css/manage_student.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/layout.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    .bu-hint { font-size:13px; color:#6b7280; margin:8px 0 0; }
-    .bu-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-    .bu-btn { padding:9px 14px; border-radius:8px; border:1px solid #0d6efd; background:#fff; color:#0d6efd; font-weight:600; cursor:pointer; }
-    .bu-btn:hover { background:#0d6efd; color:#fff; }
-    .bu-btn:disabled { opacity:.55; cursor:not-allowed; }
-    .bu-result { display:none; margin:10px 0; padding:10px 12px; border-radius:8px; font-size:14px; }
-    .bu-result.ok  { background:#f0fdf4; border:1px solid #86efac; color:#166534; }
-    .bu-result.bad { background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; }
-    .bu-status { font-size:12px; font-weight:700; white-space:nowrap; }
-    #mappingBox:empty { display:none; }
-    #mappingBox > div { margin:4px 0; }
-    #mappingBox select { padding:5px 8px; border-radius:6px; border:1px solid #d1d5db; margin-left:6px; }
-  </style>
 </head>
 
-<body>
-
-<nav>
-  <div class="logo" onclick="location.href='dashboard.html'" style="cursor:pointer;">
-    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
-    <div>
-      <div class="title-text">Madhur Digitals</div>
-      <div class="school-name" id="schoolNameTop"></div>
+<body class="md-app md-bulk" data-md-layout>
+<!-- P2d.7: the shared top bar (layout.js) replaces the old nav; Dashboard and Log out are in it -->
+<div class="md-school md-bulk__strip">
+  <div class="md-school__in">
+    <h1 class="md-bulk__title"><span id="buHeading">📤 Bulk Upload Students</span></h1>
+    <div class="heading-wrapper">
+      <span class="md-school__tag heading-badge"><span class="md-school__label">School</span> <span id="schoolName"></span></span>
+      <span id="schoolNameTop" hidden></span>
     </div>
-  </div>
-
-  <div class="nav-actions">
-    <button onclick="location.href='dashboard.html'">Dashboard</button>
-    <button onclick="logout()">Logout</button>
-  </div>
-</nav>
-
-<div class="heading-wrapper">
-  <div class="heading-badge">
-    <span id="buHeading">📤 Bulk Upload Students</span>: <span id="schoolName"></span>
+    <button type="button" class="md-btn md-btn--secondary md-btn--sm md-bulk__change" onclick="buChangeSchool()">Change school</button>
   </div>
 </div>
 
-<div class="container">
+<main class="container md-bulk__main" id="mdMain">
 
-  <!-- Upload -->
-  <div class="card">
-    <div class="bu-row">
-      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="showLoadBtn()" title="Choose the Excel file to upload" style="max-width:340px;">
-      <button id="loadBtn" class="bu-btn" onclick="loadData()" style="display:none;" title="Read the file and show its rows below">Load Data</button>
-      <button class="bu-btn" id="sampleBtn" onclick="downloadSample()" title="Download an Excel file with the right columns for this school">Download Sample</button>
+  <!-- STEP 1: the file -->
+  <section class="card md-bu__step" id="buStep1" aria-labelledby="buStep1Title">
+    <div class="md-bu__stephead">
+      <span class="md-bu__num" aria-hidden="true">1</span>
+      <h2 class="md-bu__h2" id="buStep1Title">Choose the Excel file</h2>
+      <button class="md-btn md-btn--secondary md-btn--sm md-bu__sample" id="sampleBtn" onclick="downloadSample()" title="Download an Excel file with the right columns for this school">Download sample</button>
     </div>
-    <p class="bu-hint" id="buHint"></p>
-  </div>
+    <label class="md-bu__drop" id="buDrop" for="fileInput">
+      <span class="md-bu__dropmain" id="buFileName">Drop the Excel file here, or <u>choose a file</u></span>
+      <span class="md-bu__dropsub">.xlsx, .xls or .csv</span>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="showLoadBtn()" title="Choose the Excel file to upload">
+    </label>
+    <div class="md-bu__loadrow">
+      <!-- P2d.10: a file with several sheets: tick the sheets, then Load data -->
+      <div class="md-bu__sheets" id="buSheetRow" hidden></div>
+      <button id="loadBtn" class="md-btn md-btn--primary" onclick="loadData()" style="display:none;" title="Read the file and show its rows below">Load data</button>
+      <span class="md-bu__where" id="buHeadRow" hidden>
+        <label for="buHeadSel">Headings on</label>
+        <select id="buHeadSel" onchange="buPickHeadRow(this.value)" title="The row of the file that has the column headings"></select>
+      </span>
+    </div>
+    <p class="bu-hint md-bu__hint" id="buHint"></p>
+  </section>
 
-  <!-- Mapping -->
-  <div class="card" id="mappingBox"></div>
+  <!-- STEP 2: matching the columns -->
+  <section class="card md-bu__step" id="buStep2" aria-labelledby="buStep2Title" hidden>
+    <div class="md-bu__stephead">
+      <span class="md-bu__num" aria-hidden="true">2</span>
+      <h2 class="md-bu__h2" id="buStep2Title">Match the columns</h2>
+    </div>
+    <div id="mappingBox"></div>
+    <p class="md-bu__unused" id="buUnused" hidden></p>
+  </section>
 
-  <!-- Table -->
-  <div class="card">
+  <!-- STEP 3: checking and saving -->
+  <section class="card md-bu__step" id="buStep3" aria-labelledby="buStep3Title" hidden>
+    <div class="md-bu__stephead">
+      <span class="md-bu__num" aria-hidden="true">3</span>
+      <h2 class="md-bu__h2" id="buStep3Title">Check and submit</h2>
+    </div>
     <div class="bu-result" id="buResult"></div>
-    <div id="bulkSetBar" style="display:none; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; font-size:13px;">
+    <div class="md-bu__next" id="buNext" hidden></div>
+
+    <!-- P2d.8 / P2d.9: what needs your attention - one row per kind, with what you can do -->
+    <div class="md-bu__issues" id="buIssues" hidden>
+      <div class="md-bu__chtitle">Issues to look at</div>
+      <div class="md-bu__itwrap">
+        <table class="md-bu__itable">
+          <thead><tr><th scope="col">Issue</th><th scope="col">Rows</th><th scope="col">Status</th><th scope="col">What it means</th><th scope="col">What you can do</th></tr></thead>
+          <tbody id="buIssueLines"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- every change the page itself makes to the data: listed, with View -->
+    <div class="md-bu__changes" id="buChanges" hidden>
+      <div class="md-bu__chtitle">Changes the page makes</div>
+      <div id="buChangeLines"></div>
+    </div>
+
+    <div id="bulkSetBar" class="md-bu__setbar" style="display:none;">
       <span>Set Category for ticked rows:</span>
-      <select id="bulkCategory" title="Category to give every ticked row" style="padding:5px 8px; border-radius:6px; border:1px solid #d1d5db;">
+      <select id="bulkCategory" title="Category to give every ticked row">
         <option value="Staff">Staff</option><option value="Management">Management</option>
       </select>
-      <button type="button" class="bu-btn" style="padding:5px 12px;" onclick="applyCategoryToTicked()" title="Change the Category of every ticked row at once">Apply</button>
+      <button type="button" class="md-btn md-btn--secondary md-btn--sm" onclick="applyCategoryToTicked()" title="Change the Category of every ticked row at once">Apply</button>
     </div>
-    <!-- R1: phone numbers that only need tidying -->
-    <div id="phoneFixBar" style="display:none; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; font-size:13px; padding:8px 12px; border-radius:8px; background:#fffbeb; border:1px solid #fcd34d;">
-      <span id="phoneFixText"></span>
-      <button type="button" class="bu-btn" id="phoneFixBtn" style="padding:5px 12px;" onclick="openPhoneReview()" title="See every change before anything is changed">Review and fix</button>
-      <button type="button" class="bu-btn" id="phoneUndoBtn" style="padding:5px 12px; display:none;" onclick="undoPhoneFixes()" title="Put the last fixed numbers back as they were">Undo fix</button>
+
+    <div class="md-bu__progress" id="buProgress" hidden>
+      <div class="md-bu__bar"><span id="buProgressBar"></span></div>
+      <div class="md-bu__ptext" id="buProgressText" aria-live="polite"></div>
     </div>
-    <div class="table-wrapper">
+
+    <!-- P2d.12: one bar to choose which rows are shown: by status, and a search - right above the table -->
+    <div class="md-bu__filterbar">
+      <div class="md-bu__filters" id="buFilters" role="group" aria-label="Show rows"></div>
+      <select id="buSheetSel" class="md-bu__picker" aria-label="Show one sheet" onchange="buSetSheetFilter(this.value)" hidden></select>
+      <select id="buClassSel" class="md-bu__picker" aria-label="Show one class and section" onchange="buSetClassFilter(this.value)" hidden></select>
+      <input type="search" id="buSearch" class="md-bu__search" placeholder="Find a name, row number or any value" aria-label="Find a name, row number or any value" oninput="buSearchInput(this.value)">
+    </div>
+    <div class="md-bu__counts" id="buCounts" aria-live="polite"></div>
+
+    <div class="table-wrapper md-bu__tablewrap">
       <table>
         <thead id="tableHead"></thead>
         <tbody id="tableBody"></tbody>
       </table>
+      <p class="md-bu__empty" id="buEmpty" hidden>No rows to show for this filter.</p>
     </div>
 
-    <br>
-    <div style="display:flex; gap:10px;">
-      <button onclick="submitData()" class="submit-btn" id="submitBtn" title="Save the ticked rows. Rows already saved are never saved twice.">
-        Submit Selected
-      </button>
-      <button onclick="downloadExcel()" class="submit-btn" title="Download these rows with their result (ID or reason)">
-        Download Excel
-      </button>
+    <div class="md-bu__actions">
+      <button onclick="submitData()" class="md-btn md-btn--primary submit-btn" id="submitBtn" title="Save the ticked rows. Rows already saved are never saved twice.">Submit Selected</button>
+      <button onclick="downloadExcel()" class="md-btn md-btn--secondary" id="buDownloadBtn" title="Download these rows with their result (ID or reason)">Download Excel</button>
+      <button onclick="buDownloadToFix()" class="md-btn md-btn--ghost" id="buDownloadFixBtn" title="Only the rows that need fixing, with the reason and their row number - to send back to the school">Download rows to fix</button>
     </div>
-  </div>
+  </section>
 
-</div>
+</main>
 
 <div id="toast" class="toast"></div>
 
@@ -114,21 +144,91 @@
 </script>
 
 <!-- R1: review before fixing phone numbers -->
-<div id="phoneReviewOverlay" onclick="closePhoneReview()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:1000;"></div>
-<div id="phoneReview" role="dialog" aria-modal="true" aria-labelledby="phoneReviewTitle" style="display:none; position:fixed; left:50%; top:6vh; transform:translateX(-50%); width:calc(100% - 32px); max-width:760px; max-height:86vh; overflow:auto; background:#fff; border-radius:12px; box-shadow:0 20px 50px rgba(0,0,0,.25); z-index:1001; padding:18px 20px;">
-  <h3 id="phoneReviewTitle" style="margin:0 0 8px;">Review phone numbers</h3>
+<div id="phoneReviewOverlay" class="md-bu__overlay" onclick="closePhoneReview()" style="display:none;"></div>
+<div id="phoneReview" class="md-bu__dialog" role="dialog" aria-modal="true" aria-labelledby="phoneReviewTitle" style="display:none;">
+  <h3 id="phoneReviewTitle">Review phone numbers</h3>
   <div id="phoneReviewBody"></div>
-  <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
-    <button type="button" class="bu-btn" onclick="closePhoneReview()">Cancel</button>
-    <button type="button" class="submit-btn" id="phoneFixApply" onclick="applyPhoneFixes()">Fix ticked</button>
+  <div class="md-bu__dfoot">
+    <button type="button" class="md-btn md-btn--secondary" onclick="closePhoneReview()">Cancel</button>
+    <button type="button" class="md-btn md-btn--primary submit-btn" id="phoneFixApply" onclick="applyPhoneFixes()">Fix ticked</button>
   </div>
 </div>
-<style>
-  .bu-fixed { background: #dcfce7 !important; }
-  .pr-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .pr-table th, .pr-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e7eb; white-space: normal !important; max-width: none !important; overflow: visible !important; }
-  .pr-table code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
-</style>
+
+<!-- P2d.7: review before matching classes / sections to your lists -->
+<div id="classReviewOverlay" class="md-bu__overlay" onclick="buCloseClassReview()" style="display:none;"></div>
+<div id="classReview" class="md-bu__dialog" role="dialog" aria-modal="true" aria-labelledby="classReviewTitle" style="display:none;">
+  <h3 id="classReviewTitle">Review classes and sections</h3>
+  <div id="classReviewBody"></div>
+  <div class="md-bu__dfoot">
+    <button type="button" class="md-btn md-btn--secondary" onclick="buCloseClassReview()">Cancel</button>
+    <button type="button" class="md-btn md-btn--primary" id="classFixApply" onclick="buApplyClassFixes()">Fix ticked</button>
+  </div>
+</div>
+
+<!-- P2d.8: review before filling merged cells / writing blood groups the standard way -->
+<div id="fixReviewOverlay" class="md-bu__overlay" onclick="buCloseFixReview()" style="display:none;"></div>
+<div id="fixReview" class="md-bu__dialog" role="dialog" aria-modal="true" aria-labelledby="fixReviewTitle" style="display:none;">
+  <h3 id="fixReviewTitle"></h3>
+  <div id="fixReviewBody"></div>
+  <div class="md-bu__dfoot">
+    <button type="button" class="md-btn md-btn--secondary" onclick="buCloseFixReview()">Cancel</button>
+    <button type="button" class="md-btn md-btn--primary" id="fixReviewApply" onclick="buApplyFixReview()">Fix ticked</button>
+  </div>
+</div>
+
+<!-- P2d.9: fix by hand - the rows of one kind of problem, each with a box to type the right value -->
+<div id="handFixOverlay" class="md-bu__overlay" onclick="buCloseHandFix()" style="display:none;"></div>
+<div id="handFix" class="md-bu__dialog md-bu__dialog--wide" role="dialog" aria-modal="true" aria-labelledby="handFixTitle" style="display:none;">
+  <h3 id="handFixTitle"></h3>
+  <div id="handFixBody"></div>
+  <div class="md-bu__dfoot">
+    <button type="button" class="md-btn md-btn--secondary" onclick="buCloseHandFix()">Cancel</button>
+    <button type="button" class="md-btn md-btn--primary" id="handFixApply" onclick="buApplyHandFix()">Apply</button>
+  </div>
+</div>
+
+<!-- P2d.12: every detail of one row -->
+<div id="rowEditOverlay" class="md-bu__overlay md-bu__overlay--top" onclick="buCloseRowEdit()" style="display:none;"></div>
+<div id="rowEdit" class="md-bu__dialog md-bu__dialog--top" role="dialog" aria-modal="true" aria-labelledby="rowEditTitle" style="display:none;">
+  <h3 id="rowEditTitle"></h3>
+  <div id="rowEditBody"></div>
+  <div class="md-bu__dfoot">
+    <button type="button" class="md-btn md-btn--secondary" onclick="buCloseRowEdit()">Cancel</button>
+    <button type="button" class="md-btn md-btn--primary" id="rowEditSave" onclick="buSaveRowEdit()">Save changes</button>
+  </div>
+</div>
+
+<!-- P2d.10: every possible duplicate in one table -->
+<div id="dupTableOverlay" class="md-bu__overlay" onclick="buCloseDupTable()" style="display:none;"></div>
+<div id="dupTable" class="md-bu__dialog md-bu__dialog--wide" role="dialog" aria-modal="true" aria-labelledby="dupTableTitle" style="display:none;">
+  <h3 id="dupTableTitle">Possible duplicates</h3>
+  <div id="dupTableBody"></div>
+  <div class="md-bu__dfoot">
+    <button type="button" class="md-btn md-btn--secondary" onclick="buCloseDupTable()">Cancel</button>
+    <button type="button" class="md-btn md-btn--primary" id="dupTableApply" onclick="buApplyDupTable()">Apply</button>
+  </div>
+</div>
+
+<!-- P2d.9: rows hidden in Excel - tick the ones to include -->
+<div id="hiddenReviewOverlay" class="md-bu__overlay" onclick="buCloseHiddenReview()" style="display:none;"></div>
+<div id="hiddenReview" class="md-bu__dialog md-bu__dialog--wide" role="dialog" aria-modal="true" aria-labelledby="hiddenReviewTitle" style="display:none;">
+  <h3 id="hiddenReviewTitle">Rows hidden in your Excel file</h3>
+  <div id="hiddenReviewBody"></div>
+  <div class="md-bu__dfoot">
+    <button type="button" class="md-btn md-btn--secondary" onclick="buCloseHiddenReview()">Cancel</button>
+    <button type="button" class="md-btn md-btn--primary" id="hiddenReviewApply" onclick="buApplyHiddenReview()">Include ticked</button>
+  </div>
+</div>
+
+<!-- P2d.7: the rows behind a line of "Changes" -->
+<div id="changeViewOverlay" class="md-bu__overlay" onclick="buCloseChangeView()" style="display:none;"></div>
+<div id="changeView" class="md-bu__dialog" role="dialog" aria-modal="true" aria-labelledby="changeViewTitle" style="display:none;">
+  <h3 id="changeViewTitle"></h3>
+  <div id="changeViewBody"></div>
+  <div class="md-bu__dfoot">
+    <button type="button" class="md-btn md-btn--secondary" onclick="buCloseChangeView()">Close</button>
+  </div>
+</div>
 
 </body>
 </html>

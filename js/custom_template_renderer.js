@@ -20,6 +20,61 @@ function ctrGetField(student, dataFieldKey) {
   return match ? (student[match] || "") : "";
 }
 
+/* S1: long text. A text field may have
+     fit:      true  -> the font shrinks just enough for this person's text (never below minScale, default 75%)
+     lines:    1..3  -> the text may wrap onto that many lines instead of being cut with "..."
+   Both are off for existing designs, so their cards come out exactly as before.
+   ctrFitText() measures with a canvas; Template Builder and the Print page use the same numbers. */
+let ctrCanvasCtx;        // undefined = not tried yet, false = no canvas here
+function ctrTextWidthMm(text, fsMm, weight, font) {
+  if (ctrCanvasCtx === undefined) {
+    try { const c = document.createElement("canvas"); ctrCanvasCtx = c.getContext && c.getContext("2d"); } catch (e) { ctrCanvasCtx = null; }
+    if (!ctrCanvasCtx || typeof ctrCanvasCtx.measureText !== "function") { ctrCanvasCtx = false; }
+  }
+  if (!ctrCanvasCtx) return null;
+  ctrCanvasCtx.font = `${weight} ${fsMm * 10}px ${font}`;
+  const w = ctrCanvasCtx.measureText(String(text)).width;
+  return typeof w === "number" && isFinite(w) ? w / 10 : null;
+}
+function ctrFieldLines(field) { const n = Math.round(Number(field && field.lines) || 1); return Math.min(3, Math.max(1, n)); }
+function ctrMinScale(field) { const m = Number(field && field.minScale); return m >= 0.4 && m <= 1 ? m : 0.75; }
+// -> { fs, lines, ok }: the font size (mm) to use; ok=false when even that does not fit, null when it can't be measured
+function ctrFitText(field, value, labelText) {
+  const base = Number(field.fontSize) || 3, lines = ctrFieldLines(field);
+  const font = field.font || "Arial", weight = field.bold ? 700 : 400;
+  const availW = (Number(field.width) || 0) * 0.97 - 0.3, height = Number(field.height) || 0;
+  const words = String(value === undefined || value === null ? "" : value).trim().split(/\s+/).filter(Boolean);
+  const fits = fs => {
+    const lw = labelText ? ctrTextWidthMm(labelText, fs, 600, font) : 0;
+    if (lw === null) return null;
+    const labelW = labelText ? lw + 1 : 0;
+    if (lines === 1) {
+      const w = ctrTextWidthMm(words.join(" "), fs, weight, font);
+      return w === null ? null : labelW + w <= availW;
+    }
+    const room = Math.max(1, Math.floor(height / (fs * 1.15) + 0.01));
+    const maxLines = Math.min(lines, room), space = ctrTextWidthMm(" ", fs, weight, font);
+    let used = 1, x = labelW;
+    for (const word of words) {
+      const w = ctrTextWidthMm(word, fs, weight, font);
+      if (x > 0 && x + space + w <= availW) { x += space + w; continue; }
+      if (x === 0 && w <= availW) { x = w; continue; }
+      if (x > 0) used++;
+      if (w > availW) { used += Math.ceil(w / availW) - 1; x = w % availW; } else x = w;
+    }
+    return used <= maxLines;
+  };
+  const first = fits(base);
+  if (first === null) return { fs: base, lines, ok: null };
+  if (first || !field.fit) return { fs: base, lines, ok: first };
+  const min = ctrMinScale(field);
+  for (let s = 0.975; s >= min - 0.0001; s -= 0.025) {
+    const fs = Math.round(base * s * 100) / 100;
+    if (fits(fs)) return { fs, lines, ok: true };
+  }
+  return { fs: Math.round(base * min * 100) / 100, lines, ok: false };
+}
+
 /**
  * Renders one side (front or back) of a custom template as an HTML string.
  *
@@ -104,9 +159,16 @@ function renderCustomTemplateSide(sideLayout, student, schoolInfo, backgroundUrl
       value = sec ? `${cls} - ${sec}` : cls;
     }
 
-    const textStyle = `font-family:${field.font || "Arial"}; font-size:${field.fontSize || 3}mm; font-weight:${field.bold ? 700 : 400}; color:${field.color || "#000"}; text-align:${field.align || "center"};`;
     const prefix = field.label ? `<span style="font-weight:600;margin-right:1mm;">${field.label}</span>` : "";
 
+    if (field.fit || ctrFieldLines(field) > 1) {   // S1: shrink to fit / wrap
+      const fit = ctrFitText(field, value, field.label || "");
+      const fitStyle = `font-family:${field.font || "Arial"}; font-size:${fit.fs}mm; font-weight:${field.bold ? 700 : 400}; color:${field.color || "#000"}; text-align:${field.align || "center"};`;
+      if (fit.lines === 1) return `<div style="${commonStyle} ${fitStyle} overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${prefix}${value}</div>`;
+      return `<div style="${commonStyle} ${fitStyle} overflow:hidden;"><div style="width:100%; white-space:normal; overflow-wrap:break-word; word-wrap:break-word; line-height:1.15; max-height:${fit.lines * 1.15}em; overflow:hidden;">${prefix}${value}</div></div>`;
+    }
+
+    const textStyle = `font-family:${field.font || "Arial"}; font-size:${field.fontSize || 3}mm; font-weight:${field.bold ? 700 : 400}; color:${field.color || "#000"}; text-align:${field.align || "center"};`;
     return `<div style="${commonStyle} ${textStyle} overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${prefix}${value}</div>`;
 
   }).join("");

@@ -2,7 +2,6 @@
 <html>
 <head>
   <title>Export — Madhur Digitals</title>
-
   <script src="js/protect.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/config.js"></script>
@@ -10,160 +9,140 @@
   <script src="js/session.js"></script>
   <script src="js/record_types.js"></script>
   <script src="js/export_student.js" defer></script>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
-  <link rel="stylesheet" href="css/export_student.css">
-
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/layout.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <style>
-    .field-selector-grid {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
-    }
-    .field-chip {
-      display: flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border: 1px solid #d1d5db; border-radius: 20px;
-      background: #f9fafb; cursor: pointer; font-size: 13px; color: #374151;
-      transition: 0.15s;
-    }
-    .field-chip:hover { border-color: #0d6efd; }
-    .field-chip.active {
-      background: #e0f2fe; border-color: #0d6efd; color: #0369a1; font-weight: 600;
-    }
-    .field-chip input { accent-color: #0d6efd; cursor: pointer; }
-    .field-quick-btn {
-      padding: 5px 12px; border-radius: 6px; border: 1px solid #d1d5db;
-      background: #fff; font-size: 12px; cursor: pointer; color: #374151;
-    }
-    .field-quick-btn:hover { background: #f0f7ff; border-color: #0d6efd; }
-    /* result messages (export_student.css has no toast style) */
-    .toast { display:none; position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:5000;
-             padding:12px 20px; border-radius:10px; font-size:14px; font-weight:600; background:#f0fdf4; color:#166534;
-             border:1px solid #86efac; box-shadow:0 8px 24px rgba(0,0,0,.18); }
-    .toast.toast-error { background:#fef2f2; color:#991b1b; border-color:#fca5a5; }
-  </style>
 </head>
-
-<body>
-
-<nav>
-  <div class="logo" onclick="location.href='dashboard.html'" style="cursor:pointer;">
-    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
-    <div>
-      <div class="title-text">Madhur Digitals</div>
-      <div class="school-name" id="schoolNameTop"></div>
+<body class="md-app md-export" data-md-layout>
+<!-- P2e.2: Export redesign. Who → Columns → Preview → Download (Excel + photos ZIP). Every download is recorded first. -->
+<div class="md-school ex-strip">
+  <div class="md-school__in">
+    <h1 class="ex-title"><span id="exHeading">💾 Export Students</span></h1>
+    <div class="heading-wrapper">
+      <span class="md-school__tag heading-badge"><span class="md-school__label">School</span> <span id="schoolName"></span></span>
+      <span id="schoolNameTop" hidden></span>
     </div>
-  </div>
-
-  <div class="nav-actions">
-    <button onclick="location.href='dashboard.html'">Dashboard</button>
-    <button onclick="logout()">Logout</button>
-  </div>
-</nav>
-
-<div class="heading-wrapper">
-  <div class="heading-badge">
-    <span id="exHeading">💾 Export Students</span>: <span id="schoolName"></span>
+    <button type="button" class="md-btn md-btn--secondary md-btn--sm ex-change" onclick="exOpenSchool()">Change school</button>
   </div>
 </div>
 
-<div class="container">
-
-  <!-- FILTERS -->
-  <div class="card">
-
-    <input id="searchName" placeholder="Search name or ID" title="Type part of a name or ID">
-
-    <div style="margin-top:15px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-        <b>Select Fields for Excel:</b>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="field-quick-btn" onclick="selectAllFields()" title="Include every field">Select All</button>
-          <button type="button" class="field-quick-btn" onclick="clearAllFields()" title="Untick every field">Clear All</button>
-        </div>
-      </div>
-      <div id="fieldSelector" class="field-selector-grid"></div>
+<div id="exSchoolBox" class="ex-dlg" hidden>
+  <div class="ex-dlgbox" role="dialog" aria-modal="true" aria-labelledby="exSchoolTitle">
+    <h2 class="ex-h2" id="exSchoolTitle">Change school</h2>
+    <label class="ex-lbl" for="exSchoolSelect">School</label>
+    <select id="exSchoolSelect"><option>Loading…</option></select>
+    <p class="ex-err" id="exSchoolErr" role="alert"></p>
+    <div class="ex-dlgacts">
+      <button type="button" class="md-btn md-btn--secondary" onclick="exCloseSchool()">Cancel</button>
+      <button type="button" class="md-btn md-btn--primary" onclick="exApplySchool()">Open this school</button>
     </div>
-
-    <div style="margin-top:10px;">
-      <div class="dropdown">
-        <button onclick="toggleDropdown('classSectionOptions', event)" id="groupBtn" title="Export only some groups">
-          Select Class-Section
-        </button>
-        <div id="classSectionOptions" class="dropdown-content"></div>
-      </div>
-    </div>
-
   </div>
+</div>
 
-  <!-- TABLE -->
-  <div class="card">
+<main class="ex-main" id="mdMain">
+  <div id="exTypeTabs" class="ex-types" role="group" aria-label="Students or staff"></div>
 
-    <div class="table-wrapper">
-      <div style="
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        margin-bottom:10px;
-        position:relative;
-        width:100%;
-      ">
-        <div style="
-          position:absolute;
-          left:0;
-          display:flex;
-          align-items:center;
-          gap:6px;
-          white-space:nowrap;
-        ">
-          <input type="checkbox" id="globalSelect" title="Select or clear everyone (all pages)">
-          <label for="globalSelect">Select / Deselect All</label>
-        </div>
-
-        <div id="selectionCount" style="font-weight:600;">
-          Selected: 0
-        </div>
-      </div>
-
-      <table>
+  <!-- 1 WHO -->
+  <section class="ex-box" aria-labelledby="exWhoH">
+    <h2 class="ex-h2"><span class="ex-n">1</span><span id="exWhoH">Who</span></h2>
+    <div class="ex-bar">
+      <input id="searchName" class="ex-search" type="search" autocomplete="off" placeholder="Find a name or ID" aria-label="Find a name or ID">
+      <label class="ex-inl">Show
+        <select id="exWhen" onchange="exSetWhen(this.value)">
+          <option value="all">Everyone</option>
+          <option value="after">Added after a date…</option>
+          <option value="new">Not exported before</option>
+        </select>
+      </label>
+      <input type="date" id="exAfter" class="ex-date" onchange="applyFilter()" hidden aria-label="Added after">
+    </div>
+    <div class="ex-grouphead"><span id="exGroupLbl">Classes</span> · <button type="button" class="ex-link" onclick="exGroupsAll(true)">All</button> · <button type="button" class="ex-link" onclick="exGroupsAll(false)">None</button></div>
+    <div id="classSectionOptions" class="ex-chips ex-groups" role="group" aria-labelledby="exGroupLbl"></div>
+    <button type="button" class="ex-link ex-more" id="exGroupsMore" onclick="exGroupsMore()" hidden></button>
+    <div class="ex-tags" id="exTags" role="group" aria-label="Show only"></div>
+    <div class="ex-tablebar">
+      <label class="ex-all"><input type="checkbox" id="globalSelect"> <span>Tick all shown</span></label>
+      <span id="selectionCount" class="ex-count" aria-live="polite">0 selected</span>
+    </div>
+    <div class="ex-tablewrap">
+      <table class="ex-table">
         <thead></thead>
         <tbody id="studentTable"></tbody>
       </table>
     </div>
+    <div class="ex-pager" id="pagination"></div>
+  </section>
 
-    <div id="pagination" style="margin-top:10px;"></div>
-
-    <br>
-
-    <div style="display:flex; gap:10px; flex-wrap:wrap;">
-      <button onclick="exportExcel()" class="submit-btn export-btn excel-btn" id="exportExcelBtn" title="An Excel file with the chosen fields">
-        📊 Export Excel (0)
-      </button>
+  <!-- 2 COLUMNS -->
+  <section class="ex-box" aria-labelledby="exColsH">
+    <h2 class="ex-h2"><span class="ex-n">2</span><span id="exColsH">Columns in the file</span> <span class="ex-sub">drag or use ↑ ↓ to change the order · type to rename the heading</span></h2>
+    <div class="ex-presets" role="group" aria-label="Start from">
+      <span class="ex-sub">Start from:</span>
+      <button type="button" data-p="cards" onclick="exUsePreset('cards')">For card printing</button>
+      <button type="button" data-p="all" onclick="exUsePreset('all')">All details</button>
+      <button type="button" data-p="last" onclick="exUsePreset('last')" id="exPresetLast" hidden>Last used for this school</button>
     </div>
-    <p style="font-size:13px; color:#6b7280; margin:10px 0 0;">
-      Card PDFs with the school's real design: <b>Print</b> page → Generate Cards → Download PDF.
-      A checklist for the school to verify the data: <b>Print</b> page → 📋 Verification checklist.
-    </p>
+    <div class="ex-cols">
+      <ol id="fieldSelector" class="ex-collist" aria-label="Columns in the file, in order"></ol>
+      <div>
+        <div class="ex-sub ex-addlbl">Not in the file · click to add</div>
+        <div id="exColsOff" class="ex-chips"></div>
+      </div>
+    </div>
+  </section>
 
+  <!-- 3 PREVIEW -->
+  <section class="ex-box" aria-labelledby="exPrevH">
+    <h2 class="ex-h2"><span class="ex-n">3</span><span id="exPrevH">Preview</span> <span class="ex-sub" id="exPrevSub"></span></h2>
+    <div class="ex-prevwrap"><table class="ex-prev" id="exPreview"></table></div>
+    <p class="ex-sub ex-prevnote">Sorted by class, then name. Headings in row 1, nothing above or below the data, every cell kept as text (phone numbers, IDs and dates stay exactly as typed). A second sheet "About" says the school, session, count, who exported and when.</p>
+  </section>
+
+  <!-- 4 DOWNLOAD -->
+  <section class="ex-box" aria-labelledby="exDlH">
+    <h2 class="ex-h2"><span class="ex-n">4</span><span id="exDlH">Download</span></h2>
+    <div class="ex-dl">
+      <div class="ex-dlcard">
+        <div class="ex-dlh">📊 Excel · <span id="exXlCount">0</span></div>
+        <label class="ex-opt"><input type="radio" name="exSheets" value="one" checked onchange="exDrawPreview()"> One sheet</label>
+        <label class="ex-opt"><input type="radio" name="exSheets" value="class" onchange="exDrawPreview()"> <span id="exSheetPerLbl">One sheet per class</span></label>
+        <button type="button" class="md-btn md-btn--primary ex-dlbtn" id="exportExcelBtn" onclick="exportExcel()">Download Excel</button>
+      </div>
+      <div class="ex-dlcard">
+        <div class="ex-dlh">🖼 Photos ZIP · <span id="exZipCount">0</span></div>
+        <label class="ex-opt">File name
+          <select id="exPhotoName" onchange="exDrawPreview()">
+            <option value="id">50001.jpg</option>
+            <option value="name_id">Aarav_Sharma_50001.jpg</option>
+          </select>
+        </label>
+        <label class="ex-opt"><input type="checkbox" id="exPhotoFolders" onchange="exDrawPreview()"> <span id="exFolderLbl">A folder per class</span></label>
+        <button type="button" class="md-btn md-btn--secondary ex-dlbtn" id="exportPhotosBtn" onclick="exportPhotos()">Download photos</button>
+      </div>
+    </div>
+    <p class="ex-sub">Photos are the original files, named by ID, all in one ZIP with <b>missing_photos.txt</b>. The "Photo file" column in the Excel has the same names, so CorelDRAW or ID card software can link them. Both downloads are recorded (who, school, how many, which columns).</p>
+    <div class="ex-msg" id="exMsg" role="alert" hidden></div>
+  </section>
+</main>
+
+<div id="exBusy" class="ex-dlg" hidden>
+  <div class="ex-dlgbox" role="status" aria-live="polite">
+    <h2 class="ex-h2" id="exBusyTitle">Preparing…</h2>
+    <div class="ex-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="exBusyBar"></i></div>
+    <p class="ex-sub" id="exBusyText"></p>
+    <div class="ex-dlgacts"><button type="button" class="md-btn md-btn--secondary" id="exBusyCancel" onclick="exCancelPhotos()">Cancel</button></div>
   </div>
-
-  <!-- HIDDEN CARD RENDER AREA -->
-  <div id="cardSection" style="display:none;">
-    <div id="cardContainer"></div>
-  </div>
-
 </div>
 
-<div id="toast" class="toast"></div>
-
+<div id="toast" class="ex-toast" role="status"></div>
 <script>
   const _schoolName = sessionStorage.getItem("school_name") || sessionStorage.getItem("school") || "";
   document.getElementById("schoolName").innerText = _schoolName;
   document.getElementById("schoolNameTop").innerText = _schoolName;
 </script>
-
 </body>
 </html>

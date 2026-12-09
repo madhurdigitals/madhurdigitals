@@ -165,6 +165,36 @@
       background: #dc2626; color: #fff; cursor: pointer; font-size: 12px;
       margin-left: auto;
     }
+
+    /* S1: preview samples, Show all, sample editor, long-text options */
+    .tb-preview-row { flex-wrap: wrap; }
+    .tb-sample-why { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .tb-chip { font-size: 11px; font-weight: 600; color: #1e3a8a; background: #dbeafe; border-radius: 10px; padding: 2px 8px; white-space: nowrap; }
+    .tb-chip--warn { color: #92400e; background: #fef3c7; }
+    .tb-chip--you { color: #065f46; background: #d1fae5; }
+    .tb-sample-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+    .tb-s-btn { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 6px; border: 1px solid #93c5fd; background: #fff; color: #1e40af; cursor: pointer; min-height: 30px; }
+    .tb-s-btn:hover { background: #dbeafe; }
+    .tb-s-btn[aria-pressed="true"] { background: #1e40af; color: #fff; border-color: #1e40af; }
+    .tb-sample-note { flex-basis: 100%; font-size: 12px; color: #475569; }
+    .tb-all { border: 1px solid #bfdbfe; border-radius: 8px; background: #f8fafc; padding: 10px; margin: -6px 0 15px; }
+    .tb-all__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #1e3a8a; margin-bottom: 8px; flex-wrap: wrap; }
+    .tb-all__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .tb-all__item { background: #f1f5f9; border: 2px solid #e2e8f0; border-radius: 8px; padding: 6px; cursor: pointer; text-align: left; font: inherit; }
+    .tb-all__item:hover { border-color: #93c5fd; }
+    .tb-all__item.is-on { border-color: #1e40af; }
+    .tb-all__item.has-warn { border-color: #f59e0b; }
+    .tb-all__card { overflow: hidden; margin: 0 auto 6px; position: relative; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.18); }
+    .tb-all__card > div { transform-origin: top left; position: absolute; top: 0; left: 0; }
+    .tb-all__meta { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tb-editor { border: 1px solid #bfdbfe; border-radius: 8px; background: #fff; padding: 12px; margin: -6px 0 15px; }
+    .tb-editor h4 { margin: 0 0 4px; font-size: 14px; color: #1e3a8a; }
+    .tb-editor p { margin: 0 0 10px; font-size: 12px; color: #64748b; }
+    .tb-editor__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 12px; }
+    .tb-editor__grid label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: #6b7280; }
+    .tb-editor__grid input { padding: 7px 9px; border-radius: 6px; border: 1px solid #d1d5db; font-size: 13px; }
+    .tb-editor__btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .tb-inner-text.tb-wrap { white-space: normal; overflow-wrap: break-word; word-wrap: break-word; line-height: 1.15; text-overflow: clip; }
   </style>
 </head>
 
@@ -243,8 +273,17 @@
       <button class="tb-preview-nav-btn" onclick="cyclePreviewStudent(-1)" title="Previous student">‹</button>
       <span id="tbPreviewStudentLabel" class="tb-preview-label" style="min-width:160px;">Sample Student</span>
       <button class="tb-preview-nav-btn" onclick="cyclePreviewStudent(1)" title="Next student">›</button>
-      <span style="font-size:11px; color:#6b7280; margin-left:auto;">This is only a live preview — the template itself works for any school.</span>
+      <span id="tbSampleWhy" class="tb-sample-why"></span>
+      <span class="tb-sample-actions">
+        <button type="button" class="tb-s-btn" id="tbShowAllBtn" aria-pressed="false" onclick="tbToggleAll()">Show all</button>
+        <button type="button" class="tb-s-btn" onclick="tbEditSample()">Edit sample</button>
+        <button type="button" class="tb-s-btn" onclick="tbAddSample()">+ Add my own</button>
+        <button type="button" class="tb-s-btn" id="tbResetBtn" onclick="tbResetSamples()" hidden>Reset samples</button>
+      </span>
+      <div id="tbSampleNote" class="tb-sample-note">This is only a live preview — the template itself works for any school.</div>
     </div>
+    <div id="tbAllSamples" class="tb-all" hidden></div>
+    <div id="tbSampleEditor" class="tb-editor" hidden></div>
 
     <div style="display: flex; gap: 8px; margin-bottom: 12px;">
       <button class="tb-side-tab active" id="tbTabFront" onclick="switchSide('front')">Front</button>
@@ -355,6 +394,24 @@
             <input type="checkbox" id="ppBold" onchange="updateSelectedField()"> Bold
           </label>
 
+          <div class="tb-bt-field" id="btLinesWrap" style="display:none;" title="Long text goes onto the next line instead of being cut with ...">
+            <label>Lines</label>
+            <select id="ppLines" onchange="updateSelectedField()">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+          </div>
+
+          <label class="tb-bt-checkbox" id="btFitWrap" style="display:none;" title="Only cards with long text get a slightly smaller font. Everyone else keeps your size.">
+            <input type="checkbox" id="ppFit" onchange="updateSelectedField()"> Shrink long text
+          </label>
+
+          <div class="tb-bt-field" id="btMinWrap" style="display:none;" title="The font never gets smaller than this">
+            <label>Smallest %</label>
+            <input id="ppMinScale" type="number" min="50" max="100" step="5" value="75" oninput="updateSelectedField()" style="width:55px;">
+          </div>
+
           <button class="tb-bt-delete" onclick="deleteSelectedField()">🗑 Delete</button>
 
         </div>
@@ -443,6 +500,14 @@ const FALLBACK_SCHOOL = { school_name: "Sample School", address: "Sample Address
 let tbPreviewStudents = [];
 let tbPreviewIndex = 0;
 let tbPreviewSchoolInfo = FALLBACK_SCHOOL;
+// S1: why each sample was picked, the untouched set (for Reset), real or made-up
+let tbPreviewReasons = [];
+let tbPreviewOriginal = { students: [], reasons: [] };
+let tbPreviewMode = "";
+let tbPreviewRun = 0;
+let tbAllOpen = false;
+let tbAllTimer = null;
+const TB_DATA_PERMS = ["add", "manage", "print", "export", "photos"];
 
 function getPreviewStudent() {
   return tbPreviewStudents[tbPreviewIndex] || FALLBACK_STUDENT;
@@ -499,33 +564,118 @@ async function loadSchoolListForBuilder() {
   }
 }
 
+/* S1: the preview no longer loads the whole student list. Logins that may see student data get
+   about 20 real students picked on the server (2 of each kind: longest name, no photo, lowest class...).
+   Everyone else - and schools with no students yet - get made-up students built from the school's own
+   fields, with the same kinds. Samples can be edited or added here; that is never saved. */
 async function loadPreviewStudents() {
   const schoolCode = document.getElementById("tbSchoolSelect").value;
   if (!schoolCode) return;
+  const run = ++tbPreviewRun;
 
   const schoolRow = (window._tbAllSchools || []).find(s => s.school === schoolCode);
   tbPreviewSchoolInfo = schoolRow || FALLBACK_SCHOOL;
+  tbSetNote("Loading sample students…");
 
-  try {
-    const raw = await getStudents(schoolCode);
-    if (raw && raw.length > 1) {
-      const headers = raw[0];
-      tbPreviewStudents = raw.slice(1).map(r => {
-        let obj = {};
-        headers.forEach((h, i) => obj[h] = r[i]);
-        return obj;
-      });
+  let students = [], reasons = [], mode = "madeup", note = "";
+  const canSee = (typeof isAdmin === "function" && isAdmin()) ||
+                 (typeof hasPermission === "function" && TB_DATA_PERMS.some(p => hasPermission(p)));
+  if (canSee) {
+    let res = null;
+    try { res = await apiGet({ action: "getPreviewSamples", school: schoolCode }); } catch (err) { res = null; }
+    if (run !== tbPreviewRun) return;
+    if (res && Array.isArray(res.samples) && res.samples.length && Array.isArray(res.headers)) {
+      students = res.samples.map(x => { const o = {}; res.headers.forEach((h, i) => o[h] = x.row[i]); return o; });
+      reasons = res.samples.map(x => (x.reasons || []).slice());
+      mode = "real";
+      note = `${students.length} real students picked from ${Number(res.total || students.length).toLocaleString("en-IN")} — 2 of each kind, so you can check every case. Only these are loaded.`;
+    } else if (res && Array.isArray(res.samples)) {
+      note = "This school has no students yet — showing made-up students so you can still check the design.";
     } else {
-      tbPreviewStudents = [];
+      note = "Couldn't load real students — showing made-up students for now.";
     }
-  } catch (err) {
-    console.error("Failed to load students for preview:", err);
-    tbPreviewStudents = [];
+  } else {
+    note = "Showing made-up students (your login doesn't include student data).";
+  }
+  if (mode === "madeup") {
+    const made = tbMadeUpSamples(schoolRow);
+    students = made.students; reasons = made.reasons;
   }
 
+  tbPreviewMode = mode;
+  tbPreviewStudents = students;
+  tbPreviewReasons = reasons;
+  tbPreviewOriginal = { students: students.map(o => Object.assign({}, o)), reasons: reasons.map(r => r.slice()) };
   tbPreviewIndex = 0;
+  tbSetNote(note);
+  tbCloseEditor();
   updatePreviewLabel();
   renderFields();
+}
+
+function tbSetNote(text) {
+  const el = document.getElementById("tbSampleNote");
+  if (el) el.textContent = text + (text && !/^Loading/.test(text) ? " Changes to samples are only for this preview and are never saved." : "");
+}
+
+// Made-up students from the school's own field list, 2 of each kind (same kinds as the real ones)
+function tbMadeUpSamples(schoolRow) {
+  let names = String((schoolRow && schoolRow.fields) || "").split(",").map(f => f.trim()).filter(Boolean);
+  if (!names.length) names = ["Name", "Father's Name", "Class", "Section", "DOB", "Phone", "Address"];
+  const norm = k => (typeof ctrNormalizeKey === "function" ? ctrNormalizeKey(k) : String(k).toLowerCase());
+  const keyFor = re => names.find(n => re.test(norm(n)));
+  const K = {
+    name: keyFor(/^name$|student_name|^student$/) || "Name", father: keyFor(/father/), mother: keyFor(/mother/),
+    address: keyFor(/address/), dob: keyFor(/dob|birth/), phone: keyFor(/phone|mobile|contact/),
+    roll: keyFor(/roll/), blood: keyFor(/blood/), adm: keyFor(/admission|adm_no|^adm/)
+  };
+  const known = new Set(Object.values(K).filter(Boolean).concat(names.filter(n => /^(class|section|photo|photo_link)$/.test(norm(n)))));
+  const base = (i, cls, sec) => {
+    const o = { Student_ID: String(1001 + i), Photo_Link: "", Class: cls, Section: sec };
+    o[K.name] = ["Aarav Sharma", "Priya Verma"][i % 2];
+    if (K.father) o[K.father] = ["Rajesh Kumar Sharma", "Sanjay Verma"][i % 2];
+    if (K.mother) o[K.mother] = ["Sunita Sharma", "Neha Verma"][i % 2];
+    if (K.address) o[K.address] = ["12, Gandhi Nagar, Meerut", "45, Civil Lines, Agra"][i % 2];
+    if (K.dob) o[K.dob] = ["14/03/2015", "02/11/2014"][i % 2];
+    if (K.phone) o[K.phone] = ["9876543210", "9123456780"][i % 2];
+    if (K.roll) o[K.roll] = String(12 + i);
+    if (K.blood) o[K.blood] = ["B+", "O+"][i % 2];
+    if (K.adm) o[K.adm] = String(2400 + i);
+    names.forEach(n => {
+      if (known.has(n) || o[n] !== undefined) return;
+      const k = norm(n);
+      o[n] = /phone|mobile|contact|whatsapp/.test(k) ? ["9811122233", "9988776655"][i % 2]
+           : /date|dob|birth/.test(k) ? "20/07/2015" : "Sample " + n;
+    });
+    return o;
+  };
+  const list = [], why = [];
+  const add = (reason, o) => { list.push(o); why.push(reason); };
+  const set = (o, k, v) => { if (k) o[k] = v; return o; };
+  add(["Typical", "No photo"], base(0, "5", "A"));
+  add(["Typical", "No photo"], base(1, "7", "B"));
+  add(["Shortest name"], set(base(2, "3", "A"), K.name, "Om"));
+  add(["Shortest name"], set(base(3, "4", "C"), K.name, "Ria Jain"));
+  add(["Longest name"], set(base(4, "6", "A"), K.name, "Venkata Satya Sai Lakshmi Narasimha Swamy Raju"));
+  add(["Longest name"], set(base(5, "8", "B"), K.name, "Mohammed Abdul Rahman Siddiqui Khan"));
+  if (K.father) {
+    add(["Longest father's name"], set(base(6, "2", "A"), K.father, "Shri Venkata Ramana Murthy Subrahmanyam Sastry"));
+    add(["Longest father's name"], set(base(7, "9", "D"), K.father, "Late Shri Rameshwar Prasad Chaturvedi"));
+  }
+  if (K.address) {
+    add(["Longest address"], set(base(8, "5", "B"), K.address, "House No. 1234, Gali No. 7, Near Shiv Mandir, Shastri Nagar Extension, Ghaziabad, Uttar Pradesh - 201002"));
+    add(["Longest address"], set(base(9, "11", "A"), K.address, "Flat 502, Tower C, Gaur City 2, Sector 16C, Greater Noida West, Gautam Buddha Nagar - 201318"));
+  }
+  add(["Lowest class"], base(10, "Nursery", "A"));
+  add(["Lowest class"], base(11, "LKG", "B"));
+  add(["Highest class"], base(12, "12", "A"));
+  add(["Highest class"], base(13, "10", "C"));
+  const miss1 = base(14, "6", "B"), miss2 = base(15, "1", "A");
+  [K.dob, K.phone].forEach(k => { if (k) miss1[k] = ""; });
+  [K.father, K.address].forEach(k => { if (k) miss2[k] = ""; });
+  add(["A detail missing"], miss1);
+  add(["A detail missing"], miss2);
+  return { students: list, reasons: why.map(r => r.map(x => x === "Typical" ? "Typical (made up)" : x)) };
 }
 
 function cyclePreviewStudent(direction) {
@@ -541,8 +691,148 @@ function updatePreviewLabel() {
   if (tbPreviewStudents.length === 0) {
     label.innerText = "Sample Student (no real data yet)";
   } else {
-    label.innerText = `${s.Name || "?"} (${tbPreviewIndex + 1} of ${tbPreviewStudents.length})`;
+    const nm = (typeof ctrGetField === "function" ? ctrGetField(s, "Name") : s.Name) || "(no name)";
+    label.innerText = `${nm} (${tbPreviewIndex + 1} of ${tbPreviewStudents.length})`;
   }
+  tbDrawWhy();
+}
+
+/* ---------- S1: why this sample, and whether its text fits ---------- */
+function tbEsc(v) { return String(v === undefined || v === null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function tbFieldValue(field, student) {
+  let value = field.source === "school" ? (tbPreviewSchoolInfo[field.dataField] || "")
+    : (typeof ctrGetField === "function" ? ctrGetField(student, field.dataField) : (student[field.dataField] || ""));
+  if (field.dataField === "class_section") { const c = student.Class || "", sc = student.Section || ""; value = sc ? `${c} - ${sc}` : c; }
+  return value;
+}
+function tbFieldName(field) {
+  const list = field.source === "school" ? AVAILABLE_SCHOOL_FIELDS : AVAILABLE_DATA_FIELDS;
+  return (list.find(f => f.key === field.dataField) || {}).label || field.dataField || "Text";
+}
+// [{ name, cut, pct }] for every text field on the current side that is cut off or shrunk for this student
+function tbFitIssues(student) {
+  if (typeof ctrFitText !== "function") return [];
+  const out = [];
+  getCurrentFields().forEach(f => {
+    if (f.type !== "text") return;
+    const v = tbFieldValue(f, student);
+    if (!String(v).trim()) return;
+    const r = ctrFitText(f, v, f.label || "");
+    if (r.ok === false) out.push({ name: tbFieldName(f), cut: true });
+    else if (r.ok && r.fs < (Number(f.fontSize) || 3) - 0.001) out.push({ name: tbFieldName(f), cut: false, pct: Math.round(r.fs / (Number(f.fontSize) || 3) * 100) });
+  });
+  return out;
+}
+function tbChips(reasons, issues) {
+  return (reasons || []).map(r => `<span class="tb-chip${/^(Edited|Your own)/.test(r) ? " tb-chip--you" : ""}">${tbEsc(r)}</span>`).join("") +
+    issues.map(i => i.cut ? `<span class="tb-chip tb-chip--warn">⚠ ${tbEsc(i.name)} doesn't fit</span>`
+                          : `<span class="tb-chip">${tbEsc(i.name)} shrunk to ${i.pct}%</span>`).join("");
+}
+function tbDrawWhy() {
+  const el = document.getElementById("tbSampleWhy");
+  if (!el) return;
+  el.innerHTML = tbPreviewStudents.length ? tbChips(tbPreviewReasons[tbPreviewIndex], tbFitIssues(getPreviewStudent())) : "";
+  const reset = document.getElementById("tbResetBtn");
+  if (reset) reset.hidden = !tbPreviewReasons.some(r => r.some(x => /^(Edited|Your own)/.test(x)));
+}
+
+/* ---------- S1: Show all samples side by side (drawn by the same renderer the Print page uses) ---------- */
+function tbToggleAll() {
+  tbAllOpen = !tbAllOpen;
+  document.getElementById("tbShowAllBtn").setAttribute("aria-pressed", tbAllOpen ? "true" : "false");
+  document.getElementById("tbShowAllBtn").textContent = tbAllOpen ? "Hide all" : "Show all";
+  tbDrawAll();
+}
+function tbQueueAll() {
+  if (!tbAllOpen) return;
+  clearTimeout(tbAllTimer);
+  tbAllTimer = setTimeout(tbDrawAll, 250);
+}
+function tbDrawAll() {
+  const box = document.getElementById("tbAllSamples");
+  if (!box) return;
+  box.hidden = !tbAllOpen;
+  if (!tbAllOpen || typeof renderCustomTemplateSide !== "function") { box.innerHTML = ""; return; }
+  const w = parseFloat(document.getElementById("tbWidth").value) || 86, h = parseFloat(document.getElementById("tbHeight").value) || 54;
+  const layout = { width_mm: w, height_mm: h, fields: getCurrentFields() };
+  const bg = tbSides[tbCurrentSide].bgLink ? getPhotoUrl(tbSides[tbCurrentSide].bgLink.split("|")[0], "w_1000") : "";
+  const MM = 96 / 25.4, target = 214, scale = target / (w * MM);
+  let warn = 0;
+  const items = tbPreviewStudents.map((s, i) => {
+    const issues = tbFitIssues(s), cut = issues.some(x => x.cut);
+    if (cut) warn++;
+    let card = "";
+    try { card = renderCustomTemplateSide(layout, s, tbPreviewSchoolInfo, bg); } catch (err) { card = ""; }
+    return `<button type="button" class="tb-all__item${i === tbPreviewIndex ? " is-on" : ""}${cut ? " has-warn" : ""}" onclick="tbPickSample(${i})" title="Use this student in the editor">
+      <div class="tb-all__card" style="width:${target}px; height:${Math.round(h * MM * scale)}px;"><div style="transform:scale(${scale.toFixed(4)});">${card}</div></div>
+      <div class="tb-all__meta">${tbChips(tbPreviewReasons[i], issues)}</div></button>`;
+  }).join("");
+  box.innerHTML = `<div class="tb-all__head"><span>All ${tbPreviewStudents.length} samples · ${tbCurrentSide === "front" ? "Front" : "Back"}${warn ? ` · <span style="color:#b45309;">⚠ text doesn't fit on ${warn}</span>` : " · all text fits"}</span>
+    <button type="button" class="tb-s-btn" onclick="tbToggleAll()">Hide all</button></div><div class="tb-all__grid">${items}</div>`;
+}
+function tbPickSample(i) {
+  tbPreviewIndex = i;
+  updatePreviewLabel();
+  renderFields();
+}
+
+/* ---------- S1: edit a sample / add your own (this page only, never saved) ---------- */
+const TB_EDIT_SKIP = /^(photo_link|timestamp|status|status_session|created_at|updated_at)$/;
+function tbEditSample(isNew) {
+  if (!tbPreviewStudents.length) return;
+  const s = getPreviewStudent(), ed = document.getElementById("tbSampleEditor");
+  const keys = Object.keys(s).filter(k => !TB_EDIT_SKIP.test(typeof ctrNormalizeKey === "function" ? ctrNormalizeKey(k) : k.toLowerCase()));
+  ed.innerHTML = `<h4>${isNew ? "Your own sample" : "Edit this sample"}</h4>
+    <p>Type anything to see how it looks on the card. This only changes the preview — the student's real record is not touched.</p>
+    <div class="tb-editor__grid">${keys.map((k, n) => `<label>${tbEsc(k)}<input data-k="${n}" value="${tbEsc(s[k])}"></label>`).join("")}</div>
+    <div class="tb-editor__btns"><button type="button" class="submit-btn" style="padding:8px 16px;" onclick="tbSaveSample()">Show on card</button>
+    <button type="button" class="clear-btn" onclick="tbCloseEditor(${isNew ? "true" : "false"})">Cancel</button></div>`;
+  ed._keys = keys;
+  ed.hidden = false;
+  const first = ed.querySelector("input"); if (first) first.focus();
+}
+function tbSaveSample() {
+  const ed = document.getElementById("tbSampleEditor"), s = getPreviewStudent();
+  ed.querySelectorAll("input[data-k]").forEach(inp => { s[ed._keys[Number(inp.dataset.k)]] = inp.value; });
+  const r = tbPreviewReasons[tbPreviewIndex] || (tbPreviewReasons[tbPreviewIndex] = []);
+  if (!r.some(x => /^(Edited|Your own)/.test(x))) r.push("Edited by you");
+  ed._new = false;
+  tbCloseEditor();
+  updatePreviewLabel();
+  renderFields();
+}
+function tbAddSample() {
+  if (!tbPreviewStudents.length) return;
+  tbCloseEditor();
+  const copy = Object.assign({}, getPreviewStudent());
+  tbPreviewStudents.push(copy);
+  tbPreviewReasons.push(["Your own"]);
+  tbPreviewIndex = tbPreviewStudents.length - 1;
+  document.getElementById("tbSampleEditor")._new = true;
+  updatePreviewLabel();
+  renderFields();
+  tbEditSample(true);
+}
+function tbCloseEditor(dropNew) {
+  const ed = document.getElementById("tbSampleEditor");
+  if (!ed) return;
+  if (dropNew && ed._new && tbPreviewStudents.length > 1) {      // Cancel on a new sample: take it away again
+    tbPreviewStudents.pop(); tbPreviewReasons.pop();
+    tbPreviewIndex = Math.min(tbPreviewIndex, tbPreviewStudents.length - 1);
+    updatePreviewLabel(); renderFields();
+  }
+  ed._new = false;
+  ed.hidden = true;
+  ed.innerHTML = "";
+}
+function tbResetSamples() {
+  tbCloseEditor();
+  tbPreviewStudents = tbPreviewOriginal.students.map(o => Object.assign({}, o));
+  tbPreviewReasons = tbPreviewOriginal.reasons.map(r => r.slice());
+  tbPreviewIndex = 0;
+  updatePreviewLabel();
+  renderFields();
+  showToast("Samples are back to how they were", "success");
 }
 
 /* ── CARD SETUP ── */
@@ -651,7 +941,7 @@ async function handleBgUpload() {
 function addField(type) {
   tbFieldCounter++;
   const defaults = {
-    text:      { width: 40, height: 8,  internalName: "Text Field", dataField: "Name", source: "student" },
+    text:      { width: 40, height: 8,  internalName: "Text Field", dataField: "Name", source: "student", fit: true, minScale: 0.75 },   // S1: new text shrinks long values
     static:    { width: 30, height: 6,  internalName: "Static Text", text: "Sample Text" },
     photo:     { width: 20, height: 24, internalName: "Photo", shape: "square" },
     image:     { width: 20, height: 20, internalName: "Image", shape: "square" },
@@ -758,8 +1048,13 @@ function renderFields() {
       span.style.fontWeight = field.bold ? "700" : "400";
       span.style.color = field.color || "#000";
       span.style.textAlign = field.align || "center";
+      if ((field.fit || Number(field.lines) > 1) && typeof ctrFitText === "function") {   // S1: same numbers as the printed card
+        const fit = ctrFitText(field, value, field.label || "");
+        span.style.fontSize = mmToPx(fit.fs) + "px";
+        if (fit.lines > 1) { span.classList.add("tb-wrap"); span.style.maxHeight = (fit.lines * 1.15) + "em"; }
+      }
 
-      const prefix = field.label ? `<span style="font-weight:600;margin-right:4px;">${field.label}</span>` : "";
+      const prefix = field.label ? `<span style="font-weight:600;margin-right:${mmToPx(1)}px;">${field.label}</span>` : "";
       span.innerHTML = prefix + (value || `<span class="tb-placeholder-text">${(AVAILABLE_DATA_FIELDS.find(f => f.key === field.dataField) || {}).label || "Text"}</span>`);
       box.appendChild(span);
     }
@@ -782,6 +1077,8 @@ function renderFields() {
 
     canvas.appendChild(box);
   });
+  tbDrawWhy();      // S1
+  tbQueueAll();
 }
 
 /* ── PROPERTY PANEL (bottom toolbar) ── */
@@ -824,6 +1121,13 @@ function populatePropertyPanel(field) {
   document.getElementById("btSizeWrap").style.display = isTextLike ? "flex" : "none";
   document.getElementById("btColorWrap").style.display = isTextLike ? "flex" : "none";
   document.getElementById("btShapeWrap").style.display = (field.type === "photo" || field.type === "image") ? "flex" : "none";
+  // S1: long-text options (data text only)
+  document.getElementById("btLinesWrap").style.display = field.type === "text" ? "flex" : "none";
+  document.getElementById("btFitWrap").style.display = field.type === "text" ? "flex" : "none";
+  document.getElementById("btMinWrap").style.display = field.type === "text" && field.fit ? "flex" : "none";
+  document.getElementById("ppLines").value = String(Math.min(3, Math.max(1, Math.round(Number(field.lines) || 1))));
+  document.getElementById("ppFit").checked = !!field.fit;
+  document.getElementById("ppMinScale").value = Math.round((Number(field.minScale) || 0.75) * 100);
 
   document.getElementById("ppLabel").value = field.label || "";
   document.getElementById("ppFont").value = field.font || "Arial";
@@ -879,6 +1183,17 @@ function updateSelectedField() {
   field.shape = document.getElementById("ppShape").value;
   field.bold = document.getElementById("ppBold").checked;
   field.rotation = parseFloat(document.getElementById("ppRotation").value) || 0;
+
+  if (field.type === "text") {   // S1: only stored when used, so untouched designs save exactly as before
+    const lines = parseInt(document.getElementById("ppLines").value, 10) || 1;
+    if (lines > 1) field.lines = Math.min(3, lines); else delete field.lines;
+    if (document.getElementById("ppFit").checked) {
+      const pct = parseFloat(document.getElementById("ppMinScale").value);
+      field.fit = true;
+      field.minScale = pct >= 50 && pct <= 100 ? pct / 100 : 0.75;
+    } else { delete field.fit; delete field.minScale; }
+    document.getElementById("btMinWrap").style.display = field.fit ? "flex" : "none";
+  }
 
   renderFields();
 }
