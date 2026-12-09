@@ -123,17 +123,31 @@
     </section>
     <section class="md-panel md-help-sec" id="print" data-perm="print" data-role="" aria-labelledby="h-print">
       <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-print">Printing ID cards</h2><ul>
-<li>Open <b>Print cards</b>, choose the school, then the classes and sections. You can search for a student or select everyone.</li>
-<li><b>Generate cards</b> shows the cards. Then use <b>Print</b>, or <b>Download PDF</b>.</li>
-<li>The <b>back sheet</b> and the <b>verification checklist</b> (for the school to check every detail) are on the same page.</li>
+<li>Open <b>Print cards</b>. To work on another school, press <b>Change school</b> (top right). Use <b>All classes ▾</b> to pick classes and sections ("5-A · 42 · 3 not ready"), or find a student by name or ID.</li>
+<li><b>Ready to print?</b> checks everyone against the school's ★ Default design: <b>No photo</b>, <b>Details missing</b> (a field the card shows is empty, or the DOB / phone is wrong), <b>May not fit</b> (text still cut off on the card after any shrinking or extra lines the design allows, e.g. a very long name) and <b>Printed before</b> (this session). Click a box to show only those people.</li>
+<li>People with no photo or missing details, and people printed before, start <b>unticked</b>; the reason is shown on their row with a link to fix it. You can still tick them.</li>
+<li><b>Preview cards</b> shows the A4 sheets. Then use <b>Print</b> or <b>Download PDF</b> (300 dpi). Cards are laid out at the design's real size (a school design of 86 × 54 mm prints at 86 × 54 mm), as many per sheet as fit (10 for a standard card), centred, with cut marks in the margin. Built-in designs keep the size they always printed at. Classes run on from sheet to sheet, so no card space is wasted; a small line under the cards says which classes are on the sheet.</li>
+<li><b>Before the first print</b>, use <b>Printer test sheet</b> and measure the 10 cm line. Print with Scale 100% (not "Fit to page"), Margins: None and Background graphics ticked; on Epson printers turn Borderless and Reduce/Enlarge off.</li>
+<li>Printing the page from the browser menu (Ctrl+P) prints only a note: cards are printed with the Print button, which records them first.</li>
+<li><b>Printing again</b>: if a ticked card was printed before, you're asked why (data corrected by the school or by us, lost, damaged, design changed, or other). The reason is saved with the print.</li>
+<li><b>Checklist</b>: for the school to check the data before printing, in class-section then name order. <b>Table view</b>: A4 landscape, every detail the school keeps (address too), with class-section and ID on every row; print it or save a PDF. <b>Card view</b>: the real cards at real size, marked CHECKLIST (a faint mark behind the details, a see-through frame, corner ribbon and strip "CHECKLIST · NOT AN ID CARD"), with the student ID above the photo; PDF only. A checklist never counts as printed.</li>
+<li><b>Missing list</b>: only the people shown who still have something missing, by class, for the class teacher. Also in table view and card view (the strip says what is missing). Both lists are A4 landscape.</li>
+<li><b>Classes</b> (Checklist and Missing list): <b>All together</b> or <b>Each class on new page</b>. When whole classes are ticked, each class starts a new page (easy to hand out, numbers start at 1 in each class, with a class teacher line); when only a few people from different classes are ticked, they run on so no paper is wasted. You can always switch. The first page has a <b>class-wise count</b>: students and the pages each class is on (the missing list also counts no photo and details missing). A school with many classes gets two count pages; the line under the count says on which page the list starts, so you can print from there. PDFs of big lists are made one page at a time, with the time left shown. The screen shows one page at a time: use <b>Previous page / Next page</b> (above and below the page) or <b>Go to</b>. Print and PDF have every page.</li>
+<li>Card sheets: classes run on so no card space is wasted. Tick <b>Each class on a new sheet</b> to start every class on its own sheet. <b>Class summary</b> prints one page with the cards and sheets per class and Packed / Delivered columns, for packing and handing over.</li>
+<li>The <b>back sheet</b> buttons appear when the design has a back side.</li>
 <li>Cards are printed for the school's current session. Earlier sessions can only be reprinted by an admin.</li>
-<li>Every print is recorded.</li>
+<li>Every print, PDF, checklist and list is recorded first. If it can't be recorded (no internet), nothing is printed. Check the connection and try again.</li>
 </ul></div>
     </section>
     <section class="md-panel md-help-sec" id="export" data-perm="export" data-role="" aria-labelledby="h-export">
       <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-export">Export</h2><ul>
-<li>Choose the fields, classes and sections, then download <b>Excel</b> or the <b>cards as PDF</b>.</li>
-<li>Every export is recorded before the file is made.</li>
+<li><b>1 Who</b>: classes are in class order (Playway, Nursery, LKG, UKG, 1, 2…). Click a class to add or remove it. <b>Show</b>: everyone, <b>added after a date</b>, or <b>not exported before</b> (this session). Untick anyone you don't want. The number above the list is exactly how many go in the file.</li>
+<li>The coloured boxes show who has <b>no photo</b>, <b>details missing</b> or was <b>exported before</b>. Click one to see who, then <b>Untick these</b> if you want. A column that is empty for almost everyone gets one note, with a link to take it out of the file.</li>
+<li><b>2 Columns</b>: start from <b>For card printing</b> (ID, name, class-section, the school's fields, photo file), <b>All details</b>, or <b>Last used for this school</b>. Change the order with ↑ ↓ (or drag on a laptop), type a new heading, ✕ to take a column out, + to add one.</li>
+<li><b>3 Preview</b> shows the first rows exactly as in the file.</li>
+<li><b>4 Download Excel</b>: headings in row 1 and nothing above or below the data (CorelDRAW and ID card software read it straight), every cell kept as text so phone numbers, IDs and dates stay as typed, a second sheet <b>About</b> (school, session, count, who, when). Choose one sheet, or one sheet per class.</li>
+<li><b>Download photos</b>: one ZIP with the original photos named by ID (<b>50001.jpg</b>; staff <b>S-50001.jpg</b>), or Name_ID, and a folder per class if you tick it. <b>missing_photos.txt</b> lists who has no photo or couldn't be downloaded. The Excel's <b>Photo file</b> column has the same names.</li>
+<li>Card PDFs are made on the <b>Print</b> page only. Every Excel and photos download is recorded first: if it can't be recorded, no file is made.</li>
 </ul></div>
     </section>
     <section class="md-panel md-help-sec" id="forms" data-perm="form" data-role="" aria-labelledby="h-forms">
@@ -151,7 +165,20 @@
       <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-schools">Schools</h2><p><b>Schools</b> lists your schools. There you change a school's details, the boxes on its form, its card template and its session.</p></div>
     </section>
     <section class="md-panel md-help-sec" id="templates" data-perm="templates" data-role="" aria-labelledby="h-templates">
-      <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-templates">Card templates</h2><p><b>Card templates</b> designs how a school's ID card looks. Choose a school, or no school to work on the shared library.</p></div>
+      <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-templates">Card templates</h2><p><b>Card templates</b> designs how a school's ID card looks. Choose a school, or no school to work on the shared library.</p>
+<h3>Checking the design with sample students</h3>
+<ul>
+<li><b>Preview with</b> shows the card with about 20 real students picked from the school: 2 of each kind (typical, shortest and longest name, longest father's name and address, with and without photo, lowest and highest class, a detail missing). Each one says why it was picked. The whole student list is never loaded here.</li>
+<li>If your login can't see student data, or the school has no students yet, you get made-up students with the same kinds, built from the school's own fields.</li>
+<li><b>Show all</b> puts every sample side by side. A yellow border means some text doesn't fit on that card. Click a card to work with that student.</li>
+<li><b>Edit sample</b> and <b>+ Add my own</b> let you type any name or address to try it. This only changes the preview, never the student's record. <b>Reset samples</b> brings them back.</li>
+</ul>
+<h3>Long names and addresses</h3>
+<ul>
+<li>Don't make the font small for everyone just because of a few very long names. Click the text box and tick <b>Shrink long text</b>: only the cards whose text is too long get a slightly smaller font, never smaller than <b>Smallest %</b> (75% to start with).</li>
+<li><b>Lines</b> (1, 2 or 3) lets a long address or name go onto the next line instead of being cut. Make the box tall enough for that many lines.</li>
+<li>New text boxes have <b>Shrink long text</b> ticked. Designs made before keep printing exactly as before until you change them.</li>
+</ul></div>
     </section>
     <section class="md-panel md-help-sec" id="restore" data-perm="restore" data-role="" aria-labelledby="h-restore">
       <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-restore">Restore deleted</h2><p>Deleted records stay here and can be brought back to their school. Deleting from here is permanent, so it asks first.</p></div>
