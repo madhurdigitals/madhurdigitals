@@ -50,7 +50,7 @@
       { label: "New session",      sub: "Promote classes for the new year", page: "new_session.html", perm: "session" },
       { label: "Session pipeline", sub: "Where every school stands",        page: "pipeline.html",    perm: "session" },
       { sep: true },
-      { label: "Card templates",   page: "template_builder.html", perm: "templates", pick: "templates" },
+      { label: "Template Builder", page: "template_builder_v2.html", perm: "templates" },
       { label: "Restore deleted",  page: "restore_students.html", perm: "restore" }
     ] },
     { group: "Admin", items: [
@@ -239,7 +239,7 @@
      keep the school already chosen in this tab (as the pages do today), otherwise ask on the dashboard. */
   function openPicked(mode, href) {
     if (typeof window.showSchoolSelector === "function") { closeDrawer(); closePops(); window.showSchoolSelector(mode); return; }
-    if (mode !== "templates" && store("school_id") && store("school") && store("school") !== "*") { location.href = href; return; }
+    if (store("school_id") && store("school") && store("school") !== "*") { location.href = href; return; }
     location.href = "dashboard.html?pick=" + encodeURIComponent(mode);
   }
 

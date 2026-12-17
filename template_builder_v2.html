@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Template Builder — Madhur Digitals</title>
+  <script src="js/protect.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/template_builder_v2.css">
+  <script src="js/layout.js" defer></script>
+  <script src="js/tb2_engine.js" defer></script>
+  <script src="js/tb2_editor.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600;700&family=Arimo:wght@400;700&family=Tinos:ital,wght@1,700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="md-app tb2" data-md-layout>
+<!-- T1a: Template Builder ("2.0"). Its own page, engine, sheets and actions. T1c.3: the old builder (v1) was removed. -->
+<main id="mdMain" class="tb2-main">
+  <div class="tb2-head">
+    <h1 class="tb2-title">Template Builder</h1>
+    <label class="tb2-name"><span class="tb2-sr">Design name</span><input id="tb2Name" type="text" maxlength="80" placeholder="Name this design" autocomplete="off" required></label>
+    <span id="tb2Status" class="tb2-status" role="status" aria-live="polite">New design</span><button type="button" class="tb2-discard" id="tb2Discard" hidden title="Discard changes (throw away everything since the last save)" aria-label="Discard changes"></button>
+    <span class="tb2-schoolbox" id="tb2SchoolBox"><span class="tb2-schoolname" id="tb2SchoolName" title="The school you are designing for">No school</span><button type="button" class="md-btn md-btn--secondary md-btn--sm" id="tb2ChangeSchoolBtn">Change school</button></span>
+    <label class="tb2-lab tb2-inline tb2-cardbox"><span class="tb2-sr">Card</span><select id="tb2CardType" title="Which card"><option value="student">Student card</option><option value="staff">Staff card</option><option value="management">Management card</option></select></label>
+    <label class="tb2-lab tb2-inline tb2-forbox" title="Who may use this design">For<select id="tb2UseFor"><option value="school">This school only</option><option value="all">All my schools</option></select></label>
+    <div class="tb2-seg tb2-show" role="group" aria-label="Show on the card"><button type="button" data-show="values" aria-pressed="true" title="Show a student's details">Values</button><button type="button" data-show="names" aria-pressed="false" title="Show which field goes where, like {Father's name}">Field names</button></div>
+    <div class="tb2-headacts">
+      <button type="button" class="tb2-tb" id="tb2Help" title="Help and shortcuts" aria-label="Help and shortcuts"></button>
+      <button type="button" class="md-btn md-btn--secondary md-btn--sm" id="tb2New">New</button>
+      <button type="button" class="md-btn md-btn--secondary md-btn--sm" id="tb2Open">Open</button>
+      <button type="button" class="md-btn md-btn--secondary md-btn--sm" id="tb2Versions" disabled>Versions</button>
+      <span class="tb2-savegrp"><button type="button" class="md-btn md-btn--primary md-btn--sm" id="tb2Save" title="Save (Ctrl+S)">Save</button><button type="button" class="md-btn md-btn--primary md-btn--sm tb2-savemore" id="tb2SaveMore" title="More: save a copy" aria-label="More save options" aria-haspopup="menu"></button></span>
+      <button type="button" class="tb2-tb" id="tb2Focus" title="Full screen (hide the app's top bar)" aria-label="Full screen" aria-pressed="false"></button>
+    </div>
+  </div>
+  <div class="tb2-banner" id="tb2Banner" hidden></div>
+  <div class="tb2-matchbar" id="tb2Match" role="status" aria-live="polite" hidden></div>
+
+  <div class="tb2-ws" id="tb2Ws">
+    <div class="tb2-rail" role="toolbar" aria-label="Add to the card" aria-orientation="vertical">
+      <button type="button" class="on" title="Select" aria-label="Select" data-tool="select" data-label="Select"></button>
+      <button type="button" title="Text" aria-label="Add text" data-add="text" data-label="Text"></button>
+      <button type="button" title="Label : value rows" aria-label="Add label and value rows" data-add="rows" data-label="Rows"></button>
+      <button type="button" title="Photo frame" aria-label="Add photo frame" data-add="photo" data-label="Photo"></button>
+      <button type="button" title="Shapes, ready-made backgrounds, patterns, pictures and icons" aria-label="Shapes, backgrounds and pictures" aria-pressed="false" data-panel="add" data-label="Shapes"></button>
+      <button type="button" title="School logo" aria-label="Add school logo" data-add="logo" data-label="Logo"></button>
+      <button type="button" title="Signature" aria-label="Add signature" data-add="sign" data-label="Signature"></button>
+      <button type="button" title="QR code" aria-label="Add QR code" data-add="qr" data-label="QR code"></button>
+      <span class="tb2-railsep" aria-hidden="true"></span>
+      <button type="button" title="Data fields" aria-label="Data fields" aria-pressed="false" data-panel="fields" data-label="Data"></button>
+      <button type="button" title="Layers" aria-label="Layers" aria-pressed="false" data-panel="layers" data-label="Layers"></button>
+      <button type="button" title="Colours used in this design: change one, it changes everywhere" aria-label="Design colours" aria-pressed="false" data-panel="colors" data-label="Colours"></button>
+      <button type="button" title="School details for cards (logo, colours, signature, field matching)" aria-label="School details for cards" aria-pressed="false" data-panel="brand" data-label="School"></button>
+      <button type="button" title="Properties of the selected object" aria-label="Properties" aria-pressed="true" id="tb2InspBtn" data-label="Properties"></button>
+    </div>
+    <aside class="tb2-side" id="tb2Side" aria-label="Data fields and layers">
+      <div class="tb2-panelhead"><h2 class="tb2-h3" id="tb2SideTitle">Data fields</h2><button type="button" class="tb2-x" id="tb2SideClose" aria-label="Close panel"></button></div>
+      <div id="tb2FieldsBox"><p class="tb2-hint">Click a field to put it on the card (or into the rows).</p><div id="tb2Fields"></div></div>
+      <div id="tb2LayersBox" hidden><div id="tb2Layers"></div></div>
+      <div id="tb2BrandBox" hidden></div>
+      <div id="tb2ColorsBox" hidden></div>
+      <div id="tb2AddBox" hidden></div>
+    </aside>
+    <div class="tb2-mid">
+      <div class="tb2-canvas">
+        <div class="tb2-rulcorner" aria-hidden="true">mm</div>
+        <div class="tb2-rul tb2-rul--top" id="tb2RulTop" aria-hidden="true"></div>
+        <div class="tb2-rul tb2-rul--left" id="tb2RulLeft" aria-hidden="true"></div>
+        <div class="tb2-bench" id="tb2Bench" tabindex="-1"><div class="tb2-stage" id="tb2Stage"><div class="tb2-board" id="tb2Board"></div><div class="tb2-quick" id="tb2Quick" role="toolbar" aria-label="Quick tools" hidden></div></div></div>
+        <div class="tb2-busy" id="tb2Busy" role="status" aria-live="polite" hidden><span class="tb2-busytxt"></span><span class="tb2-busybar"><i></i></span></div>
+        <div class="tb2-loading" id="tb2Loading" role="status" aria-live="polite" hidden><div><i class="tb2-spin" aria-hidden="true"></i><span>Loading…</span></div></div>
+        <div class="tb2-checks" id="tb2ChecksBox" role="dialog" aria-label="Checks"><b>Checks before saving</b><ul id="tb2CheckList"></ul></div>
+      </div>
+      <div class="tb2-foot">
+        <div class="tb2-seg tb2-sides"><button type="button" aria-pressed="true" data-side="front">Front</button><button type="button" aria-pressed="false" data-side="back">Back</button></div><span class="tb2-sidesnote" id="tb2SidesNote" hidden title="Set in Schools: Card sides">Front only for this school</span>
+        <span class="tb2-flip" aria-label="Sample student"><button type="button" class="tb2-tb" id="tb2Prev" title="Previous student" aria-label="Previous student"></button><select id="tb2Sample" class="tb2-sel tb2-samplesel" aria-label="Sample student"></select><span class="tb2-count" id="tb2Count"></span><button type="button" class="tb2-tb" id="tb2Next" title="Next student" aria-label="Next student"></button></span>
+        <span class="tb2-sep"></span>
+        <span class="tb2-tools" role="toolbar" aria-label="Edit">
+        <button type="button" class="tb2-tb" id="tb2Undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+        <button type="button" class="tb2-tb" id="tb2Redo" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
+        <span class="tb2-sep"></span>
+        <select class="tb2-sel" id="tb2AlignTo" aria-label="Align to"><option value="card">Align to card</option><option value="safe">Align to safe zone</option><option value="sel">Align to selection</option></select>
+        <button type="button" class="tb2-tb" data-al="l" title="Align left" aria-label="Align left"></button>
+        <button type="button" class="tb2-tb" data-al="c" title="Align centre" aria-label="Align centre"></button>
+        <button type="button" class="tb2-tb" data-al="r" title="Align right" aria-label="Align right"></button>
+        <button type="button" class="tb2-tb" data-al="t" title="Align top" aria-label="Align top"></button>
+        <button type="button" class="tb2-tb" data-al="m" title="Align middle" aria-label="Align middle"></button>
+        <button type="button" class="tb2-tb" data-al="b" title="Align bottom" aria-label="Align bottom"></button>
+        <button type="button" class="tb2-tb" data-al="dh" title="Distribute across (3 or more)" aria-label="Distribute across"></button>
+        <button type="button" class="tb2-tb" data-al="dv" title="Distribute down (3 or more)" aria-label="Distribute down"></button>
+        <span class="tb2-sep"></span>
+        <button type="button" class="tb2-tb" id="tb2Guides" aria-pressed="true" title="Bleed, safe zone and cut line" aria-label="Show guides"></button>
+        </span>
+        <span class="tb2-zoomgrp">
+          <button type="button" class="tb2-tb" id="tb2ZoomOut" title="Zoom out" aria-label="Zoom out"></button>
+          <select class="tb2-sel tb2-zoomsel" id="tb2ZoomSel" aria-label="Zoom"><option value="" id="tb2ZoomCur">100%</option><option value="fit">Fit card</option><option value="50">50%</option><option value="100">100% (real size)</option><option value="200">200%</option><option value="400">400%</option><option value="800">800%</option><option value="1600">1600%</option></select>
+          <button type="button" class="tb2-tb" id="tb2ZoomIn" title="Zoom in" aria-label="Zoom in"></button>
+        </span>
+        <button type="button" class="tb2-chk" id="tb2Checks">Checks</button>
+      </div>
+    </div>
+    <aside class="tb2-insp" id="tb2Insp" aria-label="Properties"></aside>
+  </div>
+</main>
+
+<!-- dialogs -->
+<div class="tb2-dlg" id="tb2HelpDlg" hidden>
+  <div class="tb2-dlgbox" role="dialog" aria-modal="true" aria-labelledby="tb2HelpTitle">
+    <h2 class="tb2-h2" id="tb2HelpTitle">Help and shortcuts</h2>
+    <ul class="tb2-help">
+      <li><b>Zoom:</b> mouse wheel or touchpad (zooms where the pointer is). Pinch works too. Bottom bar: Fit, 100% = real card size, up to 1600%.</li>
+      <li><b>Move around:</b> hold <kbd>Space</kbd> and drag, or drag with the middle mouse button, or use the scroll bars.</li>
+      <li><b>Select:</b> click on the card; <kbd>Shift</kbd>+click to select several. <kbd>Alt</kbd>+click picks the object underneath. Locked things (like the background) are picked from Layers.</li>
+      <li><b>Move:</b> drag, or arrow keys 0.5 mm (<kbd>Shift</kbd>: 2 mm). <b>Resize:</b> drag any of the small squares around the selected object (corners or sides).</li>
+      <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Delete</kbd> remove · <kbd>Ctrl</kbd>+<kbd>S</kbd> save.</li>
+      <li><b>Panels:</b> Data fields, Layers and Properties open from the buttons on the left and close again, to keep the card big. Full screen hides the app's top bar.</li>
+      <li><b>Card:</b> red dashes = bleed (2 mm outside), blue dashes = safe zone (keep text inside), corners 2.5 mm.</li>
+      <li><b>Orange dashed box:</b> a detail that is empty for this student. On the card the space stays blank, so it gets noticed and filled. Rows never move up by themselves.</li>
+      <li><b>Start:</b> select the school in the drop-down and press Continue, then pick a design. Every design is shown already filled with that school's logo, colours and a real student.</li>
+      <li><b>Right-click</b> anything on the card (or in Layers): cut, copy, paste, duplicate, delete, bring to front / forward, send backward / to back, group, lock, hide, copy style / paste style, move to the other side, and the list of objects under the pointer (to pick one that is hidden behind another).</li>
+      <li><b>Shortcuts:</b> <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> copy, cut, paste (also into another design) · <kbd>Ctrl</kbd>+<kbd>]</kbd> forward, <kbd>Ctrl</kbd>+<kbd>[</kbd> backward, with <kbd>Alt</kbd> to front / to back (CorelDRAW's <kbd>Ctrl</kbd>+<kbd>Home</kbd> / <kbd>End</kbd> work too) · <kbd>Ctrl</kbd>+<kbd>G</kbd> group, <kbd>Ctrl</kbd>+<kbd>U</kbd> ungroup (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>) · <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> / <kbd>V</kbd> copy / paste style · <kbd>Ctrl</kbd>+<kbd>L</kbd> lock / unlock (or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>) · <kbd>Ctrl</kbd>+click or <kbd>Shift</kbd>+click adds or removes from the selection (card and Layers) · <kbd>Ctrl</kbd>+<kbd>A</kbd> select all · <kbd>Esc</kbd> deselect.</li>
+      <li><b>Colours:</b> click any colour button in Properties: school colours (lighter / darker shades, they change with each school), colours already in this design, recent colours, basic colours, any colour (wheel or code like #1B2A6B), the eyedropper (pick from the screen) and transparency. With several selected, one colour for all. <b>Colours</b> on the left lists every colour on the card: change one and it changes everywhere.</li>
+      <li><b>Type on the card:</b> double-click a text. Enter keeps it, Esc cancels. A text that shows a student's detail says what it shows instead.</li>
+      <li><b>Layers:</b> drag a row up or down to change the order; double-click a name to rename it.</li>
+      <li><b>Shapes</b> (left): 26 shapes (boxes, circle, line, triangle, star, ribbon, banner, badge, wave bands, swoosh, arc, corner, frame…), 20 ready-made backgrounds (10 tops, 10 bottoms, in the school's colours, added locked at the back), patterns (dots, stripes, lines, grid, checks, waves, security lines), a micro-text line (the school's name repeated tiny), a logo watermark, icons, and <b>pictures</b>: upload a picture, or a CorelDRAW picture as the whole card background. A picture can be cropped into a shape (Properties). Shapes can be flipped.</li>
+      <li><b>Quick tools</b> appear above what you select: font, size, bold, italic, alignment, colour, front / back, duplicate, lock, delete and more settings.</li>
+      <li><b>Rotate:</b> drag the round knob above the selection (<kbd>Shift</kbd>: steps of 15°), or type the angle in Properties.</li>
+      <li><b>Select several:</b> drag a box on an empty part of the card (or over the locked background). Dragging on the grey area around the card still moves the view.</li>
+      <li><b>Guides:</b> while moving, orange lines show when an edge or centre lines up with the card or another object (it snaps there; hold <kbd>Alt</kbd> to move freely), and the numbers show the distance in mm to the nearest thing on the left and above.</li>
+      <li><b>Card size:</b> the start screen has a blank landscape card (86 × 54 mm) and Custom size.</li>
+      <li><b>Signature:</b> the word under it (Principal, Headmaster, your own text or none) has its own colour, size, font, bold and italic.</li>
+      <li><b>Card colours</b> (Colours on the left): School colours (each school's own) or Own colours (the design keeps them for every school): 16 colour themes, From the logo, your own 3 colours, and <b>Try colours…</b> to see the design in 6 colour sets side by side.</li>
+      <li><b>Look</b> (Properties, every object): transparency, and a shadow: None / Soft / Medium / Hard / Long / Glow, or your own colour, softness, distance, direction and strength.</li>
+      <li><b>Fill</b> (shapes): solid colour or gradient (two colours, straight with a direction, or round); a border (solid or dashed, colour and thickness).</li>
+      <li><b>Written on the card</b> (School panel): the school's name, address and phone as they should appear on cards (for example R.A.V. Public School). The school record is not changed.</li>
+      <li><b>Use for printing</b> (the arrow next to Save): the school prints its cards (Student / Staff / Management) with this design <b>and this version</b>. Saving later makes new versions but doesn't change what prints; a note at the top says "prints with version 3 · this is version 5" and offers <b>Use version 5 for printing</b>, after showing the old and new cards side by side. Only admins, vendor owners and logins that manage schools can do this (also in Schools → Add / Edit school). A design a school prints with can't be removed until another design is set there.</li>
+      <li><b>Discard</b> (the × next to "Unsaved changes", or the small arrow next to Save → Discard changes): throws away everything since the last save, after asking. A design never saved is removed and you go back to the start screen. <b>Remove design</b> (same menu) moves a saved design to Removed designs; Open → Removed designs brings it back.</li>
+      <li><b>Save a copy:</b> the small arrow next to Save, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>: the design becomes a new design; the original stays as it was saved. Hold <kbd>Shift</kbd> while dragging a corner to keep the proportions.</li>
+      <li><b>Photo frame:</b> 10 shapes (square, rounded, circle, oval, arch, hexagon, octagon, shield, star badge, scalloped), ring none / single / double, shadow.</li>
+      <li><b>Waiting:</b> uploads show Preparing → Uploading % → Saving. A bar at the top shows what is happening; if something fails, the message says why and offers Try again.</li>
+      <li><b>School</b> (top): the page works for one school at a time. <b>Change school</b> asks about unsaved changes first, then shows the other school's designs. <b>Open</b> lists this school's designs and the designs for all your schools. <b>For</b>: "This school only" keeps the design with the school; "All my schools" lets every school use it. "Without a school" (made-up details) is for designs for all your schools.</li>
+      <li><b>Names:</b> a design is saved only with a name, and a name is used once per school (or once among your designs for all schools). Saving again keeps the name and adds a version. A design from the library or a starting design, and Save a copy, start with an empty name ("Based on …" is shown).</li>
+      <li><b>Library colours:</b> library designs show <b>As designed</b> (their own colours) or in <b>School colours</b>; Use this design keeps the colours you were looking at. Change later in Colours → School colours / Own colours.</li>
+      <li><b>Fields are matched by themselves.</b> The bar under the top shows how many matched. Anything it is not sure about says "Please check"; anything it could not find says "Needs you": choose the school's field there. The matches are saved for the school when you <b>Save</b> the design.</li>
+      <li><b>Values / Field names:</b> see a student's details, or the field names like {Father's name}, to check what goes where.</li>
+      <li><b>Student flipper</b> (bottom bar): ‹ and › go through made-up and real students, to check long names and empty details.</li>
+      <li><b>Logo and signature:</b> select the logo or the signature on the card; Properties lets you upload or change it right there. It is saved for the school when you <b>Save</b> the design; if you leave without saving, it is dropped. Once saved, every design of the school uses it.</li>
+      <li><b>School details for cards</b> (left button): the school's logo (one logo for the school), colours 2 and 3, short name, principal signature, and which of the school's fields is "Father's name", "Mobile" and so on.</li>
+      <li><b>Photo from</b> (select the photo frame): the student's photo (Photos page) or any school field that holds a picture link. A student without a photo shows the student ID in the box; choose <b>Print it</b> or <b>Don't print</b> for printed cards.</li>
+      <li><b>Madhur library</b> (start screen): ready designs for every vendor, with front and back, shown in your school's colours. <b>Use this design</b> makes your own copy; the library design stays as it is. A school set to <b>Front only</b> (Schools → Card sides) sees and uses only the front.</li>
+      <li><b>ID mark:</b> "Student ID: …" (staff cards: "Employee ID: …") in small text, placed where it does not disturb the design (Data → ID mark). New designs get one by themselves.</li>
+      <li><b>On printed cards</b> (Look): any object can be set to <b>Don't print</b>; it still shows on screen and on proofs.</li>
+      <li><b>Move the view:</b> drag on the grey area (or on the locked background).</li>
+    </ul>
+    <div class="tb2-dlgacts"><button type="button" class="md-btn md-btn--primary" data-close>OK</button></div>
+  </div>
+</div>
+<div class="tb2-cp" id="tb2Cp" role="dialog" aria-label="Choose a colour" hidden></div>
+<div class="tb2-menu" id="tb2Menu" role="menu" aria-label="Object menu" hidden></div>
+<div class="tb2-dlg" id="tb2TryDlg" hidden>
+  <div class="tb2-dlgbox tb2-dlgbox--wide" role="dialog" aria-modal="true" aria-labelledby="tb2TryTitle">
+    <h2 class="tb2-h2" id="tb2TryTitle">Try colours</h2>
+    <p class="tb2-hint">The same design in different colours. Pick one; Ctrl+Z brings the old colours back.</p>
+    <div class="tb2-gal" id="tb2TryGal"></div>
+    <div class="tb2-dlgacts"><button type="button" class="md-btn md-btn--secondary" id="tb2TryMore">Show other colours</button><button type="button" class="md-btn md-btn--secondary" data-close>Cancel</button></div>
+  </div>
+</div>
+<div class="tb2-dlg" id="tb2StartDlg" hidden>
+  <div class="tb2-dlgbox tb2-dlgbox--wide" role="dialog" aria-modal="true" aria-labelledby="tb2StartTitle">
+    <div class="tb2-steps"><span id="tb2Step1" class="on">1 · School</span><span id="tb2Step2">2 · Design</span></div>
+    <div id="tb2StartSchool">
+      <h2 class="tb2-h2" id="tb2StartTitle">Which school is this card for?</h2>
+      <label class="tb2-lab tb2-pickschool">School<select id="tb2SchoolPick"><option value="">Loading schools…</option></select></label>
+      <p class="tb2-hint" id="tb2PickNote"></p>
+      <div class="tb2-dlgacts"><button type="button" class="md-btn md-btn--secondary" id="tb2NoSchool">Without a school (made-up details)</button><button type="button" class="md-btn md-btn--secondary" data-close>Cancel</button><button type="button" class="md-btn md-btn--primary" id="tb2SchoolGo" disabled>Continue</button></div>
+    </div>
+    <div id="tb2StartDesign" hidden>
+      <div class="tb2-row"><h2 class="tb2-h2 tb2-grow" id="tb2StartSchoolName"></h2><button type="button" class="tb2-btn" id="tb2ChangeSchool">Change school</button></div>
+      <p class="tb2-hint" id="tb2StartNote">Every design below is shown with this school's own details.</p>
+      <div id="tb2StartGal"></div>
+      <div class="tb2-dlgacts"><button type="button" class="md-btn md-btn--secondary" data-close>Cancel</button></div>
+    </div>
+  </div>
+</div>
+<div class="tb2-dlg" id="tb2OpenDlg" hidden>
+  <div class="tb2-dlgbox tb2-dlgbox--wide" role="dialog" aria-modal="true" aria-labelledby="tb2OpenTitle">
+    <h2 class="tb2-h2" id="tb2OpenTitle">Open a design</h2>
+    <div class="tb2-row"><label class="tb2-lab tb2-grow"><span class="tb2-sr">Search</span><input type="search" id="tb2OpenSearch" placeholder="Search by name"></label>
+      <label class="tb2-tog"><input type="checkbox" id="tb2OpenRemoved"> Show removed designs</label></div>
+    <div class="tb2-gal" id="tb2OpenGal" aria-live="polite"></div>
+    <div class="tb2-dlgacts"><button type="button" class="md-btn md-btn--secondary" data-close>Close</button></div>
+  </div>
+</div>
+<div class="tb2-dlg" id="tb2VerDlg" hidden>
+  <div class="tb2-dlgbox" role="dialog" aria-modal="true" aria-labelledby="tb2VerTitle">
+    <h2 class="tb2-h2" id="tb2VerTitle">Versions</h2>
+    <p class="tb2-hint">Every Save is kept. Opening an older version doesn't change anything until you save it again (then it becomes the newest version).</p>
+    <ol class="tb2-vers" id="tb2VerList"></ol>
+    <div class="tb2-dlgacts"><button type="button" class="md-btn md-btn--secondary" data-close>Close</button></div>
+  </div>
+</div>
+<div class="tb2-dlg" id="tb2PrintDlg" hidden>
+  <div class="tb2-dlgbox tb2-printbox" role="dialog" aria-modal="true" aria-labelledby="tb2PrintTitle">
+    <h2 class="tb2-h2" id="tb2PrintTitle">Use for printing</h2>
+    <p class="tb2-hint" id="tb2PrintText"></p>
+    <div class="tb2-printcmp">
+      <figure><div class="tb2-printcards" id="tb2PrintOld"></div><figcaption id="tb2PrintOldCap"></figcaption></figure>
+      <figure><div class="tb2-printcards" id="tb2PrintNew"></div><figcaption id="tb2PrintNewCap"></figcaption></figure>
+    </div>
+    <div class="tb2-dlgacts"><button type="button" class="md-btn md-btn--secondary" id="tb2PrintCancel">Cancel</button><button type="button" class="md-btn md-btn--primary" id="tb2PrintOk">Use for printing</button></div>
+  </div>
+</div>
+<div class="tb2-dlg" id="tb2NameDlg" hidden>
+  <form class="tb2-dlgbox" id="tb2NameForm" role="dialog" aria-modal="true" aria-labelledby="tb2NameTitle" novalidate>
+    <h2 class="tb2-h2" id="tb2NameTitle">Name this design</h2>
+    <p class="tb2-hint" id="tb2NameText"></p>
+    <label class="tb2-lab">Design name<input id="tb2NameInput" type="text" maxlength="80" autocomplete="off" aria-describedby="tb2NameErr"></label>
+    <p class="tb2-err tb2-nameerr" id="tb2NameErr" role="alert"></p>
+    <div class="tb2-dlgacts"><button type="button" class="md-btn md-btn--secondary" id="tb2NameCancel">Cancel</button><button type="submit" class="md-btn md-btn--primary" id="tb2NameOk">Save</button></div>
+  </form>
+</div>
+<div class="tb2-dlg" id="tb2MsgDlg" hidden>
+  <div class="tb2-dlgbox" role="alertdialog" aria-modal="true" aria-labelledby="tb2MsgTitle" aria-describedby="tb2MsgText">
+    <h2 class="tb2-h2" id="tb2MsgTitle"></h2>
+    <p id="tb2MsgText"></p>
+    <div class="tb2-dlgacts" id="tb2MsgActs"></div>
+  </div>
+</div>
+</body>
+</html>

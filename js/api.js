@@ -164,13 +164,13 @@ async function addSchool(data) {
       address:     data.address,
       contact:     data.contact,
       fields:      data.fields,
-      template:    data.template,
       logo:        data.logo,
       card_color:  data.card_color,
       permissions: data.permissions || "add,manage,print,form",  // 🔥 new
       vendor_id:   data.vendor_id || "",  // blank = Madhur Digitals (vendor 1)
       new_login_password: data.new_login_password || ""   // "generate" = strong password, shown once
     });
+    if (data.card_sides === "1" || data.card_sides === "2") params.set("card_sides", data.card_sides);   // L1: card sides (new pages only)
     // Staff cards (new pages only): on/off + staff fields
     if (data.staff_enabled !== undefined) {
       params.set("staff_enabled", data.staff_enabled ? "yes" : "no");
@@ -807,25 +807,6 @@ async function resetUserPassword(username, password) {
 }
 
 
-/* ========================= */
-/* TEMPLATE BUILDER ASSETS   */
-/* ========================= */
-
-async function uploadTemplateAsset(file, label) {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-  formData.append("public_id", `madhur_digitals/template_assets/${label}_${Date.now()}`);
-
-  const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-    { method: "POST", body: formData }
-  );
-
-  const data = await res.json();
-  if (data.public_id) return `${data.public_id}|${data.version}`;
-  throw new Error((data.error && data.error.message) || "Background upload failed");
-}
 
 
 /* ========================= */
@@ -1587,9 +1568,9 @@ function mdPhotoSquare(file) {
   });
 }
 
-/* the school's photo shape on its card (drawn inside the square as a guide) */
-const MD_GUIDES = { template_1: { aspect: 1, shape: "square" }, template_2: { aspect: 1, shape: "circle" }, template_3: { aspect: 1, shape: "square" },
-                    template_4: { aspect: 18 / 21, shape: "square" }, template_5: { aspect: 4 / 5, shape: "square" } };
+/* the school's photo shape on its card (drawn inside the square as a guide). T1c.3: from the photo frame of the
+   Template Builder design the school prints with (getPhotoFrameV2: only its proportions and shape) */
+const MD_FRAME_SHAPE = { circle: "circle", oval: "circle", rect: "square", hex: "square", oct: "square" };   // the rest: rounded
 let mdGuide = null, mdGuideKey = "";
 async function mdPhotoGuideLoad() {
   const school = sessionStorage.getItem("school") || "";
@@ -1598,22 +1579,8 @@ async function mdPhotoGuideLoad() {
   if (mdGuideKey === key) return mdGuide;
   mdGuideKey = key; mdGuide = null;
   try {
-    const raw = await getSchools();
-    const h = raw && raw[0], row = (raw || []).slice(1).map(r => { const o = {}; (h || []).forEach((k, i) => o[k] = r[i]); return o; }).find(o => String(o.school) === school);
-    const tid = row ? String((staff && row.staff_template) || row.template || "") : "";
-    if (MD_GUIDES[tid]) mdGuide = MD_GUIDES[tid];
-    else if (tid) {
-      const res = await fetch(`${API_URL}?${new URLSearchParams({ action: "getCustomTemplates" }).toString()}`);
-      const ct = await res.json();
-      const ch = Array.isArray(ct) && ct[0];
-      const t = ch ? ct.slice(1).map(r => { const o = {}; ch.forEach((k, i) => o[k] = r[i]); return o; }).find(o => o.template_id === tid) : null;
-      if (t && t.base_template && MD_GUIDES[t.base_template]) mdGuide = MD_GUIDES[t.base_template];
-      else if (t) {
-        const lay = JSON.parse(t.layout_json || "{}");
-        const f = ((lay.front && lay.front.fields) || []).find(x => x.type === "photo");
-        if (f && Number(f.width) > 0 && Number(f.height) > 0) mdGuide = { aspect: Number(f.width) / Number(f.height), shape: f.shape === "circle" ? "circle" : f.shape === "rounded" ? "rounded" : "square" };
-      }
-    }
+    const r = school ? await apiGet({ action: "getPhotoFrameV2", school, card_type: staff ? "staff" : "student" }) : null;
+    if (r && r.status === "ok" && Number(r.aspect) > 0) mdGuide = { aspect: Number(r.aspect), shape: MD_FRAME_SHAPE[r.shape] || "rounded" };
   } catch (e) { mdGuide = null; }
   if (mdGuideKey === key) mdAdjGuide();
   return mdGuide;
