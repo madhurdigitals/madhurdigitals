@@ -14,7 +14,7 @@
     "restore_students.html":  "restore",
     "manage_users.html":      ["users", "own_users"],       // vendors: Manage own users
     "manage_photos.html":     ["manage", "photos"],   // P2d.6: Manage Students, or 📸 Photos only
-    "template_builder.html":  "templates",  // 🎨 Template Builder permission (admins always have it)
+    "template_builder_v2.html": "templates", // T1a: Template Builder 2.0 - the same 🎨 permission
     "manage_vendors.html":    "vendors",    // plus admin role (adminOnlyPages below)
     "dashboard.html":         null
   };

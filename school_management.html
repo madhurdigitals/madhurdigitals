@@ -6,7 +6,8 @@
   <script src="js/auth.js"></script>
   <script src="js/api.js"></script>
   <script src="js/config.js"></script>
-  <script src="card_templates/template_registry.js"></script>
+  <script src="js/tb2_engine.js"></script>
+  <script src="js/print_design_picker.js"></script>
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -227,14 +228,21 @@
     <div class="vendor-hint">🔒 Name, Category (Staff / Management) and Designation are always included.</div>
   </div>
 
-  <label class="field-label">Template</label>
-  <select id="edit_template" required></select>
 
   <label class="field-label">Logo URL</label>
   <input id="edit_logo" placeholder="Logo">
 
   <label class="field-label">Card Color</label>
   <input type="color" id="edit_color">
+
+  <label class="field-label" for="edit_card_sides">Card sides</label>
+  <select id="edit_card_sides">
+    <option value="2">Front + Back (2 sides)</option>
+    <option value="1">Front only (1 side)</option>
+  </select>
+
+  <label class="field-label">Card designs</label>
+  <div id="edit_designs"></div>
 
   <!-- PERMISSIONS -->
   <label class="field-label">School User Permissions</label>
@@ -394,13 +402,6 @@ function renderSchools() {
   `).join("");
 }
 
-document.getElementById("edit_template").addEventListener("change", function() {
-  if (this.value === "__build_new__") {
-    window.open("template_builder.html", "_blank");
-    this.value = "";
-  }
-});
-
 function formatPerms(perms) {
   if (!perms) return "-";
   return perms.split(",").map(p => `<span style="background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:10px;font-size:11px;margin:1px;display:inline-block;">${p.trim()}</span>`).join(" ");
@@ -422,12 +423,10 @@ function editSchool(id) {
   toggleEditStaff();
   lockExportForNonAdmins();
   fillSessionSettings(s);
-  const isCustomTemplate = String(s.template || "").indexOf("custom_") === 0;
-  const resolvedTemplate = isCustomTemplate ? s.template : resolveTemplateId(s.template);
-  populateTemplateDropdownWithCustom(document.getElementById("edit_template"), resolvedTemplate, false,
-    { school: s.school, vendorId: schoolVendorId(s) });
   document.getElementById("edit_logo").value        = s.logo;
   document.getElementById("edit_color").value       = s.card_color || "#FF5733";
+  document.getElementById("edit_card_sides").value  = String(s.card_sides === undefined || s.card_sides === null ? "" : s.card_sides).trim() === "1" ? "1" : "2";   // L1
+  editDesigns.load(s.school);   // T1c.1: the Template Builder 2.0 design each card type prints with
 
   // Vendor (owner): active + suspended vendors and Unassigned Schools; never archived ones
   // (unless it is the school's current owner, so the popup shows the truth).
@@ -529,12 +528,6 @@ async function updateSchoolData() {
     return;
   }
 
-  const templateValue = document.getElementById("edit_template").value;
-  if (!templateValue) {
-    alert("Please select a template");
-    return;
-  }
-
   const data = {
     school_id:   document.getElementById("edit_school_id").value,
     school:      document.getElementById("edit_school").value,
@@ -542,9 +535,9 @@ async function updateSchoolData() {
     address:     document.getElementById("edit_address").value,
     contact:     document.getElementById("edit_contact").value,
     fields:      document.getElementById("edit_fields").value,
-    template:    document.getElementById("edit_template").value,
     logo:        document.getElementById("edit_logo").value,
     card_color:  document.getElementById("edit_color").value,
+    card_sides:  document.getElementById("edit_card_sides").value,   // L1: 1 = front only, 2 = front + back
     permissions: permissions,   // 🔥
     staff_enabled: document.getElementById("edit_staff_enabled").checked ? "yes" : "no",
     staff_fields:  document.getElementById("edit_staff_fields").value
@@ -567,11 +560,24 @@ async function updateSchoolData() {
     data.vendor_id = vendorSel.value;
   }
 
-  const res = await updateSchool(data);
+  // T1c.2: moving to another vendor: card design changes chosen here are saved first (they are the old vendor's designs)
+  let problems = [];
+  if (data.vendor_id) problems = await editDesigns.apply(data.school);
+
+  let res = await updateSchool(data);
+  // T1c.2: the school prints with a design of its old vendor: copy it to the school (its own design), or move without it
+  if (res && res.error_code === "designs_to_copy") {
+    const to = findVendorById(data.vendor_id), choice = await askMoveDesigns(data.school_name || data.school, res.designs || [], to ? to.name : "vendor " + data.vendor_id);
+    if (!choice) { if (problems.length) alert(problems.join("\n")); editDesigns.load(data.school); return; }
+    res = await updateSchool(Object.assign({}, data, choice === "copy" ? { copy_designs: "1" } : { clear_designs: "1" }));
+  }
 
   if (res && res.error) {
     alert(res.error);
   } else {
+    // T1c.1: then the card designs (only the ones that changed)
+    if (!data.vendor_id) problems = await editDesigns.apply(data.school);
+    if (problems.length) alert("School saved, but:\n" + problems.join("\n"));
     closePopup();
     sessionStorage.removeItem("schoolsCache"); // clear cache
     loadSchools();
@@ -612,14 +618,41 @@ function goAddSchool() {
   window.location.href = "add_school.html";
 }
 
-/* INIT */
-// Moving the school to another vendor: offer the templates that vendor's schools may use
-document.getElementById("edit_vendor").addEventListener("change", () => {
-  const sel = document.getElementById("edit_template");
-  populateTemplateDropdownWithCustom(sel, sel.value, false,
-    { school: document.getElementById("edit_school").value, vendorId: document.getElementById("edit_vendor").value });
-});
+/* CARD DESIGNS (T1c.1) */
+const editDesigns = mdDesignPicker(document.getElementById("edit_designs"), {});
 
+/* T1c.2: a school moving to another vendor: its print designs that belong to the old vendor (for all its schools)
+   are copied to the school as its own designs (the version it prints with), or the school moves without them */
+function askMoveDesigns(schoolName, designs, toName) {
+  return new Promise(resolve => {
+    if (!document.getElementById("mvCss")) {
+      const st = document.createElement("style"); st.id = "mvCss";
+      st.textContent = `.mv-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
+        .mv-box{background:#fff;border-radius:12px;max-width:520px;width:100%;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.25);font:15px/1.5 inherit;color:#1f2937}
+        .mv-box h3{margin:0 0 8px;font-size:18px}.mv-box ul{margin:8px 0 12px;padding-left:20px}.mv-box p{margin:6px 0}
+        .mv-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}.mv-acts button{padding:9px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font:inherit;font-weight:600;cursor:pointer}
+        .mv-acts .mv-go{background:#1d4ed8;border-color:#1d4ed8;color:#fff}`;
+      document.head.appendChild(st);
+    }
+    const esc = v => String(v === undefined || v === null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const label = { student: "Student", staff: "Staff", management: "Management" };
+    const ov = document.createElement("div"); ov.className = "mv-ov"; ov.id = "mvDlg";
+    ov.innerHTML = `<div class="mv-box" role="dialog" aria-modal="true" aria-labelledby="mvTitle"><h3 id="mvTitle">Card designs</h3>
+      <p>${esc(schoolName)} prints with ${designs.length === 1 ? "a design" : "designs"} of its current vendor (for all its schools):</p>
+      <ul>${designs.map(d => `<li><b>${esc(label[d.card_type] || d.card_type)} cards:</b> "${esc(d.name)}", version ${esc(d.version)}</li>`).join("")}</ul>
+      <p><b>Copy and move</b>: ${designs.length === 1 ? "it is" : "they are"} copied to ${esc(schoolName)} as its own design (the version it prints with), so its cards look the same. ${esc(toName)} will be able to see and edit the copy. The original stays with the current vendor.</p>
+      <p><b>Move without the design</b>: no design is set for these cards; they can't be printed until one is set.</p>
+      <div class="mv-acts"><button type="button" data-mv="">Cancel</button><button type="button" data-mv="clear">Move without the design</button><button type="button" class="mv-go" data-mv="copy">Copy and move</button></div></div>`;
+    const done = v => { ov.remove(); document.removeEventListener("keydown", key); resolve(v); };
+    const key = e => { if (e.key === "Escape") done(""); };
+    ov.addEventListener("click", e => { const b = e.target.closest("[data-mv]"); if (b) done(b.dataset.mv); else if (e.target === ov) done(""); });
+    document.addEventListener("keydown", key);
+    document.body.appendChild(ov);
+    const go = ov.querySelector(".mv-go"); if (go && go.focus) go.focus();
+  });
+}
+
+/* INIT */
 // Vendor login with "Edit own schools": only its own schools (the server sends only those)
 if (getRole() === "vendor") document.body.classList.add("vendor-mode");
 

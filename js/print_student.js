@@ -5,8 +5,6 @@ let prFit = {};            // id -> ["Name", …]: text that doesn't fit on the 
 let prShow = "all";        // the box chosen above the table
 let prInScope = [];        // after class + search (before the box)
 let prFitRun = 0;          // a newer measuring run stops the older one
-const prCssReady = {};     // built-in design id -> Promise (its CSS has loaded)
-const prCssDone = {};      // built-in design id -> true once its CSS is in (P2e.1b: the card's box is measured after that)
 let prDesignError = "";    // the design didn't load: no printing until it does
 let selectedFields = [];
 let prDesignNames = {};    // design id -> name
@@ -20,8 +18,6 @@ let selectedStudentIds = new Set();
 let cardPages = [];
 let currentCardPage = 1;
 let currentTemplateId = null;   // 🔥 UPDATED — no hardcoded default anymore
-let currentOrientation = "landscape";   // 🔥 NEW — resolved per school's template
-const templateOrientationCache = {};    // 🔥 NEW — avoids re-detecting every render
 
 function isTemplateReady() {
   return !!(currentTemplateId && window.CARD_TEMPLATES && window.CARD_TEMPLATES[currentTemplateId]);
@@ -215,88 +211,110 @@ async function loadStudentsNow() {
 
 loadStudents();
 
-// 🔥 UPDATED — loads both JS and CSS for a template, using registry-derived folder paths
-async function loadTemplateAssets(templateId) {
-  if (window.CARD_TEMPLATES && window.CARD_TEMPLATES[templateId]) return;
-
-  const paths = getTemplatePaths(templateId);
-
-  // Load CSS (fire and forget — doesn't block rendering, but should be quick)
-  const cssId = `template-css-${templateId}`;
-  if (!document.getElementById(cssId)) {
-    const link = document.createElement("link");
-    link.id = cssId;
-    link.rel = "stylesheet";
-    link.href = `${paths.css}?v=${Date.now()}`;
-    prCssReady[templateId] = new Promise(res => { link.onload = res; link.onerror = res; setTimeout(res, 4000); }).then(() => { prCssDone[templateId] = true; });
-    document.head.appendChild(link);
-  }
-
-  // Load JS — must complete before we can render
-  await new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = `${paths.js}?v=${Date.now()}`;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error(`Failed to load template: ${templateId}`));
-    document.head.appendChild(script);
-  });
+/* =============================================
+   T1c.2: CARDS PRINT ONLY WITH THE SCHOOL'S TEMPLATE BUILDER 2.0 DESIGN
+   The design + the exact version set for printing (Schools → Edit school → Card designs, or Template Builder →
+   Use for printing). No design set = no real cards (the checklist table, sample cards and the missing list still work).
+   The old designs (v1, built-in) are no longer printed.
+   ============================================= */
+let prD2 = null;             // { value, design_id, version, latest, name, from, design, brand, sch, back }
+let prD2Key = 0;             // every card's SVG gets its own ids (shadows, clips)
+let prD2People = new Map();  // person -> the engine's values for the card (built once per load)
+let prChecked = {};          // id -> { design, at, by }: the last card checklist in the real design (the version the school checked)
+const PR_SAMPLE = "__sample";
+function prHex6(c) { c = String(c || "").trim(); if (/^#[0-9a-f]{3}$/i.test(c)) c = "#" + c.slice(1).split("").map(x => x + x).join(""); return /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : ""; }
+function prInitials(name) { const w = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean); return (w.length > 1 ? w.map(x => x[0]).join("") : (w[0] || "").slice(0, 3)).toUpperCase().slice(0, 4); }
+// the school as the design sees it (the same rules as Template Builder 2.0), with the session being printed
+function prD2School(b, d) {
+  const E = window.TB2, c1 = prHex6(b.card_color) || "#1b3a8c", staff = printType !== "student", br = b.brand || {};
+  const fields = ((staff ? b.staff_fields : b.fields) || []).slice();
+  // the list's own columns are on every card too (a school's field list may leave them out)
+  (staff ? ["Name", "Designation"] : ["Name", "Class", "Section"]).forEach(f => { if (!fields.some(x => E.normF(x) === E.normF(f))) fields.push(f); });
+  const s = { id: b.school, real: true, name: br.card_name || b.school_name, short: br.short_name || prInitials(b.school_name), addr: br.card_addr || b.address, tel: br.card_tel || b.contact,
+    c1, c2: prHex6(br.c2) || E.shade(c1, 45), c3: prHex6(br.c3) || E.shade(c1, -45), colorsSet: !!(prHex6(br.c2) && prHex6(br.c3)),
+    session: schoolInfo.session || b.session, logo: b.logo, signUrl: br.sign, sign: !!br.sign,
+    fields, map: Object.assign({}, (br.field_map || {})[staff ? "staff" : "student"] || {}), guessed: {}, sides: Number(b.card_sides) === 1 ? 1 : 2 };
+  const pal = d && d.palette;
+  if (pal) Object.assign(s, { c1: pal.c1, c2: pal.c2, c3: pal.c3, colorsSet: true });   // a design with its own colours keeps them
+  return s;
 }
-
-
-// 🔥 NEW — loads a custom (drag-and-drop) template's data and builds its CARD_TEMPLATES entry on the fly
-async function loadCustomTemplateAssets(templateId) {
-  if (window.CARD_TEMPLATES && window.CARD_TEMPLATES[templateId] && window.CARD_TEMPLATES[templateId].__isCustom) return;
-
-  const params = new URLSearchParams({ action: "getCustomTemplates" });
-  const res = await fetch(`${API_URL}?${params.toString()}`);
-  const raw = await res.json();
-
-  if (!raw || raw.length < 2) throw new Error("No custom templates found");
-
-  const headers = raw[0];
-  const rows = raw.slice(1).map(r => {
-    let obj = {};
-    headers.forEach((h, i) => obj[h] = r[i]);
-    return obj;
-  });
-
-  const row = rows.find(r => r.template_id === templateId);
-  if (!row) throw new Error(`Custom template "${templateId}" not found`);
-  if (row.template_name) prDesignNames[templateId] = String(row.template_name);            // P2e.1: the name in the summary
-
-  // A school design based on a built-in (code) template: print it with that built-in template
-  if (row.base_template) {
-    await loadTemplateAssets(row.base_template);
-    const base = window.CARD_TEMPLATES && window.CARD_TEMPLATES[row.base_template];
-    if (!base) throw new Error(`Built-in template "${row.base_template}" not found`);
-    window.CARD_TEMPLATES[templateId] = Object.assign({}, base, { __isCustom: true, __base: row.base_template });
-    return;
+function prCellText(v) { return v instanceof Date ? clDate(v) : String(v === undefined || v === null ? "" : v).replace(/^'/, "").trim(); }
+// one person's values for the card: each meaning from the school field matched to it (as in Template Builder 2.0)
+function prD2Person(s) {
+  let st = prD2People.get(s); if (st) return st;
+  const E = window.TB2, sch = prD2.sch, cells = {};
+  Object.keys(s).forEach(k => { cells[E.normF(k)] = prCellText(s[k]); });
+  const cell = name => cells[E.normF(name)] || "";
+  st = {};
+  for (const f of sch.fields) {
+    const v = cell(f); st["f_" + E.normF(f)] = v;
+    // a school field holding a picture link (full https link, or "public_id|version") can feed a photo frame
+    const u = /^https:\/\//.test(v) ? v : /^[\w-]+(\/[\w.-]+)+(\|\d+)?$/.test(v) && typeof getPhotoUrl === "function" ? getPhotoUrl(v, "c_fill,g_face,w_480,h_560") : "";
+    if (u) st["img_f_" + E.normF(f)] = u;
   }
-
-  let layout;
-  try {
-    layout = JSON.parse(row.layout_json || "{}");
-  } catch (e) {
-    throw new Error(`Invalid layout JSON for "${templateId}"`);
-  }
-
-  const frontBgUrl = row.front_bg_link ? getPhotoUrl(row.front_bg_link, "w_1000") : "";
-  const backBgUrl  = row.back_bg_link  ? getPhotoUrl(row.back_bg_link, "w_1000")  : "";
-
+  for (const m of Object.keys(E.MEAN)) { const f = E.fieldFor(sch, m); if (f) st[m] = cell(f); }
+  st.class = prCellText(s.Class); st.section = prCellText(s.Section);
+  st.student_id = prCellText(s.Student_ID);
+  const empF = E.fieldFor(sch, "staff_id");
+  if (!sch.fields.some(f => E.normF(f) === E.normF(empF || ""))) st.staff_id = prCellText(s.Staff_ID);   // no own Employee ID field: our staff ID
+  const link = prCellText(s.Photo_Link);
+  st.photoUrl = link && typeof getPhotoUrl === "function" ? getPhotoUrl(link, "c_fill,g_face,w_480,h_560") : "";
+  prD2People.set(s, st);
+  return st;
+}
+function prD2Svg(side, s, o) {
+  const d = prD2.design, r = window.TB2.render({ w: d.w, h: d.h, objs: d[side] || [] }, prD2.sch, s ? prD2Person(s) : {}, { k: "p" + (++prD2Key), final: !!(o && o.final) });
+  return `<svg class="md-pr__d2svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${d.w} ${d.h}" width="100%" height="100%" preserveAspectRatio="none" role="img" aria-label="Card">${r.svg}</svg>`;
+}
+// the design + version this school prints this card type with (asked every time the page or the card type loads)
+async function prLoadDesign() {
+  prDesignError = ""; prD2 = null; prD2People = new Map(); currentTemplateId = null; printDefault = "";
+  showDesignMessage(false, "");
+  let r = null;
+  try { r = await apiGet({ action: "getPrintDesignV2", school: school, card_type: printType }); } catch (err) { r = null; }
+  if (!r || r.error || r.auth_error) { prDesignFailedText((r && (r.error || r.message)) || "The card design couldn't be loaded. Check the internet and reload the page."); return; }
+  if (r.status !== "ok") { showDesignMessage(true, ""); return; }
+  let d = null; try { d = JSON.parse(r.design); } catch (err) { d = null; }
+  const bad = !window.TB2 ? "the design tools didn't load" : !d ? "it couldn't be read" : window.TB2.validate(d);
+  if (bad) { prDesignFailedText(`The card design "${r.name}" can't be used (${bad}). Open it in Template Builder and save it again, or tell Madhur Digitals. Cards can't be printed until then.`); return; }
+  prD2 = { value: r.value, design_id: r.design_id, version: Number(r.version), latest: Number(r.latest), name: r.name, from: r.from, design: d, brand: r.brand };
+  prD2.sch = prD2School(r.brand, d);
+  prD2.back = prD2.sch.sides === 2 && Array.isArray(d.back) && d.back.some(o => !o.hidden);
   window.CARD_TEMPLATES = window.CARD_TEMPLATES || {};
-  window.CARD_TEMPLATES[templateId] = {
-    __isCustom: true,
-    __layout: layout,                                      // P2e.1: which fields the card shows
-    orientation: row.orientation || "landscape",
-    renderFront: function(student, schoolInfo, options) {
-      return renderCustomTemplateSide(layout.front, student, schoolInfo, frontBgUrl);
-    },
-    renderBack: layout.back ? function(schoolInfo) {
-      return renderCustomTemplateSide(layout.back, {}, schoolInfo, backBgUrl);
-    } : null
-  };
+  window.CARD_TEMPLATES[r.value] = { __d2: true, __size: { w: d.w, h: d.h }, orientation: d.w >= d.h ? "landscape" : "portrait",
+    renderFront: (s, info, o) => prD2Svg("front", s, o), renderBack: prD2.back ? (info, s, o) => prD2Svg("back", s, o) : null };
+  currentTemplateId = printDefault = r.value;
+  prDesignNames[r.value] = `${r.name} · version ${r.version}`;
+  const notes = [];
+  if (r.from === "staff" && printType === "management") notes.push(`No Management design is set: printing with the Staff design "${r.name}".`);
+  if (prD2.latest > prD2.version) notes.push(`Printing uses version ${prD2.version} of "${r.name}". Version ${prD2.latest} is saved in Template Builder but not set for printing.`);
+  showDesignMessage(false, notes.join(" "));
+  prDesignShow();
+  const vb = document.getElementById("prViewBack"); if (vb) vb.hidden = !prD2.back;     // T1c.3: Back cards only for 2 card sides + a back
 }
-
+function prDesignFailedText(text) {
+  prDesignError = text;
+  const box = document.getElementById("noDesignBox");
+  if (box) { box.style.display = "block"; box.className = "md-pr__note md-pr__note--bad"; box.dataset.err = "1"; box.textContent = "⚠ " + text; }
+  ["generateBtn"].forEach(i => { const el = document.getElementById(i); if (el) el.disabled = true; });
+  const vb = document.getElementById("prViewBack"); if (vb) vb.hidden = true;
+}
+// the plain sample card of the checklist: a data check, not the final card (works without a design)
+const PR_SAMPLE_SIZE = { w: 90, h: 57 };
+function prSampleFields() {
+  const fs = prD2 ? prFieldsOnCard(true) : (selectedFields || []), seen = new Set(), skip = /^(name|class|section|designation|student_?id|staff_?id)$/;
+  return fs.filter(f => { const k = prNorm(f); if (!k || seen.has(k) || skip.test(k)) return false; seen.add(k); return true; });
+}
+function prSampleHtml(s) {
+  const id = idOf(s), url = s.Photo_Link && typeof getPhotoUrl === "function" ? getPhotoUrl(s.Photo_Link, "c_fill,g_face,w_240,h_280") : "";
+  const rows = prSampleFields().map(f => { const v = prValueOf(s, f); if (v === null) return "";
+    return `<div class="md-pr__smprow"><span>${prEsc(prLabelOf(f))}:</span> ${v ? prEsc(v) : `<b class="md-pr__smpmiss">missing</b>`}</div>`; }).join("");
+  return `<div class="md-pr__smp"><div class="md-pr__smph"><b>${prEsc(schoolInfo.school_name || school)}</b><span>DATA CHECK · NOT THE FINAL CARD</span></div>` +
+    `<div class="md-pr__smpb"><div class="md-pr__smpph">${url ? `<img src="${prEsc(url)}" alt="">` : `<span>No photo</span>`}</div>` +
+    `<div class="md-pr__smpd"><div class="md-pr__smpname">${prEsc(s.Name || "")}</div><div class="md-pr__smpid">ID ${prEsc(id)} · ${prEsc(clGroupOf(s))}</div>${rows}</div></div></div>`;
+}
+window.CARD_TEMPLATES = window.CARD_TEMPLATES || {};
+window.CARD_TEMPLATES[PR_SAMPLE] = { __sample: true, __size: PR_SAMPLE_SIZE, orientation: "landscape", renderFront: s => prSampleHtml(s), renderBack: null };
 
 // RENDER TABLE
 // P2e.1: one row per person: tick, photo, ID, name, class (or designation), status in words
@@ -531,17 +549,17 @@ function generateCards() {
   // P2e.1b: as many cards per A4 sheet as fit at the design's real size (10 for a standard card)
   // P2e.1c: classes run on (default), or each class starts a new sheet
   cardPages = prChunk(selected, prSheetLayout().per, prCardsByClass);
+  prBatch = 0; prBatchDraw();
   prCardSummary(selected);
 
   // reset page
   currentCardPage = 1;
 
-  // render first page
-  renderCardPage();
-  renderCardPagination();
+  // render first page (T1c.3: always starts on Front cards)
+  prView = "front";
+  prDrawView();
 }
 
-// 🔥 UPDATED — uses resolveTemplateId() from the registry, no hardcoded fallback
 async function loadSchoolInfo(given) {
 
   const raw = given || await getSchools(true);             // P2e.1f: the schools already fetched by the page, if given
@@ -562,17 +580,8 @@ async function loadSchoolInfo(given) {
   // SE1: the session printed on cards (Session field in designs, built-in templates)
   setSessionOnSchool();
 
-  // The school's ★ Default design for THIS card type; other designs of this type can be chosen on the page
-  let tpl = String(schoolInfo[P_TYPES[printType].col] || "");
-  let note = "";
-  if (printType === "management" && !tpl) {
-    tpl = String(schoolInfo.staff_template || "");
-    if (tpl) note = "No Management design yet — printing with the ★ Staff design.";
-  }
-  showDesignMessage(printType !== "student" && !tpl, note);
-  if (printType !== "student" && !tpl) return;          // nothing to print with
-  printDefault = tpl;
-  await activateTemplate(tpl);              // always the ★ Default of this card type (chosen in Template Builder)
+  // T1c.2: the Template Builder 2.0 design + version set for printing this card type (Management: else the Staff one)
+  await prLoadDesign();
 }
 
 function setSessionOnSchool() {
@@ -582,19 +591,22 @@ function setSessionOnSchool() {
 }
 
 /* ── PRINT JOBS LOG (SE1): every print / PDF / back sheet / checklist is recorded first ── */
-function printedIds() { return cardPages.flat().map(idOf); }
+function printedIds() { return prBatchPages().flat().map(idOf); }
 // P2e.1: every print is recorded first. A reprint needs a reason (asked here, required by the server).
 // No record = no print, except for an admin who chooses "Print anyway".
 async function recordPrint(kind, mode, ids, extra) {
   let reason = "", note = "";
   for (let attempt = 0; attempt < 3; attempt++) {
     let res = null;
+    await prBusy(reason ? "Recording this print with the reason…" : "Recording this print…");   // T1c.3.1: never a blank wait
     try {
       res = await postToApi(Object.assign({ action: "logPrintJob", school: school, card_type: printType, kind, mode,
                               session: schoolInfo.session || "", design: currentTemplateId || "", ids, reason, reason_note: note }, extra || {}));
     } catch (err) { res = null; }
     if (res && res.status === "logged") { prNotice(""); prAfterRecord(kind, mode, ids); return true; }
+    prBusyEnd();
     if (res && res.error_code === "reason_needed") {
+      prBusyEnd();                                          // the question is above everything
       const r = await prAskReason(res.reprints || 0, reason === "Other" && !note);
       if (!r) return false;
       reason = r.reason; note = r.note;
@@ -619,61 +631,30 @@ function prAfterRecord(kind, mode, ids) {
   prComputeAll(); applyFilter();
 }
 
-// Staff / Management without a design: say so clearly, with a way to make one
+// No design set for this card type: say so clearly, with where to set one (T1c.2: every card type)
+function prTypeWord() { return { student: "Student", staff: "Staff", management: "Management" }[printType] || "Student"; }
+function prPerms() { try { return JSON.parse(sessionStorage.getItem("permissions") || "[]") || []; } catch (err) { return []; } }
 function showDesignMessage(missing, note) {
   noDesign = !!missing;
   const box = document.getElementById("noDesignBox");
   if (box) {
+    delete box.dataset.err;
     box.style.display = (missing || note) ? "block" : "none";
+    box.className = "md-pr__note" + (missing ? " md-pr__note--bad" : "");
     box.style.background = missing ? "#fef2f2" : "#eff6ff";
     box.style.borderColor = missing ? "#fca5a5" : "#bfdbfe";
+    const admin = sessionStorage.getItem("role") === "admin", perms = prPerms();
+    const links = [];
+    if (admin || perms.includes("schools") || perms.includes("own_schools")) links.push(`<a href="school_management.html" class="md-pr__fix">Schools → Edit school → Card designs</a>`);
+    if (admin || perms.includes("templates")) links.push(`<a href="template_builder_v2.html?school=${encodeURIComponent(school || "")}" class="md-pr__fix">🎨 Template Builder</a>`);
     box.innerHTML = missing
-      ? `⚠ <b>No ${printType === "management" ? "Staff or Management" : "Staff"} design yet</b> — these cards can't be printed until one exists.
-         <a href="template_builder.html?school=${encodeURIComponent(school)}" style="margin-left:8px; font-weight:700;">🎨 Create one in Template Builder</a>`
-      : `ℹ ${note}`;
+      ? `⚠ <b>No card design is set for ${prTypeWord()} cards</b>: real cards can't be printed until one is set. The checklist (table or sample cards) and the missing list still work.` +
+        (links.length ? ` Set it in ${links.join(" or ")}.` : " Ask your admin to set the school's card design.")
+      : `ℹ ${prEsc(note)}`;
   }
   const gen = document.getElementById("generateBtn");
   if (gen) gen.disabled = !!missing;
-
-}
-
-// Loads one design / template and makes it the one cards are printed with
-async function activateTemplate(rawTemplateValue) {
-
-  // P2e.1: a design that doesn't load is never swapped for another one - printing waits until it loads
-  prDesignError = "";
-  if (rawTemplateValue.indexOf("custom_") === 0) {
-    currentTemplateId = rawTemplateValue;
-    try {
-      await loadCustomTemplateAssets(currentTemplateId);
-    } catch (err) {
-      console.warn(`Custom template "${currentTemplateId}" failed to load:`, err);
-      prDesignFailed(currentTemplateId);
-      return;
-    }
-  } else {
-    currentTemplateId = resolveTemplateId(rawTemplateValue);
-    try {
-      await loadTemplateAssets(currentTemplateId);
-    } catch (err) {
-      console.warn(`Template "${currentTemplateId}" failed to load:`, err);
-      prDesignFailed(currentTemplateId);
-      return;
-    }
-  }
-  if (!isTemplateReady()) { prDesignFailed(currentTemplateId); return; }      // the file loaded but the design isn't in it
-  prDesignShow();
-
-  currentOrientation = await getTemplateOrientation(currentTemplateId);
-
-  // Show/hide back-sheet buttons based on whether this template has a back design
-  const template = window.CARD_TEMPLATES[currentTemplateId];
-  const printBackBtn = document.getElementById("printBackBtn");
-  const downloadBackBtn = document.getElementById("downloadBackBtn");
-  const hasBack = !!(template && template.renderBack);
-  if (printBackBtn) printBackBtn.style.display = hasBack ? "inline-block" : "none";
-  if (downloadBackBtn) downloadBackBtn.style.display = hasBack ? "inline-block" : "none";
-
+  const fb = document.getElementById("prFieldsBox"); if (fb) fb.hidden = !!prD2;
 }
 
 function attachGlobalSelect() {
@@ -759,12 +740,14 @@ async function downloadCardsPDF() {
     prNotice("Preview the cards first.");
     return;
   }
-  if (!(await recordPrint("cards", "pdf", printedIds()))) return;
-  // P2e.1f: one sheet at a time (fast, little memory), 300 dpi
-  const box = document.getElementById("cardContainer"), htmls = cardPages.map((page, i) => prSheetHtml(page, i, cardPages.length));
-  const ok = await prPdf(htmls, i => { box.innerHTML = htmls[i]; return box.querySelector(".page"); }, `${schoolInfo.school_name || school}_${printType}_cards.pdf`, "cards");
+  const ids = printedIds();
+  if (!prVersionOk(ids)) return;
+  if (!(await recordPrint("cards", "pdf", ids))) return;
+  // P2e.1f: one sheet at a time (fast, little memory). T1c.2: 300 or 600 dpi; big schools: one batch of sheets per PDF
+  const box = document.getElementById("cardContainer"), b0 = prBatch * PR_BATCH, htmls = prBatchPages().map((page, i) => prSheetHtml(page, b0 + i, cardPages.length));
+  const ok = await prPdf(htmls, i => { box.innerHTML = htmls[i]; return box.querySelector(".page"); }, `${schoolInfo.school_name || school}_${printType}_cards${prBatchTag()}.pdf`, "cards");
   renderCardPage();                                         // back to the sheet being looked at
-  if (!ok) prNotice("The PDF couldn't be created. Try again.");
+  if (!ok) prNotice(prPdfProblem || "The PDF couldn't be created. Try again."); else prBatchDone("PDF saved");
 }
 
 function renderCardPage() {
@@ -773,12 +756,15 @@ function renderCardPage() {
     return;
   }
   const container = document.getElementById("cardContainer");
+  if (prView === "summary" || prView === "test") { container.innerHTML = (prView === "summary" ? prSummaryPages() : prTestPages()).join(""); return; }
   const pageData = cardPages[currentCardPage - 1] || [];
-  container.innerHTML = prSheetHtml(pageData, currentCardPage - 1, cardPages.length);       // P2e.1b: real size
+  const back = prView === "back" && prD2 && prD2.back ? window.CARD_TEMPLATES[currentTemplateId] : null;
+  container.innerHTML = prSheetHtml(pageData, currentCardPage - 1, cardPages.length, back ? { back } : undefined);       // P2e.1b: real size
 }
 
 function renderCardPagination() {
-  const h = prPagerHtml(currentCardPage, cardPages.length, "goToCardPage", "Sheet");
+  const sheets = prView === "front" || prView === "back";
+  const h = sheets ? prPagerHtml(currentCardPage, cardPages.length, "goToCardPage", prView === "back" ? "Back sheet" : "Sheet") : "";
   ["cardPagination", "cardPagination2"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = h; });
 }
 
@@ -786,23 +772,115 @@ function goToCardPage(page) {
   currentCardPage = Math.max(1, Math.min(cardPages.length || 1, page));
   renderCardPage();
   renderCardPagination();
-  prScrollTo("cardPagination");
+  prScrollTo("prViews");                                     // the new sheet is seen from its top
 }
 
-function renderAllCardPages() {
+/* ── T1c.3: WHAT IS LOOKED AT (and printed): Front cards / Back cards / Class summary / Printer test sheet ──
+   One choice row on top, the preview, the pager, then Print / Download PDF for the chosen thing. */
+let prView = "front";
+function prSetView(v) {
+  if (v === "back" && !(prD2 && prD2.back)) v = "front";
+  prView = ["front", "back", "summary", "test"].includes(v) ? v : "front";
+  prDrawView();
+  prScrollTo("prViews");
+}
+function prBatchCardCount() { return prBatchPages().flat().length; }
+function prDrawView() {
+  document.querySelectorAll("#prViews [data-pv]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pv === prView)));
+  const vb = document.getElementById("prViewBack"); if (vb) vb.hidden = !(prD2 && prD2.back);
+  const sheets = prView === "front" || prView === "back", n = prBatchCardCount();
+  prActLabels();
+  const row = document.getElementById("prByClassRow"); if (row) row.hidden = !sheets;
+  const bb = document.getElementById("prBatchBox"); if (bb) bb.hidden = !sheets || cardPages.length <= PR_BATCH;
+  const dpi = document.getElementById("prDpiBox"); if (dpi) dpi.hidden = prView === "summary";
+  const tips = document.getElementById("prPrintTips"); if (tips) tips.hidden = prView === "summary";   // printer settings are for cards / the test sheet
+  const bn = document.getElementById("prBatchNote"); if (bn && !sheets) bn.textContent = "";
+  const note = document.getElementById("prViewNote");
+  if (note) note.textContent = prView === "back" ? "Each back is in the same place on its sheet as its front. Cut the cards and pair each back with its front."
+    : prView === "summary" ? "Cards and sheets per class, to pack and deliver against. Plain paper; not recorded as printed."
+    : prView === "test" ? "Page 1: measure the 10 cm lines. Page 2: a real card sheet with every card place, its cut marks and card 1. Not recorded. Printing the PDF: use Actual size / 100%."
+    : "";
+  renderCardPage();
+  renderCardPagination();
+}
+// the Print / Download PDF words for what is chosen (also after a job: the next batch may have another count)
+function prActLabels() {
+  const n = prBatchCardCount(), pb = document.getElementById("printCardsBtn"), db = document.getElementById("pdfCardsBtn");
+  if (pb) pb.textContent = prView === "front" ? `Print ${n} front card${n === 1 ? "" : "s"}` : prView === "back" ? `Print ${n} back card${n === 1 ? "" : "s"}`
+    : prView === "summary" ? "Print class summary" : "Print test sheet";
+  if (db) db.textContent = "Download PDF";
+}
+function prDoPrint() {
+  return prRun("printCardsBtn", prView === "summary" || prView === "test" ? "Opening…" : "Preparing…", () => {
+    if (prView === "back") return printBackSheet();
+    if (prView === "summary") return printCardSummary();
+    if (prView === "test") return printTestSheet();
+    return printAllCards();
+  });
+}
+function prDoPdf() {
+  return prRun("pdfCardsBtn", "Saving PDF…", () => {
+    if (prView === "back") return downloadBackSheetPDF();
+    if (prView === "summary") return prDocPdf(prSummaryPages(), `${schoolInfo.school_name || school}_${printType}_class_summary.pdf`, "list");
+    if (prView === "test") return prDocPdf(prTestPages(), `${schoolInfo.school_name || school}_printer_test_sheet.pdf`, "cards");
+    return downloadCardsPDF();
+  });
+}
+/* T1c.3.1: ONE PRINT / PDF AT A TIME. Recording a print on the server takes a few seconds; a second click in that time
+   recorded it twice. Now the buttons are off (the clicked one says what it does) and the words show at once. */
+let prJob = "";
+const PR_JOB_CTRLS = ["printCardsBtn", "pdfCardsBtn", "clPrintBtn", "clPdfBtn", "prBatch", "prPdfDpi"];
+function prJobLock(on, btnId, word) {
+  PR_JOB_CTRLS.forEach(id => {
+    const b = document.getElementById(id); if (!b) return;
+    b.disabled = on;
+    if (on && id === btnId && word) { b.dataset.prText = b.textContent; b.textContent = word; }
+    else if (!on && b.dataset.prText !== undefined) { b.textContent = b.dataset.prText; delete b.dataset.prText; }
+  });
+  document.querySelectorAll("#prViews [data-pv]").forEach(b => { b.disabled = on; });
+  ["cardSection", "checklistSection"].forEach(id => { const el = document.getElementById(id); if (el) el.setAttribute("aria-busy", String(on)); });
+}
+async function prRun(btnId, word, fn) {
+  if (prJob) return;                                        // one is running: this click does nothing
+  prJob = btnId; prJobLock(true, btnId, word);
+  try { return await fn(); }                                // fn starts in this click (a print window may open)
+  finally {
+    prJob = ""; prJobLock(false); prBusyEnd();
+    if (cardPages.length) prActLabels();
+  }
+}
+// a short wait with words (drawing many sheets): the same box as the PDF progress
+async function prBusy(text) {
+  const o = document.getElementById("pdfLoadingOverlay"), t = document.getElementById("pdfLoadingText");
+  if (t) t.innerText = text; if (o) o.style.display = "flex";
+  await new Promise(r => setTimeout(r, 30));                // the words are on screen before the work starts
+}
+function prBusyEnd() { const o = document.getElementById("pdfLoadingOverlay"); if (o) o.style.display = "none"; }
+async function prDocPdf(pages, name, what) {
+  const box = document.getElementById("cardContainer");
+  const ok = await prPdf(pages, i => { box.innerHTML = pages[i]; return box.querySelector(".md-pr__doc"); }, name, what);
+  renderCardPage();
+  if (!ok) prNotice(prPdfProblem || "The PDF couldn't be created. Try again.");
+}
+
+function renderAllCardPages(back) {
   if (!isTemplateReady()) {
     prNotice("The design is still loading. Try again in a moment.");
     return;
   }
-  const container = document.getElementById("cardContainer");
-  container.innerHTML = cardPages.map((page, i) => prSheetHtml(page, i, cardPages.length)).join("");
+  const container = document.getElementById("cardContainer"), b0 = prBatch * PR_BATCH;
+  container.innerHTML = prBatchPages().map((page, i) => prSheetHtml(page, b0 + i, cardPages.length, back ? { back } : undefined)).join("");
 }
 
 async function printAllCards() {
   if (cardPages.length === 0) { prNotice("Preview the cards first."); return; }
-  if (!(await recordPrint("cards", "print", printedIds()))) return;
+  const ids = printedIds();
+  if (!prVersionOk(ids)) return;
+  if (!(await recordPrint("cards", "print", ids))) return;
+  await prBusy(`Preparing ${prBatchPages().length} sheet${prBatchPages().length === 1 ? "" : "s"} for the printer…`);
   renderAllCardPages();
-  prPrintNow();
+  await prPrintNow();
+  prBatchDone("Sent to the printer");
 }
 
 // BACK SHEETS (P2e.1b): one back for every front, in the same places on the sheet as the fronts
@@ -813,23 +891,65 @@ function prBackTemplate() {
   if (!cardPages.length) { prNotice("Preview the cards first."); return null; }
   return template;
 }
-function renderBackSheets(template) {
-  document.getElementById("cardContainer").innerHTML = cardPages.map((page, i) => prSheetHtml(page, i, cardPages.length, { back: template })).join("");
-}
+function renderBackSheets(template) { renderAllCardPages(template); }
 async function printBackSheet() {
   const template = prBackTemplate(); if (!template) return;
   if (!(await recordPrint("cards", "back_print", printedIds()))) return;
+  await prBusy(`Preparing ${prBatchPages().length} back sheet${prBatchPages().length === 1 ? "" : "s"} for the printer…`);
   renderBackSheets(template);
-  prPrintNow();
+  await prPrintNow();
 }
 
 async function downloadBackSheetPDF() {
   const template = prBackTemplate(); if (!template) return;
   if (!(await recordPrint("cards", "back_pdf", printedIds()))) return;
-  const box = document.getElementById("cardContainer"), htmls = cardPages.map((page, i) => prSheetHtml(page, i, cardPages.length, { back: template }));
-  const ok = await prPdf(htmls, i => { box.innerHTML = htmls[i]; return box.querySelector(".page"); }, `${schoolInfo.school_name || school}_${printType}_back_sheets.pdf`, "backs");
+  const box = document.getElementById("cardContainer"), b0 = prBatch * PR_BATCH, htmls = prBatchPages().map((page, i) => prSheetHtml(page, b0 + i, cardPages.length, { back: template }));
+  const ok = await prPdf(htmls, i => { box.innerHTML = htmls[i]; return box.querySelector(".page"); }, `${schoolInfo.school_name || school}_${printType}_back_sheets${prBatchTag()}.pdf`, "backs");
   renderCardPage();
-  if (!ok) prNotice("The PDF couldn't be created. Try again.");
+  if (!ok) prNotice(prPdfProblem || "The PDF couldn't be created. Try again.");
+}
+
+/* T1c.2: BIG SCHOOLS PRINT IN BATCHES of 25 sheets: each batch is printed / saved as a PDF and recorded on its own */
+const PR_BATCH = 25;
+let prBatch = 0;
+let prPdfDpi = 300;                          // card PDFs: 300 dpi, or 600 dpi (sharper, bigger file)
+function prSetDpi(v) { prPdfDpi = Number(v) === 600 ? 600 : 300; }
+function prBatchCount() { return Math.max(1, Math.ceil(cardPages.length / PR_BATCH)); }
+function prBatchPages() { return cardPages.length > PR_BATCH ? cardPages.slice(prBatch * PR_BATCH, (prBatch + 1) * PR_BATCH) : cardPages; }
+function prBatchTag() { return cardPages.length > PR_BATCH ? `_sheets_${prBatch * PR_BATCH + 1}-${Math.min(cardPages.length, (prBatch + 1) * PR_BATCH)}` : ""; }
+function prBatchLabel(k) { const a = k * PR_BATCH, list = cardPages.slice(a, a + PR_BATCH); return `Sheets ${a + 1}–${a + list.length} (${list.flat().length} cards)`; }
+function prBatchDraw() {
+  const box = document.getElementById("prBatchBox"), sel = document.getElementById("prBatch"), note = document.getElementById("prBatchNote");
+  const many = cardPages.length > PR_BATCH;
+  if (box) box.hidden = !many;
+  if (note && !many) note.textContent = "";
+  if (!sel || !many) return;
+  prBatch = Math.max(0, Math.min(prBatchCount() - 1, prBatch));
+  sel.innerHTML = Array.from({ length: prBatchCount() }, (_, k) => `<option value="${k}"${k === prBatch ? " selected" : ""}>${prBatchLabel(k)}</option>`).join("");
+}
+function prSetBatch(k) {
+  prBatch = Math.max(0, Math.min(prBatchCount() - 1, Number(k) || 0));
+  prBatchDraw(); prDrawView();
+  const note = document.getElementById("prBatchNote"); if (note) note.textContent = "";
+  goToCardPage(prBatch * PR_BATCH + 1);
+}
+// after a batch is printed / saved: the next batch is chosen (the note says so)
+function prBatchDone(what) {
+  if (cardPages.length <= PR_BATCH) return;
+  const note = document.getElementById("prBatchNote"), was = prBatchLabel(prBatch).replace(/ \(.*$/, "");
+  if (prBatch < prBatchCount() - 1) {
+    prBatch++; prBatchDraw(); goToCardPage(prBatch * PR_BATCH + 1); prDrawView();
+    if (note) note.textContent = `✓ ${what}: ${was}. Next batch chosen: ${prBatchLabel(prBatch)}.`;
+  } else if (note) note.textContent = `✓ ${what}: ${was}. That was the last batch.`;
+}
+// T1c.2: cards the school checked on another version (or design) than the one that prints now: ask first
+function prVersionOk(ids) {
+  const cur = currentTemplateId, diff = (ids || []).filter(id => prChecked[id] && prChecked[id].design && prChecked[id].design !== cur);
+  if (!diff.length) return true;
+  const c = prChecked[diff[0]], m = /^(d2_\d+)@(\d+)$/.exec(c.design || ""), same = m && prD2 && m[1] === prD2.design_id;
+  const was = same ? `version ${m[2]} of "${prD2.name}"` : "another card design";
+  return confirm(`${diff.length} of these ${diff.length === 1 ? "card was" : "cards were"} checked by the school on ${was} (card checklist of ${c.at}).\n` +
+    `${diff.length === 1 ? "It" : "They"} will print with ${prDesignName().replace(/^★ /, "")}.\n\nPrint anyway?`);
 }
 
 function updateSelectionUI() {
@@ -849,111 +969,10 @@ function updateSelectionUI() {
   updateGlobalCheckbox();
 }
 
-// 🔥 NEW — measures a template's own intrinsic card size to determine orientation
-async function detectTemplateOrientation(templateId) {
-  const probe = document.createElement("div");
-  probe.className = `card-size-template_${templateId}`;
-  probe.style.cssText = "position:absolute; visibility:hidden; left:-9999px; top:-9999px;";
-  document.body.appendChild(probe);
-
-  const rect = probe.getBoundingClientRect();
-  document.body.removeChild(probe);
-
-  if (rect.width === 0 && rect.height === 0) {
-    console.warn(`No card-size-template_${templateId} CSS found — defaulting to landscape.`);
-    return "landscape";
-  }
-
-  return rect.width >= rect.height ? "landscape" : "portrait";
-}
-
-// 🔥 NEW — explicit metadata first, auto-detection as fallback, cached either way
-async function getTemplateOrientation(templateId) {
-  if (templateOrientationCache[templateId]) return templateOrientationCache[templateId];
-
-  const template = window.CARD_TEMPLATES[templateId];
-  if (template && (template.orientation === "landscape" || template.orientation === "portrait")) {
-    templateOrientationCache[templateId] = template.orientation;
-    return template.orientation;
-  }
-
-  const detected = await detectTemplateOrientation(templateId);
-  templateOrientationCache[templateId] = detected;
-  return detected;
-}
-
-// 🔥 NEW — returns correct jsPDF orientation + page dimensions for a card orientation
-function getPdfPageDims(orientation) {
-  return orientation === "portrait"
-    ? { pdfOrientation: "l", width: 297, height: 210 }
-    : { pdfOrientation: "p", width: 210, height: 297 };
-}
-
-// 🔥 NEW — injects/updates a dynamic @page rule right before printing
-function setPrintPageOrientation(orientation) {
-  let styleEl = document.getElementById("dynamicPageOrientation");
-  if (!styleEl) {
-    styleEl = document.createElement("style");
-    styleEl.id = "dynamicPageOrientation";
-    document.head.appendChild(styleEl);
-  }
-  styleEl.innerHTML = orientation === "portrait"
-    ? "@page { size: A4 landscape; margin: 0; }"
-    : "@page { size: A4; margin: 0; }";
-}
-
-
-// The CSS class a card needs: custom designs, designs based on a built-in template, built-in templates
+// The CSS class of a card: a Template Builder 2.0 design (T1c.2) or the checklist's plain sample card
 function cardClassFor(templateId) {
   const t = window.CARD_TEMPLATES && window.CARD_TEMPLATES[templateId];
-  if (t && t.__base) return `t2-card-${t.__base}`;
-  return String(templateId).indexOf("custom_") === 0 ? "custom-card" : `t2-card-${templateId}`;
-}
-
-// ── CARD DESIGN CHOICE: a school can have several designs (★ Default first) ──
-async function setupDesignChoice() {
-  const wrap = document.getElementById("designChoiceWrap");
-  const sel  = document.getElementById("designSelect");
-  if (!wrap || !sel) return;
-  let rows = [];
-  try {
-    const raw = await fetch(`${API_URL}?action=getCustomTemplates`).then(r => r.json());
-    if (raw && raw.length > 1) {
-      const h = raw[0];
-      rows = raw.slice(1).map(r => { const o = {}; h.forEach((k, i) => o[k] = r[i]); return o; });
-    }
-  } catch (err) { rows = []; }
-  const code = String(school || "").toLowerCase();
-  const typeOf = r => { const v = String(r.card_type || "").toLowerCase(); return P_TYPES[v] ? v : "student"; };
-  const wantType = printType === "management" && !schoolInfo.management_template ? "staff" : printType;
-  const designs = rows.filter(r => String(r.visibility || "").toLowerCase() === "school" &&
-                                   String(r.owner_school || "").toLowerCase() === code && typeOf(r) === wantType);
-  const def = printDefault;
-  const nameOf = id => {
-    const c = rows.find(r => r.template_id === id);
-    if (c) return c.template_name;
-    const b = (typeof TEMPLATE_REGISTRY !== "undefined" ? TEMPLATE_REGISTRY : []).find(t => t.id === id);
-    return b ? b.name : id;
-  };
-  const options = [{ id: def, name: nameOf(def) }].concat(designs.filter(d => d.template_id !== def).map(d => ({ id: d.template_id, name: d.template_name })));
-  options.forEach(o => { prDesignNames[o.id] = o.name; });                     // P2e.1: the name shown in the summary
-  if (options.length <= 1) { wrap.style.display = "none"; return; }
-  sel.innerHTML = options.map((o, i) => `<option value="${o.id}">${i === 0 ? "★ " : ""}${String(o.name).replace(/</g, "&lt;")}${i === 0 ? " (default)" : ""}</option>`).join("");
-  sel.value = currentTemplateId === def ? def : sel.value;
-  wrap.style.display = "";
-  prDesignShow();
-}
-
-async function switchDesign(templateId) {
-  const sel = document.getElementById("designSelect");
-  if (sel) sel.disabled = true;
-  try {
-    await activateTemplate(templateId);
-    prComputeAll(); applyFilter(); updateSelectionUI(); prMeasureAll();         // P2e.1: readiness follows the design
-    if (cardPages.length && !prDesignError) { renderCardPage(); renderCardPagination(); prCardSummary(cardPages.flat()); }
-  } finally {
-    if (sel) sel.disabled = false;
-  }
+  return t && t.__sample ? "md-pr__smpcard" : "d2-card";
 }
 
 
@@ -1175,7 +1194,7 @@ const CL_CSS = `
   @media print { .cl-page { margin:0; } }`;
 
 let clMode = "checklist";                    // "checklist" | "missing"
-let clView = "table";                        // "table" | "cards"
+let clView = "table";                        // "table" | "sample" (plain sample cards) | "cards" (the real design, T1c.2)
 function clEnsureCss() { if (!document.getElementById("clCss")) { const st = document.createElement("style"); st.id = "clCss"; st.textContent = CL_CSS; document.head.appendChild(st); } }
 function clPeople() { return clMode === "missing" ? prMissingPeople() : prTicked().sort(prCompare); }
 function clTitleText() {
@@ -1193,13 +1212,16 @@ function clDraw() {
   document.querySelectorAll("#clClasses [data-by]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.by === "new") === by)));
   const hint = document.getElementById("clClassHint");
   if (hint) hint.textContent = clByClassPick !== null ? "" : by ? "Chosen because whole classes are ticked (easy to hand out)" : "Chosen because only some students of these classes are ticked (no half-empty pages)";
-  const pb = document.getElementById("clPrintBtn"); if (pb) pb.hidden = clView === "cards";      // card view: PDF only (the mark is part of the picture)
+  const pb = document.getElementById("clPrintBtn"); if (pb) pb.hidden = clView !== "table";      // card views: PDF only (the mark is part of the picture)
+  const rb = document.querySelector('#clViews [data-view="cards"]');
+  if (rb) rb.title = noDesign ? `No ${prTypeWord()} card design is set: use Sample cards or Table` : "The real cards in the school's design, marked CHECKLIST";
   const note = document.getElementById("clViewNote");
-  if (clView === "cards") {
-    const err = clCardViewProblem();
+  if (clView === "cards" || clView === "sample") {
+    const err = clView === "cards" ? clCardViewProblem() : "";
     if (err) { clPages = []; box.innerHTML = `<div class="md-pr__clerr">${prEsc(err)}</div>`; clPagerDraw(); if (note) note.textContent = ""; return; }
     clPages = clCardPages(clPeople(), clMode === "missing");
-    if (note) note.textContent = "Real cards at real size, marked CHECKLIST · PDF only";
+    if (note) note.textContent = clView === "sample" ? "Plain sample cards: a data check, not the final card · PDF only"
+      : `Real cards in ${prDesignName()}, at real size, marked CHECKLIST · PDF only`;
   } else {
     clPages = buildChecklistPages();
     if (note) note.textContent = "";
@@ -1211,7 +1233,7 @@ function clDraw() {
 function clShowPage() {
   const box = document.getElementById("checklistContainer"); if (!box) return;
   box.innerHTML = clPages[clPage - 1] || "";
-  if (clView === "cards") clFinishCards(box);
+  if (clView !== "table") clFinishCards(box);
   clPagerDraw();
 }
 function clPagerDraw() { const h = prPagerHtml(clPage, clPages.length, "clGoPage", "Page"); ["clPager", "clPager2"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = h; }); }
@@ -1228,9 +1250,9 @@ function prPagerHtml(cur, total, fn, word) {
 }
 // after a page change from the bottom bar, bring the top of the page back into view
 function prScrollTo(id) { const el = document.getElementById(id); if (el && el.getBoundingClientRect && el.getBoundingClientRect().top < 0 && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }
-function clSetView(v) { clView = v === "cards" ? "cards" : "table"; clPage = 1; clDraw(); }
+function clSetView(v) { clView = v === "cards" || v === "sample" ? v : "table"; clPage = 1; clDraw(); }
 function clCardViewProblem() {
-  if (noDesign) return `No ${P_TYPES[printType].label} design yet, so there is no card view. Use the table view.`;
+  if (noDesign) return `No card design is set for ${prTypeWord()} cards, so there is no real design view. Use Sample cards or Table.`;
   if (prDesignError) return prDesignError;
   if (!isTemplateReady()) return "The design is still loading. Try again in a moment.";
   return "";
@@ -1255,13 +1277,16 @@ function checklistIds() { return clPeople().map(idOf); }
 function clKind() { return clMode === "missing" ? "missing" : "checklist"; }
 
 // Print the table in its own window, so only the list is printed (black & white, A4)
-async function printChecklist() {
-  if (clView === "cards") { prNotice("The card view is only a PDF. Use Download PDF."); return; }
+function clViewName() { return clView === "cards" ? "real" : clView === "sample" ? "sample" : "table"; }
+function printChecklist() { return prRun("clPrintBtn", "Preparing…", clPrintNow); }
+function downloadChecklistPDF() { return prRun("clPdfBtn", "Saving PDF…", clPdfNow); }
+async function clPrintNow() {
+  if (clView !== "table") { prNotice("The card views are only a PDF. Use Download PDF."); return; }
   // open the window right away (pop-up blockers only allow it straight after the click), then record
   const w = window.open("", "_blank");
   if (!w) { prNotice("Allow pop-ups for this site to print the list."); return; }
   w.document.write("<p style='font-family:Arial; padding:24px;'>⏳ Preparing the list…</p>");
-  if (!(await recordPrint(clKind(), "print", checklistIds()))) { w.close(); return; }
+  if (!(await recordPrint(clKind(), "print", checklistIds(), { view: clViewName() }))) { w.close(); return; }
   const pages = buildChecklistPages(), land = true;          // P2e.1c: the missing list is landscape too
   w.document.open();
   w.document.write(`<!DOCTYPE html><html><head><title>${clMode === "missing" ? "Missing list" : "Data verification checklist"}</title><style>${CL_CSS} @page { size:A4${land ? " landscape" : ""}; margin:0; } body { margin:0; }
@@ -1281,17 +1306,19 @@ async function printChecklist() {
   setTimeout(tick, 300);
 }
 
-async function downloadChecklistPDF() {
+async function clPdfNow() {
   if (clView === "cards") { const err = clCardViewProblem(); if (err) { prNotice(err); return; } }
-  if (!(await recordPrint(clKind(), "pdf", checklistIds()))) return;
+  const ids = checklistIds();
+  if (!(await recordPrint(clKind(), "pdf", ids, { view: clViewName() }))) return;
+  if (clView === "cards" && clKind() === "checklist") ids.forEach(id => { prChecked[id] = { design: currentTemplateId, at: clDate(new Date()), by: sessionStorage.getItem("username") || "" }; });
   const box = document.getElementById("checklistContainer");
   if (!box) return;
   clDraw();                                                // the list as it is now
   if (!clPages.length) return;
-  const sel = clView === "cards" ? ".md-pr__clsheet" : ".cl-page";
-  const name = `${schoolInfo.school_name || school}_${printType}_${clMode === "missing" ? "missing_list" : "checklist"}${clView === "cards" ? "_cards" : ""}.pdf`;
+  const sel = clView !== "table" ? ".md-pr__clsheet" : ".cl-page";
+  const name = `${schoolInfo.school_name || school}_${printType}_${clMode === "missing" ? "missing_list" : "checklist"}${clView === "cards" ? "_cards" : clView === "sample" ? "_sample_cards" : ""}.pdf`;
   // P2e.1f: one page at a time (a 185-page list took 6 minutes when every page was on the screen at once)
-  const ok = await prPdf(clPages, i => { box.innerHTML = clPages[i]; if (clView === "cards") clFinishCards(box); return box.querySelector(sel); }, name, "list");
+  const ok = await prPdf(clPages, i => { box.innerHTML = clPages[i]; if (clView !== "table") clFinishCards(box); return box.querySelector(sel); }, name, "list");
   clShowPage();                                            // back to the page being looked at
   if (!ok) prNotice("The PDF couldn't be created. Try again.");
 }
@@ -1321,21 +1348,33 @@ function prCompare(a, b) {
   return String(a.Designation || "").localeCompare(String(b.Designation || "")) || String(a.Name || "").localeCompare(String(b.Name || ""));
 }
 
-// The fields this design prints: a drag-and-drop design says it in its layout; built-in designs use "Fields on the card"
-function prCustomLayout() {
-  const t = window.CARD_TEMPLATES && window.CARD_TEMPLATES[currentTemplateId];
-  return t && t.__layout && !t.__base ? t.__layout : null;
+// The fields the card prints (T1c.2): the school fields the 2.0 design shows (front, and back for two-sided cards);
+// without a design: "Fields on the card". Address and Section are never required (as before). all = with the address.
+function prD2Objs() {
+  if (!prD2) return [];
+  return (prD2.design.front || []).concat(prD2.back ? prD2.design.back || [] : []).filter(o => !o.hidden && !o.noPrint);
 }
-function prFieldsOnCard() {
-  const lay = prCustomLayout();
-  const list = lay ? ((lay.front && lay.front.fields) || []).filter(f => (f.source || "student") === "student" && f.dataField && f.type !== "photo" && f.type !== "image").map(f => f.dataField)
-                   : (selectedFields || []);
+function prFieldsOnCard(all) {
+  let list;
+  if (prD2) {
+    const E = window.TB2, sch = prD2.sch, mean = [];
+    prD2Objs().forEach(o => {
+      if (o.type === "text" && o.text == null && o.bind && !/^brand:/.test(o.bind)) mean.push(o.bind);
+      else if (o.type === "rows") (o.rows || []).forEach(m => mean.push(m));
+      else if (o.type === "photo" && o.bind && /^f_/.test(o.bind)) mean.push(o.bind);
+    });
+    list = [];
+    mean.forEach(m => {
+      if (m === "student_id" || m === "staff_id") return;
+      if (m === "class_section") { const c = E.fieldFor(sch, m); if (c) list.push(c); return; }
+      const f = E.fieldFor(sch, m); if (f) list.push(f);
+    });
+  } else list = selectedFields || [];
   const seen = new Set();
-  return list.filter(f => { const k = prNorm(f); if (!k || seen.has(k) || k === "section" || k.indexOf("address") !== -1) return false; seen.add(k); return true; });
+  return list.filter(f => { const k = prNorm(f); if (!k || seen.has(k) || k === "section" || (!all && k.indexOf("address") !== -1)) return false; seen.add(k); return true; });
 }
 function prDesignHasPhoto() {
-  const lay = prCustomLayout();
-  return lay ? ((lay.front && lay.front.fields) || []).some(f => f.type === "photo") : true;
+  return prD2 ? prD2Objs().some(o => o.type === "photo" && !(o.bind && /^f_/.test(o.bind))) : true;
 }
 // a person's value for a field (null = the school has no such column)
 function prValueOf(s, field) {
@@ -1391,11 +1430,11 @@ function prStatusHtml(s) {
 
 // who was printed before (this school, session and card type)
 async function prLoadHistory() {
-  prHistory = {};
+  prHistory = {}; prChecked = {};
   const note = document.getElementById("prFitNote");
   try {
     const res = await apiGet({ action: "getPrintHistory", school: school, session: schoolInfo.session || "", card_type: printType });
-    if (res && res.status === "ok" && res.printed) { prHistory = res.printed; return; }
+    if (res && res.status === "ok" && res.printed) { prHistory = res.printed; prChecked = res.checked || {}; return; }
     if (note) note.textContent = "⚠ Couldn't check who was printed before.";
   } catch (err) { if (note) note.textContent = "⚠ Couldn't check who was printed before."; }
 }
@@ -1407,22 +1446,13 @@ function prNotice(text) {
 }
 function prDesignName(id) {
   id = id || currentTemplateId; if (!id) return "";
-  if (prDesignNames[id]) return (id === printDefault ? "★ " : "") + prDesignNames[id];
-  const b = (typeof TEMPLATE_REGISTRY !== "undefined" ? TEMPLATE_REGISTRY : []).find(t => t.id === id);
-  return (id === printDefault ? "★ " : "") + (b ? b.name : (String(id).indexOf("custom_") === 0 ? "School design" : id));
-}
-function prDesignFailed(id) {
-  prDesignError = `The design "${prDesignName(id).replace(/^★ /, "")}" couldn't be loaded. Check the internet and reload the page. Cards can't be printed until it loads.`;
-  const box = document.getElementById("noDesignBox");
-  if (box) { box.style.display = "block"; box.className = "md-pr__note md-pr__note--bad"; box.dataset.err = "1"; box.textContent = "⚠ " + prDesignError; }
-  ["generateBtn"].forEach(i => { const el = document.getElementById(i); if (el) el.disabled = true; });
-  ["printBackBtn", "downloadBackBtn"].forEach(i => { const el = document.getElementById(i); if (el) el.style.display = "none"; });
+  return (id === printDefault ? "★ " : "") + (prDesignNames[id] || id);
 }
 function prDesignShow() {
   const box = document.getElementById("noDesignBox");
   if (box && box.dataset.err) { box.style.display = "none"; delete box.dataset.err; box.className = "md-pr__note"; }
   if (!noDesign) ["generateBtn"].forEach(i => { const el = document.getElementById(i); if (el) el.disabled = pLoading; });
-  const fb = document.getElementById("prFieldsBox"); if (fb) fb.hidden = !!prCustomLayout();
+  const fb = document.getElementById("prFieldsBox"); if (fb) fb.hidden = !!prD2;
   const dt = document.getElementById("prDesignTag"); if (dt) dt.textContent = currentTemplateId && !prDesignError ? `Design: ${prDesignName()}` : "";
   const tag = document.getElementById("prSessionTag");
   if (tag) { tag.hidden = !schoolInfo.session; tag.innerHTML = `<span class="md-school__label">Session</span> ${prEsc(schoolInfo.session || "")}`; }
@@ -1502,41 +1532,15 @@ function buildMissingPages() {
    centred, with cut marks in the margin. 300 dpi PDFs. The card checklist (real cards + CHECKLIST mark).
    ============================================= */
 const PR_PX_MM = 96 / 25.4;                 // CSS pixels in one millimetre
-const PR_PDF_SCALE = 300 / 96;              // PDFs at 300 dpi
 const PR_MARK = "CHECKLIST";
 const PR_STRIP = "CHECKLIST · NOT AN ID CARD";
-let prSizeCache = {};
 function prMmText(v) { return String(Math.round(v * 10) / 10); }
-// the card's size in mm: a drag-and-drop design says it; built-in designs keep their old box; else the standard card
-// a card's own padding + border, top and bottom, in mm (built-in designs: the box grows by it, as it always did)
-function prCardExtra(cls) {
-  const host = document.getElementById("prMeasure") || document.body, el = document.createElement("div");
-  el.className = `id-card ${cls}`; el.style.cssText = "position:absolute;visibility:hidden;left:-9999px;top:0;width:10mm;height:10mm;";
-  host.appendChild(el);
-  const cs = getComputedStyle(el), px = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((a, k) => a + (parseFloat(cs[k]) || 0), 0);
-  el.remove();
-  return px / PR_PX_MM;
-}
+// the card's size in mm: the 2.0 design's own size (T1c.2), the plain sample card, else the standard card
 function prCardSize(templateId) {
   templateId = templateId || currentTemplateId;
-  const key = `${templateId}|${currentOrientation}`;
-  if (prSizeCache[key]) return prSizeCache[key];
   const t = window.CARD_TEMPLATES && window.CARD_TEMPLATES[templateId];
-  const portrait = currentOrientation === "portrait";
-  const lay = t && t.__layout && !t.__base ? t.__layout : null;
-  let out = null;
-  if (lay && lay.front && parseFloat(lay.front.width_mm) > 0 && parseFloat(lay.front.height_mm) > 0) {
-    out = { w: parseFloat(lay.front.width_mm), h: parseFloat(lay.front.height_mm), from: "design" };
-  } else if (t) {
-    // built-in designs keep the exact box they always printed in (94 × 51.4 mm inside, plus the card's own padding and border),
-    // so their cards come out the same size as before
-    const base = t.__base || templateId, ex = prCardExtra(cardClassFor(templateId));
-    const sw = portrait ? 51.4 : 94, sh = portrait ? 94 : 51.4;
-    out = { w: sw, h: sh + ex, from: prCssDone[base] ? "design" : "loading", builtin: true };
-  }
-  if (!out) out = portrait ? { w: 54, h: 85.6, from: "standard" } : { w: 85.6, h: 54, from: "standard" };
-  if (out.from === "design") prSizeCache[key] = out;                 // asked again once the design's CSS is in
-  return out;
+  if (t && t.__size) return { w: t.__size.w, h: t.__size.h, from: "design" };
+  return { w: 85.6, h: 54, from: "standard" };
 }
 function prBetter(a, b) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; }
 // how cells of cw × ch mm fit on A4: the most per sheet, then the sheet the cards suit, then the roomier gaps/margins
@@ -1591,9 +1595,9 @@ function prSheetGroups(list) {
 function prSheetHtml(list, idx, total, opts) {
   opts = opts || {};
   const L = prSheetLayout(), t = window.CARD_TEMPLATES[currentTemplateId], cls = cardClassFor(currentTemplateId);
-  const back = opts.back ? opts.back.renderBack(schoolInfo) : null;
+  const ro = Object.assign(prRenderOpts(), { final: true });        // T1c.2: final cards leave out what the design marks "Don't print"
   const cards = list.map((s, i) => { const p = prSlot(L, i);
-    return `<div class="id-card ${cls}" style="${prBox(p.x, p.y, L.cw, L.ch)}">${back !== null ? back : t.renderFront(s, schoolInfo, prRenderOpts())}</div>`; }).join("");
+    return `<div class="id-card ${cls}" style="${prBox(p.x, p.y, L.cw, L.ch)}">${opts.back ? opts.back.renderBack(schoolInfo, s, ro) : t.renderFront(s, schoolInfo, ro)}</div>`; }).join("");
   const room = L.ph - (L.y0 + L.gh);
   const label = room >= 6 && !L.tooBig ? `<div class="md-pr__sheetlbl" style="left:${L.x0.toFixed(2)}mm;width:${L.gw}mm;bottom:3.2mm;">${clEsc(schoolInfo.school_name || school)} · ${opts.back ? "Backs · " : ""}Sheet ${idx + 1} of ${total} · ${clEsc(prSheetGroups(list))}</div>` : "";
   return `<div class="page md-pr__sheet${L.orient === "l" ? " page-portrait" : ""}" data-w="${L.pw}" data-h="${L.ph}" style="width:${L.pw}mm;height:${L.ph}mm;">${cards}${prCutMarks(L, list.length)}${label}</div>`;
@@ -1603,30 +1607,31 @@ function prSetCardsByClass(v) {
   prCardsByClass = !!v;
   if (!cardPages.length) return;
   cardPages = prChunk(cardPages.flat(), prSheetLayout().per, prCardsByClass);
+  prBatch = 0; prBatchDraw();
   currentCardPage = 1; renderCardPage(); renderCardPagination(); prCardSummary(cardPages.flat());
+}
+// P2e.1c: the class summary (cards and sheets per class, Packed / Delivered columns), 28 classes per page
+function prSummaryPages() {
+  if (!cardPages.length) return [];
+  const ranges = {}, counts = {};
+  cardPages.forEach((list, i) => prGroupsOf(list).forEach(x => { const r = ranges[x.g] || (ranges[x.g] = [i + 1, i + 1]); r[1] = i + 1; counts[x.g] = (counts[x.g] || 0) + x.list.length; }));
+  const gs = Object.keys(counts), n = cardPages.flat().length, per = 28, total = Math.max(1, Math.ceil(gs.length / per));
+  const head = `<h1>${clEsc(schoolInfo.school_name || school)}: ${printType === "student" ? "cards by class" : "cards by designation"}</h1>
+    <div class="ps-m">Session ${clEsc(schoolInfo.session || "")} · ${clDate(new Date())} · ${clEsc(prDesignName())} · ${n} cards on ${cardPages.length} A4 sheets${prCardsByClass ? " (each class on a new sheet)" : ""}</div>`;
+  const pages = [];
+  for (let k = 0; k < total; k++) {
+    const part = gs.slice(k * per, (k + 1) * per), last = k === total - 1;
+    pages.push(prDocPage(`${head}<table><thead><tr><th>${clGroupLabel()}</th><th>Cards</th><th>Sheets</th><th>Packed</th><th>Delivered</th></tr></thead>
+      <tbody>${part.map(g => `<tr><td><b>${clEsc(g)}</b></td><td>${counts[g]}</td><td>${clRange(ranges[g])}</td><td></td><td></td></tr>`).join("")}</tbody>
+      ${last ? `<tfoot><tr><td>Total</td><td>${n}</td><td>${cardPages.length}</td><td></td><td></td></tr></tfoot>` : ""}</table>
+      ${last ? `<div class="ps-f"><span>Packed by: ____________________</span><span>Received by (school): ____________________</span></div>` : ""}
+      ${total > 1 ? `<div class="ps-pg">Page ${k + 1} of ${total}</div>` : ""}`, false, "md-pr__doc--sum"));
+  }
+  return pages;
 }
 function printCardSummary() {
   if (!cardPages.length) { prNotice("Preview the cards first."); return; }
-  const ranges = {}, counts = {};
-  cardPages.forEach((list, i) => prGroupsOf(list).forEach(x => { const r = ranges[x.g] || (ranges[x.g] = [i + 1, i + 1]); r[1] = i + 1; counts[x.g] = (counts[x.g] || 0) + x.list.length; }));
-  const gs = Object.keys(counts), n = cardPages.flat().length;
-  const w = window.open("", "_blank");
-  if (!w) { prNotice("Allow pop-ups for this site to print the class summary."); return; }
-  w.document.write(`<!DOCTYPE html><html><head><title>Class summary</title><style>@page { size: A4; margin: 0; } body { margin: 0; font-family: Arial, sans-serif; color: #000; }
-    .p { width: 210mm; min-height: 297mm; padding: 12mm; box-sizing: border-box; } h1 { font-size: 15pt; margin: 0; } .m { font-size: 10pt; margin: 2mm 0 5mm; }
-    table { width: 100%; border-collapse: collapse; font-size: 10.5pt; } th, td { border: 1px solid #000; padding: 1.6mm 2mm; text-align: center; } th:first-child, td:first-child { text-align: left; }
-    tfoot td { font-weight: 700; border-top: 2px solid #000; } .f { display: flex; justify-content: space-between; margin-top: 12mm; font-size: 10pt; }</style></head><body><div class="p">
-    <h1>${clEsc(schoolInfo.school_name || school)}: ${printType === "student" ? "cards by class" : "cards by designation"}</h1>
-    <div class="m">Session ${clEsc(schoolInfo.session || "")} · ${clDate(new Date())} · ${clEsc(prDesignName())} · ${n} cards on ${cardPages.length} A4 sheets${prCardsByClass ? " (each class on a new sheet)" : ""}</div>
-    <table><thead><tr><th>${clGroupLabel()}</th><th>Cards</th><th>Sheets</th><th>Packed</th><th>Delivered</th></tr></thead>
-    <tbody>${gs.map(g => `<tr><td><b>${clEsc(g)}</b></td><td>${counts[g]}</td><td>${clRange(ranges[g])}</td><td></td><td></td></tr>`).join("")}</tbody>
-    <tfoot><tr><td>Total</td><td>${n}</td><td>${cardPages.length}</td><td></td><td></td></tr></tfoot></table>
-    <div class="f"><span>Packed by: ____________________</span><span>Received by (school): ____________________</span></div>
-  </div></body></html>`);
-  w.document.close();
-  let printed = false;
-  const go = () => { if (printed || w.closed) return; printed = true; w.focus(); w.print(); };
-  w.onload = go; setTimeout(go, 600);
+  prPrintDoc(prSummaryPages(), "Class summary", "class summary");
 }
 
 // print the cards now (Ctrl+P on this page prints only a note: see .md-pr--printing in app.css)
@@ -1635,18 +1640,93 @@ function prSetPage(orient) {
   if (!el) { el = document.createElement("style"); el.id = "dynamicPageOrientation"; document.head.appendChild(el); }
   el.innerHTML = orient === "l" ? "@page { size: A4 landscape; margin: 0; }" : "@page { size: A4; margin: 0; }";
 }
-function prPrintNow() {
+async function prPrintNow() {
   prSetPage(prSheetLayout().orient);
+  await prWaitImages(document.getElementById("cardContainer"));      // T1c.2: every photo / logo is in before the printer gets the sheets
   document.body.classList.add("md-pr--printing");
-  setTimeout(() => {
-    window.print();
-    setTimeout(() => { document.body.classList.remove("md-pr--printing"); renderCardPage(); }, 500);
-  }, 200);
+  await new Promise(r => setTimeout(r, 200));
+  window.print();
+  setTimeout(() => { document.body.classList.remove("md-pr--printing"); renderCardPage(); }, 500);
+}
+function prSvgLinks(root) {
+  const out = new Set();
+  if (root) root.querySelectorAll("image, img").forEach(n => { const u = n.getAttribute("href") || n.getAttribute("xlink:href") || n.getAttribute("src") || ""; if (/^https:\/\//.test(u)) out.add(u); });
+  return [...out];
+}
+async function prWaitImages(root) {
+  const urls = prSvgLinks(root); if (!urls.length) { prBusyEnd(); return; }
+  const overlay = document.getElementById("pdfLoadingOverlay"), text = document.getElementById("pdfLoadingText");
+  let done = 0;
+  if (text) text.innerText = `Loading photos… 0 of ${urls.length}`;
+  if (overlay) overlay.style.display = "flex";
+  try {
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (err) { /* print anyway */ }
+    await Promise.all(urls.map(u => new Promise(r => {
+      let fin = false; const end = () => { if (fin) return; fin = true; done++; if (text) text.innerText = `Loading photos… ${done} of ${urls.length}`; r(); };
+      const im = new Image(); im.onload = end; im.onerror = end; im.src = u; setTimeout(end, 60000);
+    })));
+  } finally { if (overlay) overlay.style.display = "none"; }
+}
+// T1c.2: a 2.0 card is an SVG drawn by the browser. For the PDF it becomes a picture with its fonts, photos and logo inside it
+// (a picture can't fetch them itself). If one can't be fetched, the PDF is not made (never a card without its photo).
+let prPdfProblem = "";
+let prFontCssText = null;
+const prDataUrls = new Map();
+function prB64(buf) { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+async function prFontCss() {
+  if (prFontCssText !== null) return prFontCssText;
+  let css = "";
+  try {
+    const link = document.querySelector('link[href*="fonts.googleapis.com/css2"]');
+    if (link) {
+      const all = await (await fetch(link.href)).text();
+      const blocks = all.split("@font-face").slice(1).map(b => "@font-face" + b.slice(0, b.indexOf("}") + 1))
+        .filter(b => !/Plus Jakarta/.test(b) && /unicode-range:[^;]*(U\+0000-00FF|U\+0900)/.test(b));
+      const parts = await Promise.all(blocks.map(async b => { const m = /url\(([^)]+)\)/.exec(b); if (!m) return "";
+        const buf = await (await fetch(m[1].replace(/["']/g, ""))).arrayBuffer(); return b.replace(m[0], `url(data:font/woff2;base64,${prB64(buf)})`); }));
+      css = parts.join("");
+    }
+  } catch (err) { css = ""; }
+  prFontCssText = css;
+  return css;
+}
+async function prDataUrl(u) {
+  if (prDataUrls.has(u)) return prDataUrls.get(u);
+  const p = (async () => {
+    const res = await fetch(u, { mode: "cors" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const blob = await res.blob();
+    return await new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = bad; fr.readAsDataURL(blob); });
+  })();
+  prDataUrls.set(u, p);
+  try { return await p; } catch (err) { prDataUrls.delete(u); throw err; }
+}
+async function prInlineSvgs(root) {
+  const svgs = root ? [...root.querySelectorAll("svg.md-pr__d2svg")] : []; if (!svgs.length) return;
+  const fonts = await prFontCss();
+  const imgs = await Promise.all(svgs.map(async svg => {
+    let x = new XMLSerializer().serializeToString(svg);
+    for (const u of prSvgLinks(svg)) {
+      let du;
+      try { du = await prDataUrl(u); } catch (err) { throw new Error("A photo or logo couldn't be loaded for the PDF. Check the internet and try again."); }
+      x = x.split(`"${u.replace(/&/g, "&amp;")}"`).join(`"${du}"`).split(`"${u}"`).join(`"${du}"`);
+    }
+    const vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(x);
+    x = x.replace(/ width="100%" height="100%"/, vb ? ` width="${vb[1]}mm" height="${vb[2]}mm"` : "").replace(/^(<svg[^>]*>)/, `$1<style>${fonts}</style>`);
+    const img = document.createElement("img");
+    img.style.cssText = "display:block;width:100%;height:100%;";
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(x);
+    return img;
+  }));
+  // every card of the sheet is ready (decoded) before the sheet is drawn
+  await Promise.all(imgs.map(img => typeof img.decode === "function" ? img.decode().catch(() => {}) : new Promise(r => { img.onload = r; img.onerror = r; setTimeout(r, 3000); })));
+  svgs.forEach((svg, i) => svg.replaceWith(imgs[i]));
 }
 // pages → one PDF, each page a 300 dpi picture (the CHECKLIST mark is part of the picture)
 // P2e.1f: pages → one PDF, drawn one at a time. Only the page being drawn is on the screen, and the PDF tool is told to skip
 // the rest of the web page (it used to copy the whole page, with every other sheet and the long table, for every page).
 async function prPdf(htmls, draw, fileName, what) {
+  prPdfProblem = "";
   if (!htmls.length) return false;
   const overlay = document.getElementById("pdfLoadingOverlay"), text = document.getElementById("pdfLoadingText");
   if (overlay) overlay.style.display = "flex";
@@ -1663,9 +1743,11 @@ async function prPdf(htmls, draw, fileName, what) {
       say(`Creating page ${i + 1} of ${htmls.length}…${left !== null && left > 2 ? ` about ${left > 90 ? Math.round(left / 60) + " min" : left + " s"} left` : ""}`);
       const el = await draw(i);
       if (!el) continue;
-      await Promise.all([...el.querySelectorAll("img")].map(img => img.complete ? null : new Promise(r => { img.addEventListener("load", r); img.addEventListener("error", r); setTimeout(r, 15000); })));
+      await prInlineSvgs(el);                                 // T1c.2: 2.0 cards → pictures with their fonts and photos inside
+      await Promise.all([...el.querySelectorAll("img")].map(img => img.complete ? null : typeof img.decode === "function" ? Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 15000))])
+        : new Promise(r => { img.addEventListener("load", r); img.addEventListener("error", r); setTimeout(r, 15000); })));
       const w = parseFloat(el.dataset.w) || 210, h = parseFloat(el.dataset.h) || 297, o = w > h ? "l" : "p";
-      const canvas = await html2canvas(el, { scale: what === "list" ? 1.75 : PR_PDF_SCALE, useCORS: true, backgroundColor: "#ffffff",   // lists are read, not cut: lighter files
+      const canvas = await html2canvas(el, { scale: what === "list" ? 1.75 : prPdfDpi / 96, useCORS: true, backgroundColor: "#ffffff",   // lists are read, not cut: lighter files
         ignoreElements: n => !(n === el || el.contains(n) || n.contains(el) || n.tagName === "HEAD" || n.tagName === "STYLE" || n.tagName === "LINK" || (n.closest && n.closest("head"))) });
       const img = canvas.toDataURL("image/jpeg", what === "list" ? 0.8 : 0.92);
       if (!pdf) pdf = new jsPDF(o, "mm", "a4"); else pdf.addPage("a4", o);
@@ -1679,6 +1761,7 @@ async function prPdf(htmls, draw, fileName, what) {
     return true;
   } catch (err) {
     console.error(err);
+    if (err && /couldn't be loaded/.test(err.message || "")) prPdfProblem = err.message;
     return false;
   } finally {
     if (overlay) overlay.style.display = "none";
@@ -1688,15 +1771,16 @@ async function prPdf(htmls, draw, fileName, what) {
 // ── CARD CHECKLIST: the real cards at real size, a see-through frame, corner ribbon and strip, a faint CHECKLIST behind ──
 const CL_SW = 3.5, CL_SG = 1;               // the strip: 3.5 mm wide, 1 mm from the card
 // the strip goes beside the card (landscape cards) or above it (portrait cards), unless the other way fits more cards on the sheet
+function clTplId() { return clView === "sample" ? PR_SAMPLE : currentTemplateId; }
 function clCardLayout() {
-  const sz = prCardSize(), land = sz.w >= sz.h, o = { top: 5, bottom: 5, prefer: land ? "p" : "l" };
+  const sz = prCardSize(clTplId()), land = sz.w >= sz.h, o = { top: 5, bottom: 5, prefer: land ? "p" : "l" };
   const side = prLayout(sz.w + CL_SW + CL_SG, sz.h, o), top = prLayout(sz.w, sz.h + CL_SW + CL_SG, o);
   const useSide = side.per > top.per || (side.per === top.per && land);
   return Object.assign(useSide ? side : top, { w: sz.w, h: sz.h, land, side: useSide });
 }
-function clStripText(s, missing) { return missing ? `MISSING: ${prMissingText(s).toUpperCase() || "—"}` : PR_STRIP; }
+function clStripText(s, missing) { return missing ? `MISSING: ${prMissingText(s).toUpperCase() || "—"}` : clView === "sample" ? "DATA CHECK · NOT THE FINAL CARD" : PR_STRIP; }
 function clCardHtml(s, x, y, L, side, missing) {
-  const t = window.CARD_TEMPLATES[currentTemplateId], cls = cardClassFor(currentTemplateId), w = L.w, h = L.h;
+  const tid = clTplId(), t = window.CARD_TEMPLATES[tid], cls = cardClassFor(tid), w = L.w, h = L.h;
   let cx = x, cy = y, strip;
   const tx = prEsc(clStripText(s, missing));
   if (L.side) {
@@ -1715,7 +1799,8 @@ function clCardHtml(s, x, y, L, side, missing) {
 }
 function clCardPages(people, missing) {
   const L = clCardLayout(), chunks = prChunk(people, L.per, clByClass());
-  const title = `${missing ? "Missing list" : "Card checklist"}${printType === "student" ? "" : " — " + P_TYPES[printType].label}`;
+  const title = `${missing ? "Missing list" : "Card checklist"}${printType === "student" ? "" : " — " + P_TYPES[printType].label}` +
+    (clView === "sample" ? " · sample cards (data check, not the final card)" : prD2 ? ` · ${prDesignNames[currentTemplateId] || ""}` : "");
   const narrow = L.pw < L.ph, off = clSummaryPageCount(people, narrow);   // first: the class-wise count
   const total = chunks.length + off, ranges = {};
   chunks.forEach((list, i) => prGroupsOf(list).forEach(x => { const r = ranges[x.g] || (ranges[x.g] = [i + 1 + off, i + 1 + off]); r[1] = i + 1 + off; }));
@@ -1735,6 +1820,7 @@ function clCardPages(people, missing) {
 function clFinishCards(box) {
   box.querySelectorAll(".md-pr__clcard").forEach(card => {
     const sid = card.dataset.id, strip = card.previousElementSibling && card.previousElementSibling.querySelector(".md-pr__clstriptx");
+    if (card.querySelector(".md-pr__smp")) return;                 // the sample card shows the ID itself
     if (!clPlaceId(card, sid) && strip) strip.textContent = `${strip.textContent} · ID ${sid}`;
   });
   box.querySelectorAll(".md-pr__clstriptx").forEach(sp => {
@@ -1778,104 +1864,110 @@ function clPlaceId(card, sid) {
 }
 
 // PRINTER TEST SHEET: two 100 mm rulers and the card's outline at real size, to check the printer prints at 100%
-function printTestSheet() {
+// T1c.3: the class summary and the printer test sheet are pages of their own (.md-pr__doc): looked at on the page,
+// saved as a PDF, or printed in a window of their own (with the same look). The look is here, scoped to .md-pr__doc.
+const PR_DOC_CSS = `
+.md-pr__doc { position: relative; background: #fff; color: #000; font-family: Arial, sans-serif; box-sizing: border-box; overflow: hidden; margin: 0 auto 12px; text-align: left; }
+.md-pr__doc--p { padding: 15mm; } .md-pr__doc--sum { padding: 12mm; }
+.md-pr__doc h1 { font-size: 16pt; margin: 0 0 3mm; line-height: 1.2; } .md-pr__doc--sum h1 { font-size: 15pt; margin: 0; }
+.md-pr__doc ol { font-size: 10.5pt; line-height: 1.6; margin: 0 0 8mm; padding-left: 6mm; }
+.md-pr__doc .pt-ruler { display: block; overflow: visible; } .md-pr__doc .pt-ruler line { stroke: #000; stroke-width: .25; } .md-pr__doc .pt-ruler text { font-size: 3px; font-family: Arial; }
+.md-pr__doc .pt-row { display: flex; gap: 15mm; align-items: flex-start; } .md-pr__doc .pt-lbl { font-size: 9pt; margin: 2mm 0 6mm; }
+.md-pr__doc .pt-card { border: .3mm solid #000; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 10pt; text-align: center; }
+.md-pr__doc .pt-slot { border: .2mm dashed #888; display: flex; align-items: center; justify-content: center; font-size: 14pt; color: #aaa; overflow: hidden; }
+.md-pr__doc .pt-slot > svg { display: block; width: 100%; height: 100%; }
+.md-pr__doc .md-pr__cut { position: absolute; background: #000; display: block; }
+.md-pr__doc .pt-note { position: absolute; font-size: 8pt; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-pr__doc .ps-m { font-size: 10pt; margin: 2mm 0 5mm; }
+.md-pr__doc table { width: 100%; border-collapse: collapse; font-size: 10.5pt; } .md-pr__doc th, .md-pr__doc td { border: 1px solid #000; padding: 1.6mm 2mm; text-align: center; }
+.md-pr__doc th:first-child, .md-pr__doc td:first-child { text-align: left; } .md-pr__doc tfoot td { font-weight: 700; border-top: 2px solid #000; }
+.md-pr__doc .ps-f { display: flex; justify-content: space-between; margin-top: 12mm; font-size: 10pt; } .md-pr__doc .ps-pg { position: absolute; right: 12mm; bottom: 8mm; font-size: 9pt; }`;
+function prDocCss() { if (!document.getElementById("prDocCss")) { const st = document.createElement("style"); st.id = "prDocCss"; st.textContent = PR_DOC_CSS; document.head.appendChild(st); } }
+function prDocPage(inner, land, cls) {
+  prDocCss();
+  const w = land ? 297 : 210, h = land ? 210 : 297;
+  return `<div class="md-pr__doc ${cls || ""}${land ? " md-pr__doc--l" : ""}" data-w="${w}" data-h="${h}" style="width:${w}mm;height:${h}mm;">${inner}</div>`;
+}
+// the printer test sheet: page 1 = 10 cm rulers + the card outline; page 2 (T1c.2, Epson L805) = a real card sheet with
+// every card place outlined, its cut marks, and card 1 in the school's design
+function prTestPages() {
   const sz = currentTemplateId && window.CARD_TEMPLATES && window.CARD_TEMPLATES[currentTemplateId] ? prCardSize() : { w: 85.6, h: 54 };
-  const w = window.open("", "_blank");
-  if (!w) { prNotice("Allow pop-ups for this site to print the test sheet."); return; }
-  const ticks = (vert) => { let s = ""; for (let i = 0; i <= 100; i++) { const L = i % 10 === 0 ? 6 : i % 5 === 0 ? 4 : 2.5;
-    s += vert ? `<line x1="0" y1="${i + 2}" x2="${L}" y2="${i + 2}"/>` : `<line x1="${i + 2}" y1="0" x2="${i + 2}" y2="${L}"/>`;
+  const L = prLayout(sz.w, sz.h), first = prTicked()[0] || students[0];
+  const one = isTemplateReady() && first ? window.CARD_TEMPLATES[currentTemplateId].renderFront(first, schoolInfo, Object.assign(prRenderOpts(), { final: true })) : "";
+  const ticks = (vert) => { let s = ""; for (let i = 0; i <= 100; i++) { const n = i % 10 === 0 ? 6 : i % 5 === 0 ? 4 : 2.5;
+    s += vert ? `<line x1="0" y1="${i + 2}" x2="${n}" y2="${i + 2}"/>` : `<line x1="${i + 2}" y1="0" x2="${i + 2}" y2="${n}"/>`;
     if (i % 10 === 0) s += vert ? `<text x="7.5" y="${i + 3.2}">${i / 10}</text>` : `<text x="${i + 2}" y="10" text-anchor="middle">${i / 10}</text>`; } return s; };
-  w.document.write(`<!DOCTYPE html><html><head><title>Printer test sheet</title><style>
-    @page { size: A4; margin: 0; } body { margin: 0; font-family: Arial, sans-serif; color: #000; }
-    .p { width: 210mm; height: 297mm; padding: 15mm; box-sizing: border-box; }
-    h1 { font-size: 16pt; margin: 0 0 3mm; } ol { font-size: 10.5pt; line-height: 1.6; margin: 0 0 8mm; padding-left: 6mm; }
-    svg { display: block; overflow: visible; } svg line { stroke: #000; stroke-width: .25; } svg text { font-size: 3px; font-family: Arial; }
-    .row { display: flex; gap: 15mm; align-items: flex-start; } .lbl { font-size: 9pt; margin: 2mm 0 6mm; }
-    .card { width: ${sz.w}mm; height: ${sz.h}mm; border: .3mm solid #000; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 10pt; text-align: center; }
-  </style></head><body><div class="p">
-    <h1>Printer test sheet</h1>
-    <ol><li>Print this page with <b>Scale 100%</b> (not "Fit to page"), <b>Margins: None</b> and <b>Background graphics</b> ticked. On Epson printers, <b>Borderless off</b> and <b>Reduce/Enlarge off</b>.</li>
+  const p1 = prDocPage(`<h1>Printer test sheet</h1>
+    <ol><li>Print this page with <b>Scale 100%</b> (not "Fit to page"), <b>Margins: None</b> and <b>Background graphics</b> ticked. On Epson printers, <b>Borderless off</b> and <b>Reduce/Enlarge off</b>. Printing the PDF: <b>Actual size / 100%</b>.</li>
       <li>Measure the long line with a ruler. It must be exactly <b>10 cm</b>.</li>
-      <li>If it is shorter or longer, fix the setting above and print this page again. Then print the cards with the same settings.</li></ol>
-    <svg width="104mm" height="12mm" viewBox="0 0 104 12">${ticks(false)}<line x1="2" y1="0" x2="102" y2="0"/></svg>
-    <div class="lbl">This line: 10 cm (0 to 10)</div>
-    <div class="row">
-      <svg width="12mm" height="104mm" viewBox="0 0 12 104">${ticks(true)}<line x1="0" y1="2" x2="0" y2="102"/></svg>
-      <div><div class="card">Card size<br>${prMmText(sz.w)} × ${prMmText(sz.h)} mm</div><div class="lbl">The card outline must measure ${prMmText(sz.w)} × ${prMmText(sz.h)} mm.</div></div>
-    </div>
-  </div></body></html>`);
+      <li>If it is shorter or longer, fix the setting above and print this page again. Then print the cards with the same settings.</li>
+      <li>Page 2 is a real card sheet: load the card sheet you print on (Epson L805: the same paper type and quality you use for cards). Check that the card and the dashed places sit where your sheet's cards are, and that the colours look right.</li></ol>
+    <svg class="pt-ruler" width="104mm" height="12mm" viewBox="0 0 104 12" xmlns="http://www.w3.org/2000/svg">${ticks(false)}<line x1="2" y1="0" x2="102" y2="0"/></svg>
+    <div class="pt-lbl">This line: 10 cm (0 to 10)</div>
+    <div class="pt-row">
+      <svg class="pt-ruler" width="12mm" height="104mm" viewBox="0 0 12 104" xmlns="http://www.w3.org/2000/svg">${ticks(true)}<line x1="0" y1="2" x2="0" y2="102"/></svg>
+      <div><div class="pt-card" style="width:${sz.w}mm;height:${sz.h}mm;">Card size<br>${prMmText(sz.w)} × ${prMmText(sz.h)} mm</div><div class="pt-lbl">The card outline must measure ${prMmText(sz.w)} × ${prMmText(sz.h)} mm.</div></div>
+    </div>`, false, "md-pr__doc--p md-pr__doc--test");
+  const slots = Array.from({ length: L.per }, (_, i) => { const q = prSlot(L, i);
+    return `<div class="pt-slot" style="${prBox(q.x, q.y, L.cw, L.ch)}">${i === 0 && one ? one : `<span>${i + 1}</span>`}</div>`; }).join("");
+  const p2 = prDocPage(`${slots}${prCutMarks(L, L.per)}
+    <div class="pt-note" style="left:${L.x0.toFixed(2)}mm;width:${L.gw}mm;top:${Math.max(1, L.y0 - 4.5).toFixed(2)}mm;">Card sheet test · ${prMmText(sz.w)} × ${prMmText(sz.h)} mm · ${L.per} per A4 sheet${one ? ` · card 1: ${clEsc(first.Name || "")} in ${clEsc(prDesignName().replace(/^★ /, ""))}` : ""}</div>`, L.orient === "l", "md-pr__doc--test");
+  return [p1, p2];
+}
+// pages → a window of their own, printed once the card fonts (and card 1's photo) are in (at most ~3 s)
+function prPrintDoc(pages, title, what) {
+  const w = window.open("", "_blank");
+  if (!w) { prNotice(`Allow pop-ups for this site to print the ${what}.`); return; }
+  const fontLink = document.querySelector('link[href*="fonts.googleapis.com/css2"]');
+  w.document.write(`<!DOCTYPE html><html><head><title>${clEsc(title)}</title><style>${PR_DOC_CSS}
+    @page { size: A4; margin: 0; } @page land { size: A4 landscape; margin: 0; } body { margin: 0; }
+    .md-pr__doc { margin: 0; page-break-after: always; break-after: page; } .md-pr__doc:last-child { page-break-after: auto; break-after: auto; }
+    .md-pr__doc--l { page: land; }
+  </style>${fontLink ? `<link href="${fontLink.href}" rel="stylesheet">` : ""}</head><body>${pages.join("")}</body></html>`);
   w.document.close();
   let printed = false;
-  const go = () => { if (printed || w.closed) return; printed = true; w.focus(); w.print(); };
-  w.onload = go; setTimeout(go, 800);
+  const go = () => { if (printed || w.closed) return; printed = true;
+    const f = w.document && w.document.fonts && w.document.fonts.ready; Promise.race([f || Promise.resolve(), new Promise(r => setTimeout(r, 1500))]).then(() => { if (!w.closed) { w.focus(); w.print(); } }); };
+  w.onload = go; setTimeout(go, 1500);
 }
+function printTestSheet() { prPrintDoc(prTestPages(), "Printer test sheet", "test sheet"); }
 
-// TEXT THAT DOESN'T FIT: every card is drawn off-screen once and checked for cut-off text
+// TEXT THAT DOESN'T FIT (T1c.2): every card is drawn once by the design engine, which reports the text it had to cut
+// (after shrinking it as far as the design allows). Only the person's own data counts, never the design's fixed text.
 function prFitNoteSet(t) { const n = document.getElementById("prFitNote"); if (n && !/Couldn't check/.test(n.textContent)) n.textContent = t; }
-function prFieldOfText(text, s) {
-  const t = String(text || "").trim().replace(/[.…]+$/, "").trim(); if (!t) return "Text";
-  const fields = ["Name"].concat(prFieldsOnCard()), vals = fields.map(f => ({ f, v: prValueOf(s, f) })).filter(x => x.v);
-  const exact = vals.find(x => x.v === t || x.v.toLowerCase() === t.toLowerCase());
-  if (exact) return prLabelOf(exact.f);
-  // the text holds the value ("Name: Rahul"), or the value starts with the text (cut short with "…"); short values only match exactly
-  const inside = vals.filter(x => x.v.length >= 3 && t.toLowerCase().indexOf(x.v.toLowerCase()) !== -1).sort((a, b) => b.v.length - a.v.length)[0];
-  if (inside) return prLabelOf(inside.f);
-  const start = t.length >= 4 ? vals.find(x => x.v.toLowerCase().indexOf(t.toLowerCase()) === 0) : null;
-  return start ? prLabelOf(start.f) : "Text";
-}
-// text cut off on the card: an element with its own text that goes past the card's edge, or is clipped inside its box.
-// The cause is reported (the longest such text, e.g. a long name that pushes the whole column out), plus any field clipped in its own box.
-function prOverflowFields(card, s) {
-  if (!card || !card.getBoundingClientRect) return [];
-  const cr = card.getBoundingClientRect(); if (!cr.width || !cr.height) return [];
-  const hits = [];
-  card.querySelectorAll("*").forEach(el => {
-    const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
-    if (!own) return;
-    const r = el.getBoundingClientRect(); if (!r.width && !r.height) return;
-    const cs = getComputedStyle(el);
-    const inner = (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== "visible") ||
-                  (el.clientHeight > 0 && el.scrollHeight > el.clientHeight * 1.3 + 2 && cs.overflowY !== "visible");
-    const v = Math.max(2, r.height * 0.3);            // a line's empty space above/below the letters may be cut without harm
-    let outside = r.right > cr.right + 1 || r.bottom > cr.bottom + v || r.left < cr.left - 1;
-    for (let p = el.parentElement; !outside && p && p !== card.parentElement; p = p.parentElement) {     // a parent box that cuts it off
-      const ps = getComputedStyle(p);
-      if (ps.overflowX === "visible" && ps.overflowY === "visible") continue;
-      const pr = p.getBoundingClientRect();
-      if (r.right > pr.right + 1 || r.bottom > pr.bottom + v || r.left < pr.left - 1 || r.top < pr.top - v) outside = true;
-    }
-    if (inner || outside) hits.push({ own, inner });
+function prD2FitOf(s) {
+  const E = window.TB2, d = prD2.design, sch = prD2.sch, st = prD2Person(s), out = new Set();
+  const label = m => { const f = E.fieldFor(sch, m); return f ? prLabelOf(f) : E.meanLabel(m, sch); };
+  ["front"].concat(prD2.back ? ["back"] : []).forEach(side => {
+    const objs = d[side] || [], r = E.render({ w: d.w, h: d.h, objs }, sch, st, { k: "m", final: true });
+    objs.forEach(o => {
+      const i = r.info[o.id]; if (!i) return;
+      if (o.type === "text" && i.cut && o.text == null && o.bind && !/^brand:/.test(o.bind)) out.add(label(o.bind));
+      if (o.type === "rows") {
+        (o.rows || []).forEach(m => { if ((i.cut || []).includes(E.meanLabel(m, sch))) out.add(label(m)); });
+        if (i.over && !(i.cut || []).length) {            // the rows are taller than their space: the longest value is the cause
+          const vals = (o.rows || []).map(m => ({ m, v: String(E.val(sch, st, m) || "") })).sort((a, b) => b.v.length - a.v.length);
+          if (vals[0] && vals[0].v) out.add(label(vals[0].m));
+        }
+      }
+    });
   });
-  // only the person's own data counts (design text like a shortened school name is the same on every card)
-  const mine = hits.map(h => Object.assign(h, { field: prFieldOfText(h.own, s) })).filter(h => h.field !== "Text");
-  if (!mine.length) return [];
-  const out = new Set([mine.slice().sort((a, b) => b.own.length - a.own.length)[0].field]);
-  mine.filter(h => h.inner).forEach(h => out.add(h.field));
   return [...out];
 }
 async function prMeasureAll() {
   const run = ++prFitRun; prFit = {};
-  const stage = document.getElementById("prMeasure");
-  if (!stage || !students.length || noDesign || prDesignError || !isTemplateReady()) { prFitNoteSet(""); return; }
-  const t = window.CARD_TEMPLATES[currentTemplateId], base = t.__base || currentTemplateId;
-  if (prCssReady[base]) await prCssReady[base];
+  if (!students.length || noDesign || prDesignError || !prD2 || !isTemplateReady()) { prFitNoteSet(""); return; }
   if (run === prFitRun) updateSelectionUI();                // the sheet count follows the design's real size
-  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (err) { /* measure anyway */ }
-  if (run !== prFitRun) return;
-  const cardClass = cardClassFor(currentTemplateId), list = students.slice(), step = 50, sz = prCardSize();
+  const list = students.slice(), step = 100;
   for (let i = 0; i < list.length; i += step) {
     if (run !== prFitRun) return;
-    const chunk = list.slice(i, i + step);
-    stage.innerHTML = `<div class="md-pr__measuregrid">${chunk.map(s =>                 // P2e.1b: at the real size they print at
-      `<div class="id-card ${cardClass}" style="position:relative;flex:none;width:${sz.w}mm;height:${sz.h}mm;box-sizing:border-box;margin:0;">${t.renderFront(s, schoolInfo, prRenderOpts())}</div>`).join("")}</div>`;
-    stage.querySelectorAll(".id-card").forEach((el, k) => { const s = chunk[k]; const f = prOverflowFields(el, s); if (s && f.length) prFit[idOf(s)] = f; });
+    list.slice(i, i + step).forEach(s => { const f = prD2FitOf(s); if (f.length) prFit[idOf(s)] = f; });
     if (list.length > step) prFitNoteSet(`Checking that the text fits on the card… ${Math.min(i + step, list.length)} of ${list.length}`);
     await new Promise(r => setTimeout(r, 0));
   }
   if (run !== prFitRun) return;
-  stage.innerHTML = "";
   // a field cut off on most cards is the design, not the person: one note instead of a warning on every row
-  const per = {}; Object.values(prFit).forEach(list => list.forEach(f => { per[f] = (per[f] || 0) + 1; }));
+  const per = {}; Object.values(prFit).forEach(l => l.forEach(f => { per[f] = (per[f] || 0) + 1; }));
   const designWide = Object.keys(per).filter(f => list.length > 5 && per[f] > list.length / 2);
   if (designWide.length) Object.keys(prFit).forEach(id => { prFit[id] = prFit[id].filter(f => !designWide.includes(f)); if (!prFit[id].length) delete prFit[id]; });
   prFitNoteSet(designWide.length ? `⚠ On this design, ${designWide.join(" and ")} ${designWide.length === 1 ? "looks" : "look"} cut off on most cards. Check the design in Template Builder.` : "");

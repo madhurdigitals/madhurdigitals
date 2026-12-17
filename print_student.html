@@ -7,8 +7,8 @@
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/session.js"></script>
-  <script src="card_templates/template_registry.js"></script>
-  <script src="js/custom_template_renderer.js"></script>
+  <!-- T1c.2: cards print only with Template Builder 2.0 designs (the old designs are no longer printed) -->
+  <script src="js/tb2_engine.js"></script>
   <script src="js/print_student.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -17,7 +17,8 @@
   <link rel="stylesheet" href="css/app.css">
   <script src="js/layout.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- the page font + the card fonts of Template Builder 2.0 designs (T1c.2) -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600;700&family=Arimo:wght@400;700&family=Tinos:ital,wght@1,700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
 <body class="md-app md-print" data-md-layout>
@@ -112,7 +113,8 @@
       <span class="md-pr__optlbl" id="clViewsLbl">Show as</span>
       <div class="md-pr__views" id="clViews" role="group" aria-labelledby="clViewsLbl">
         <button type="button" data-view="table" aria-pressed="true" onclick="clSetView('table')">Table</button>
-        <button type="button" data-view="cards" aria-pressed="false" onclick="clSetView('cards')">Cards</button>
+        <button type="button" data-view="sample" aria-pressed="false" onclick="clSetView('sample')" title="Plain cards with the data: a data check, not the final card">Sample cards</button>
+        <button type="button" data-view="cards" aria-pressed="false" onclick="clSetView('cards')">Real design</button>
       </div>
       <span class="md-pr__clhint" id="clViewNote" aria-live="polite"></span>
     </div>
@@ -125,7 +127,7 @@
       <span class="md-pr__clhint" id="clClassHint"></span>
     </div>
     <div class="md-pr__clacts">
-      <button type="button" class="md-btn md-btn--primary" onclick="downloadChecklistPDF()" title="Save it as a PDF to send to the school">Download PDF</button>
+      <button type="button" class="md-btn md-btn--primary" id="clPdfBtn" onclick="downloadChecklistPDF()" title="Save it as a PDF to send to the school">Download PDF</button>
       <button type="button" class="md-btn md-btn--secondary" id="clPrintBtn" onclick="printChecklist()" title="Print it (A4, black and white)">Print</button>
     </div>
     <div class="md-pr__pager" id="clPager"></div>
@@ -138,20 +140,30 @@
     <div class="md-pr__cardbar">
       <button type="button" class="md-btn md-btn--ghost md-pr__back" onclick="closeCards()">← Back to the list</button>
       <span class="md-pr__cardsum" id="prCardSum"></span>
-      <div class="md-pr__actions">
-        <button type="button" onclick="printAllCards()" class="md-btn md-btn--primary" id="printCardsBtn">Print</button>
-        <button type="button" onclick="downloadCardsPDF()" class="md-btn md-btn--secondary" id="pdfCardsBtn">Download PDF</button>
-        <button type="button" onclick="printBackSheet()" class="md-btn md-btn--secondary" id="printBackBtn" style="display:none;">Print back sheet</button>
-        <button type="button" onclick="downloadBackSheetPDF()" class="md-btn md-btn--secondary" id="downloadBackBtn" style="display:none;">Back sheet PDF</button>
-        <button type="button" onclick="printCardSummary()" class="md-btn md-btn--secondary" id="cardSumBtn" title="One page: cards and sheets per class, with Packed / Delivered columns (plain paper, not recorded)">Class summary</button>
-        <button type="button" onclick="printTestSheet()" class="md-btn md-btn--ghost" id="testSheetBtn" title="Two 10 cm rulers and the card outline: check your printer prints at 100%">Printer test sheet</button>
-      </div>
     </div>
-    <label class="md-pr__opt"><input type="checkbox" id="prCardsByClass" onchange="prSetCardsByClass(this.checked)"> Each class on a new sheet <span class="md-pr__clhint">(off: classes run on, no card space wasted)</span></label>
-    <p class="md-pr__tips" id="prPrintTips">Printer settings: <b>Scale 100%</b> (not "Fit to page") · <b>Margins: None</b> · <b>Background graphics</b> ticked · Epson: <b>Borderless off</b>. Not sure? Print the test sheet first.</p>
-    <div id="cardPagination" class="md-pr__pager"></div>
+    <!-- T1c.3: look at one thing at a time; the Print / Download PDF buttons at the bottom act on what is chosen here -->
+    <div class="md-pr__pviews" id="prViews" role="group" aria-label="What to look at and print">
+      <button type="button" data-pv="front" aria-pressed="true" onclick="prSetView('front')">Front cards</button>
+      <button type="button" data-pv="back" aria-pressed="false" onclick="prSetView('back')" id="prViewBack" hidden>Back cards</button>
+      <button type="button" data-pv="summary" aria-pressed="false" onclick="prSetView('summary')" title="One page per class list: cards and sheets per class, with Packed / Delivered columns (plain paper, not recorded)">Class summary</button>
+      <button type="button" data-pv="test" aria-pressed="false" onclick="prSetView('test')" title="Page 1: two 10 cm rulers (check the printer prints at 100%). Page 2: a real card sheet with every card place and one real card">Printer test sheet</button>
+    </div>
+    <label class="md-pr__opt" id="prByClassRow"><input type="checkbox" id="prCardsByClass" onchange="prSetCardsByClass(this.checked)"> Each class on a new sheet <span class="md-pr__clhint">(off: classes run on, no card space wasted)</span></label>
+    <p class="md-pr__viewnote" id="prViewNote" aria-live="polite"></p>
     <div id="cardContainer" class="md-raw"></div>
     <div id="cardPagination2" class="md-pr__pager"></div>
+    <div class="md-pr__actbar" id="prActBar">
+      <div class="md-pr__actions">
+        <button type="button" onclick="prDoPrint()" class="md-btn md-btn--primary" id="printCardsBtn">Print</button>
+        <button type="button" onclick="prDoPdf()" class="md-btn md-btn--secondary" id="pdfCardsBtn">Download PDF</button>
+      </div>
+      <div class="md-pr__cardopts">
+        <span class="md-pr__batch" id="prBatchBox" hidden><label for="prBatch">Print in batches:</label> <select id="prBatch" onchange="prSetBatch(this.value)"></select></span>
+        <label class="md-pr__dpi" id="prDpiBox">PDF quality <select id="prPdfDpi" onchange="prSetDpi(this.value)"><option value="300">300 dpi</option><option value="600">600 dpi (sharper, bigger file)</option></select></label>
+      </div>
+      <p class="md-pr__batchnote" id="prBatchNote" role="status" aria-live="polite"></p>
+      <p class="md-pr__tips" id="prPrintTips">Printer settings: <b>Scale 100%</b> (not "Fit to page") · <b>Margins: None</b> · <b>Background graphics</b> ticked · Epson: <b>Borderless off</b>. Not sure? Look at <b>Printer test sheet</b> above and print it first.</p>
+    </div>
   </section>
 
   <!-- off-screen: cards measured here to find text that doesn't fit -->

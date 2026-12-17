@@ -5,7 +5,8 @@
   <script src="js/protect.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/api.js"></script>
-  <script src="card_templates/template_registry.js"></script>
+  <script src="js/tb2_engine.js"></script>
+  <script src="js/print_design_picker.js"></script>
 
   <link rel="stylesheet" href="css/add_school.css">
 
@@ -121,8 +122,8 @@
     <div class="section-title"><span class="icon">🎨</span> Card & Branding</div>
 
     <div class="form-row">
-      <label>ID Card Template</label>
-      <select id="template" required></select>
+      <label>Card designs</label>
+      <div id="designPicker"></div>
     </div>
 
     <div class="form-row">
@@ -139,6 +140,14 @@
           <span id="colorHexLabel">#FF5733</span>
         </div>
       </div>
+    </div>
+
+    <div class="form-row split">
+      <label for="card_sides">Card sides</label>
+      <select id="card_sides">
+        <option value="2" selected>Front + Back (2 sides)</option>
+        <option value="1">Front only (1 side)</option>
+      </select>
     </div>
 
     <div class="section-title"><span class="icon">🔐</span> Access</div>
@@ -364,24 +373,19 @@ async function loadVendorOptions() {
   document.getElementById("vendorRow").style.display = "";
 }
 
-/* ── TEMPLATE DROPDOWN ── */
-// Offers the template library + templates private to the chosen vendor (a new school has no own templates yet)
-function refreshTemplateChoices(keep) {
-  const vendorShown = document.getElementById("vendorRow").style.display !== "none";
-  const vendorId = vendorShown ? (document.getElementById("vendor_id").value || "1") : "1";
-  return populateTemplateDropdownWithCustom(document.getElementById("template"), keep, true, { school: "", vendorId: vendorId });
-}
-document.getElementById("vendor_id").addEventListener("change", () => {
-  refreshTemplateChoices(document.getElementById("template").value);
-});
-refreshTemplateChoices("");
+document.getElementById("vendor_id").addEventListener("change", () => loadDesignChoices());
 
-document.getElementById("template").addEventListener("change", function() {
-  if (this.value === "__build_new__") {
-    window.open("template_builder.html", "_blank");
-    this.value = "";   // reset so "Build New Template" is never saved as the actual value
-  }
+/* ── CARD DESIGNS (T1c.1): the Template Builder 2.0 design each card type prints with; "None yet" is fine ── */
+const designPicker = mdDesignPicker(document.getElementById("designPicker"), {
+  schoolInfo: () => ({ school_name: document.getElementById("school_name").value.trim(), address: document.getElementById("address").value.trim(),
+    contact: document.getElementById("contact").value.trim(), logo: document.getElementById("logo").value.trim(),
+    card_color: document.getElementById("card_color").value, card_sides: document.getElementById("card_sides").value })
 });
+function loadDesignChoices() {   // a new school has no own designs yet: the chosen vendor's designs for all its schools
+  const vendorShown = document.getElementById("vendorRow").style.display !== "none";
+  return designPicker.load("", vendorShown ? (document.getElementById("vendor_id").value || "1") : "");
+}
+loadDesignChoices();
 
 /* ── COLOR SWATCH PREVIEW (visual only — does not change submitted data) ── */
 function updateColorPreview() {
@@ -437,11 +441,12 @@ function clearForm() {
   document.getElementById("contact").value     = "";
   resetFieldChips();
   resetStaffChips();
-  refreshTemplateChoices("");
   document.getElementById("logo").value        = "";
   document.getElementById("card_color").value  = "#FF5733";
+  document.getElementById("card_sides").value  = "2";
   updateColorPreview();
   if (document.getElementById("vendor_id").options.length) document.getElementById("vendor_id").value = "1";
+  loadDesignChoices();                                   // T1c.3: the card designs follow the vendor
 
   // Reset permissions to defaults
   document.querySelectorAll("#permPanel input").forEach(cb => {
@@ -468,12 +473,6 @@ async function submitSchool() {
     return;
   }
 
-  const templateValue = document.getElementById("template").value;
-  if (!templateValue) {
-    showToast("Please select a template");
-    return;
-  }
-
   const data = {
     school:       school,
     school_name:  document.getElementById("school_name").value.trim(),
@@ -482,9 +481,9 @@ async function submitSchool() {
     fields:       document.getElementById("fields").value.trim(),
     staff_enabled: document.getElementById("staffEnabled").checked,
     staff_fields:  document.getElementById("staff_fields").value.trim(),
-    template:     templateValue,
     logo:         document.getElementById("logo").value.trim(),
     card_color:   document.getElementById("card_color").value,
+    card_sides:   document.getElementById("card_sides").value,   // L1: 1 = front only, 2 = front + back
     permissions:  permissions,
     // blank = Madhur Digitals (vendor 1). Only sent when the vendor row is shown.
     vendor_id:    document.getElementById("vendorRow").style.display === "none" ? "" : document.getElementById("vendor_id").value,
@@ -507,6 +506,9 @@ async function submitSchool() {
     btn.disabled = false;
     btn.innerText = "➕ Add School";
   } else {
+    // T1c.1: the chosen card designs are set once the school exists; a problem here doesn't undo the school
+    const problems = await designPicker.apply(school);
+    if (problems.length) showToast("School created, but the card design was not set: " + problems.join("; ") + " Set it in Schools → Edit.");
     showLoginCard(res);
   }
 }

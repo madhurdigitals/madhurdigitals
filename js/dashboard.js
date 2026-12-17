@@ -651,9 +651,6 @@ async function loadSchoolsForPopup(selectedMode) {
     dropdown.innerHTML += `<option value="__other__">Other School (Generate form for new school)</option>`;
   }
 
-  if (selectedMode === "templates") {
-    dropdown.innerHTML += `<option value="__none__">🎨 No specific school (library / all my schools)</option>`;
-  }  
 
   dropdown.innerHTML += schools.map(s =>
     `<option value="${s.school}" data-id="${s.school_id}">${s.school_name}</option>`
@@ -664,9 +661,9 @@ async function loadSchoolsForPopup(selectedMode) {
 
 function showSchoolSelector(selectedMode) {
   // P1b: a login with one school never chooses - straight to the page (School forms: school logins only,
-  // others keep "Other school"; Template Builder keeps its "No specific school" choice)
+  // others keep "Other school")
   const only = oneSchool();
-  if (only && selectedMode !== "templates" && (selectedMode !== "form" || userRole === "school")) {
+  if (only && (selectedMode !== "form" || userRole === "school")) {
     mode = selectedMode;
     const dropdown = document.getElementById("schoolSelect");
     dropdown.innerHTML = `<option value="${escHtml(only.school)}" data-id="${escHtml(only.school_id)}" selected>${escHtml(only.school_name || only.school)}</option>`;
@@ -691,12 +688,6 @@ function continueAction() {
   if (selectedValue === "__other__") { showCustomSchoolPopup(); return; }
   if (!selectedValue) { alert("Please select a school"); return; }
   
-  if (mode === "templates") {
-    window.location.href = selectedValue === "__none__"
-      ? "template_builder.html"
-      : "template_builder.html?school=" + encodeURIComponent(selectedValue);
-    return;
-  }  
 
   sessionStorage.setItem("school",      selectedValue);
   sessionStorage.setItem("school_id",   selectedOption.getAttribute("data-id"));
