@@ -6,7 +6,7 @@
 (function () {
 "use strict";
 /* Icons: Tabler Icons 3.19 (MIT licence, (c) 2020-2024 Pawe\u0142 Kuna, tabler.io/icons), kept in this file so the page needs no icon website. */
-const TB2_ICONS={"copy":"<path d=\"M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z\"/> <path d=\"M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1\"/>","dots":"<path d=\"M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>","triangle":"<path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z\"/>","photo":"<path d=\"M15 8h.01\"/> <path d=\"M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z\"/> <path d=\"M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5\"/> <path d=\"M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3\"/>","pointer":"<path d=\"M7.904 17.563a1.2 1.2 0 0 0 2.228 .308l2.09 -3.093l4.907 4.907a1.067 1.067 0 0 0 1.509 0l1.047 -1.047a1.067 1.067 0 0 0 0 -1.509l-4.907 -4.907l3.113 -2.09a1.2 1.2 0 0 0 -.309 -2.228l-13.582 -3.904l3.904 13.563z\"/>","typography":"<path d=\"M4 20l3 0\"/> <path d=\"M14 20l7 0\"/> <path d=\"M6.9 15l6.9 0\"/> <path d=\"M10.2 6.3l5.8 13.7\"/> <path d=\"M5 20l6 -16l2 0l7 16\"/>","list-details":"<path d=\"M13 5h8\"/> <path d=\"M13 9h5\"/> <path d=\"M13 15h8\"/> <path d=\"M13 19h5\"/> <path d=\"M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/> <path d=\"M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/>","user-square-rounded":"<path d=\"M12 13a3 3 0 1 0 0 -6a3 3 0 0 0 0 6z\"/> <path d=\"M12 3c7.2 0 9 1.8 9 9s-1.8 9 -9 9s-9 -1.8 -9 -9s1.8 -9 9 -9z\"/> <path d=\"M6 20.05v-.05a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v.05\"/>","square-rounded":"<path d=\"M12 3c7.2 0 9 1.8 9 9s-1.8 9 -9 9s-9 -1.8 -9 -9s1.8 -9 9 -9z\"/>","vector-bezier":"<path d=\"M3 14m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M17 14m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M10 6m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M10 8.5a6 6 0 0 0 -5 5.5\"/> <path d=\"M14 8.5a6 6 0 0 1 5 5.5\"/> <path d=\"M10 8l-6 0\"/> <path d=\"M20 8l-6 0\"/> <path d=\"M3 8m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M21 8m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>","shield":"<path d=\"M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3\"/>","signature":"<path d=\"M3 17c3.333 -3.333 5 -6 5 -8c0 -3 -1 -3 -2 -3s-2.032 1.085 -2 3c.034 2.048 1.658 4.877 2.5 6c1.5 2 2.5 2.5 3.5 1l2 -3c.333 2.667 1.333 4 3 4c.53 0 2.639 -2 3 -2c.517 0 1.517 .667 3 2\"/>","qrcode":"<path d=\"M4 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/> <path d=\"M7 17l0 .01\"/> <path d=\"M14 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/> <path d=\"M7 7l0 .01\"/> <path d=\"M4 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/> <path d=\"M17 7l0 .01\"/> <path d=\"M14 14l3 0\"/> <path d=\"M20 14l0 .01\"/> <path d=\"M14 14l0 3\"/> <path d=\"M14 20l3 0\"/> <path d=\"M17 17l3 0\"/> <path d=\"M20 17l0 3\"/>","arrow-back-up":"<path d=\"M9 14l-4 -4l4 -4\"/> <path d=\"M5 10h11a4 4 0 1 1 0 8h-1\"/>","arrow-forward-up":"<path d=\"M15 14l4 -4l-4 -4\"/> <path d=\"M19 10h-11a4 4 0 1 0 0 8h1\"/>","layout-align-left":"<path d=\"M4 4l0 16\"/> <path d=\"M8 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z\"/>","layout-align-center":"<path d=\"M12 4l0 5\"/> <path d=\"M12 15l0 5\"/> <path d=\"M6 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z\"/>","layout-align-right":"<path d=\"M20 4l0 16\"/> <path d=\"M4 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z\"/>","layout-align-top":"<path d=\"M4 4l16 0\"/> <path d=\"M9 8m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z\"/>","layout-align-middle":"<path d=\"M4 12l5 0\"/> <path d=\"M15 12l5 0\"/> <path d=\"M9 6m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z\"/>","layout-align-bottom":"<path d=\"M4 20l16 0\"/> <path d=\"M9 4m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z\"/>","layout-distribute-vertical":"<path d=\"M4 4l0 16\"/> <path d=\"M20 4l0 16\"/> <path d=\"M9 6m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z\"/>","layout-distribute-horizontal":"<path d=\"M4 4l16 0\"/> <path d=\"M4 20l16 0\"/> <path d=\"M6 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z\"/>","border-outer":"<path d=\"M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z\"/> <path d=\"M12 8l0 .01\"/> <path d=\"M8 12l0 .01\"/> <path d=\"M12 12l0 .01\"/> <path d=\"M16 12l0 .01\"/> <path d=\"M12 16l0 .01\"/>","zoom-out":"<path d=\"M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\"/> <path d=\"M7 10l6 0\"/> <path d=\"M21 21l-6 -6\"/>","zoom-in":"<path d=\"M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\"/> <path d=\"M7 10l6 0\"/> <path d=\"M10 7l0 6\"/> <path d=\"M21 21l-6 -6\"/>","arrows-maximize":"<path d=\"M16 4l4 0l0 4\"/> <path d=\"M14 10l6 -6\"/> <path d=\"M8 20l-4 0l0 -4\"/> <path d=\"M4 20l6 -6\"/> <path d=\"M16 20l4 0l0 -4\"/> <path d=\"M14 14l6 6\"/> <path d=\"M8 4l-4 0l0 4\"/> <path d=\"M4 4l6 6\"/>","chevron-up":"<path d=\"M6 15l6 -6l6 6\"/>","chevron-down":"<path d=\"M6 9l6 6l6 -6\"/>","lock":"<path d=\"M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z\"/> <path d=\"M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0\"/> <path d=\"M8 11v-4a4 4 0 1 1 8 0v4\"/>","eye":"<path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\"/> <path d=\"M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6\"/>","circle-check":"<path d=\"M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/> <path d=\"M9 12l2 2l4 -4\"/>","plus":"<path d=\"M12 5l0 14\"/> <path d=\"M5 12l14 0\"/>","x":"<path d=\"M18 6l-12 12\"/> <path d=\"M6 6l12 12\"/>","align-left":"<path d=\"M4 6l16 0\"/> <path d=\"M4 12l10 0\"/> <path d=\"M4 18l14 0\"/>","align-center":"<path d=\"M4 6l16 0\"/> <path d=\"M8 12l8 0\"/> <path d=\"M6 18l12 0\"/>","align-right":"<path d=\"M4 6l16 0\"/> <path d=\"M10 12l10 0\"/> <path d=\"M6 18l14 0\"/>","square":"<path d=\"M3 3m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z\"/>","vector":"<path d=\"M3 3m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M17 3m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M17 17m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M3 17m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M5 7l0 10\"/> <path d=\"M19 7l0 10\"/> <path d=\"M7 5l10 0\"/> <path d=\"M7 19l10 0\"/>","circle":"<path d=\"M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/>","line":"<path d=\"M6 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M18 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M7.5 16.5l9 -9\"/>","sun":"<path d=\"M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\"/> <path d=\"M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7\"/>","rosette":"<path d=\"M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -.64l.7 -.7a2.2 2.2 0 0 1 3.12 0l.7 .7c.412 .41 .97 .64 1.55 .64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58 .23 1.138 .64 1.55l.7 .7a2.2 2.2 0 0 1 0 3.12l-.7 .7a2.2 2.2 0 0 0 -.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 .64l-.7 .7a2.2 2.2 0 0 1 -3.12 0l-.7 -.7a2.2 2.2 0 0 0 -1.55 -.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -.64 -1.55l-.7 -.7a2.2 2.2 0 0 1 0 -3.12l.7 -.7a2.2 2.2 0 0 0 .64 -1.55v-1\"/>","brush":"<path d=\"M3 21v-4a4 4 0 1 1 4 4h-4\"/> <path d=\"M21 3a16 16 0 0 0 -12.8 10.2\"/> <path d=\"M21 3a16 16 0 0 1 -10.2 12.8\"/> <path d=\"M10.6 9a9 9 0 0 1 4.4 4.4\"/>","icons":"<path d=\"M6.5 6.5m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0\"/> <path d=\"M2.5 21h8l-4 -7z\"/> <path d=\"M14 3l7 7\"/> <path d=\"M14 10l7 -7\"/> <path d=\"M14 14h7v7h-7z\"/>","file-plus":"<path d=\"M14 3v4a1 1 0 0 0 1 1h4\"/> <path d=\"M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z\"/> <path d=\"M12 11l0 6\"/> <path d=\"M9 14l6 0\"/>","folder-open":"<path d=\"M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2\"/>","device-floppy":"<path d=\"M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2\"/> <path d=\"M12 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M14 4l0 4l-6 0l0 -4\"/>","history":"<path d=\"M12 8l0 4l2 2\"/> <path d=\"M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5\"/>","trash":"<path d=\"M4 7l16 0\"/> <path d=\"M10 11l0 6\"/> <path d=\"M14 11l0 6\"/> <path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\"/> <path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\"/>","restore":"<path d=\"M3.06 13a9 9 0 1 0 .49 -4.087\"/> <path d=\"M3 4.001v5h5\"/> <path d=\"M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>","alert-triangle":"<path d=\"M12 9v4\"/> <path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z\"/> <path d=\"M12 16h.01\"/>","check":"<path d=\"M5 12l5 5l10 -10\"/>","search":"<path d=\"M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\"/> <path d=\"M21 21l-6 -6\"/>","adjustments-horizontal":"<path d=\"M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M4 6l8 0\"/> <path d=\"M16 6l4 0\"/> <path d=\"M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M4 12l2 0\"/> <path d=\"M10 12l10 0\"/> <path d=\"M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M4 18l11 0\"/> <path d=\"M19 18l1 0\"/>","help":"<path d=\"M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/> <path d=\"M12 17l0 .01\"/> <path d=\"M12 13.5a1.5 1.5 0 0 1 1 -1.5a2.6 2.6 0 1 0 -3 -4\"/>","maximize":"<path d=\"M4 8v-2a2 2 0 0 1 2 -2h2\"/> <path d=\"M4 16v2a2 2 0 0 0 2 2h2\"/> <path d=\"M16 4h2a2 2 0 0 1 2 2v2\"/> <path d=\"M16 20h2a2 2 0 0 0 2 -2v-2\"/>","minimize":"<path d=\"M15 19v-2a2 2 0 0 1 2 -2h2\"/> <path d=\"M15 5v2a2 2 0 0 0 2 2h2\"/> <path d=\"M5 15h2a2 2 0 0 1 2 2v2\"/> <path d=\"M5 9h2a2 2 0 0 0 2 -2v-2\"/>","stack-2":"<path d=\"M12 4l-8 4l8 4l8 -4l-8 -4\"/> <path d=\"M4 12l8 4l8 -4\"/> <path d=\"M4 16l8 4l8 -4\"/>","database":"<path d=\"M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0\"/> <path d=\"M4 6v6a8 3 0 0 0 16 0v-6\"/> <path d=\"M4 12v6a8 3 0 0 0 16 0v-6\"/>","minus":"<path d=\"M5 12l14 0\"/>","palette":"<path d=\"M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25\"/> <path d=\"M8.5 10.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M12.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M16.5 10.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>","color-picker":"<path d=\"M11 7l6 6\"/> <path d=\"M4 16l11.7 -11.7a1 1 0 0 1 1.4 0l2.6 2.6a1 1 0 0 1 0 1.4l-11.7 11.7h-4v-4z\"/>","grip-vertical":"<path d=\"M9 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M9 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M9 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M15 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M15 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M15 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>","building":"<path d=\"M3 21l18 0\"/> <path d=\"M9 8l1 0\"/> <path d=\"M9 12l1 0\"/> <path d=\"M9 16l1 0\"/> <path d=\"M14 8l1 0\"/> <path d=\"M14 12l1 0\"/> <path d=\"M14 16l1 0\"/> <path d=\"M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16\"/>"};
+const TB2_ICONS={"copy":"<path d=\"M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z\"/> <path d=\"M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1\"/>","dots":"<path d=\"M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>","triangle":"<path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z\"/>","photo":"<path d=\"M15 8h.01\"/> <path d=\"M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z\"/> <path d=\"M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5\"/> <path d=\"M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3\"/>","pointer":"<path d=\"M7.904 17.563a1.2 1.2 0 0 0 2.228 .308l2.09 -3.093l4.907 4.907a1.067 1.067 0 0 0 1.509 0l1.047 -1.047a1.067 1.067 0 0 0 0 -1.509l-4.907 -4.907l3.113 -2.09a1.2 1.2 0 0 0 -.309 -2.228l-13.582 -3.904l3.904 13.563z\"/>","typography":"<path d=\"M4 20l3 0\"/> <path d=\"M14 20l7 0\"/> <path d=\"M6.9 15l6.9 0\"/> <path d=\"M10.2 6.3l5.8 13.7\"/> <path d=\"M5 20l6 -16l2 0l7 16\"/>","list-details":"<path d=\"M13 5h8\"/> <path d=\"M13 9h5\"/> <path d=\"M13 15h8\"/> <path d=\"M13 19h5\"/> <path d=\"M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/> <path d=\"M3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/>","user-square-rounded":"<path d=\"M12 13a3 3 0 1 0 0 -6a3 3 0 0 0 0 6z\"/> <path d=\"M12 3c7.2 0 9 1.8 9 9s-1.8 9 -9 9s-9 -1.8 -9 -9s1.8 -9 9 -9z\"/> <path d=\"M6 20.05v-.05a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v.05\"/>","square-rounded":"<path d=\"M12 3c7.2 0 9 1.8 9 9s-1.8 9 -9 9s-9 -1.8 -9 -9s1.8 -9 9 -9z\"/>","vector-bezier":"<path d=\"M3 14m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M17 14m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M10 6m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M10 8.5a6 6 0 0 0 -5 5.5\"/> <path d=\"M14 8.5a6 6 0 0 1 5 5.5\"/> <path d=\"M10 8l-6 0\"/> <path d=\"M20 8l-6 0\"/> <path d=\"M3 8m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M21 8m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>","shield":"<path d=\"M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3\"/>","signature":"<path d=\"M3 17c3.333 -3.333 5 -6 5 -8c0 -3 -1 -3 -2 -3s-2.032 1.085 -2 3c.034 2.048 1.658 4.877 2.5 6c1.5 2 2.5 2.5 3.5 1l2 -3c.333 2.667 1.333 4 3 4c.53 0 2.639 -2 3 -2c.517 0 1.517 .667 3 2\"/>","qrcode":"<path d=\"M4 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/> <path d=\"M7 17l0 .01\"/> <path d=\"M14 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/> <path d=\"M7 7l0 .01\"/> <path d=\"M4 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/> <path d=\"M17 7l0 .01\"/> <path d=\"M14 14l3 0\"/> <path d=\"M20 14l0 .01\"/> <path d=\"M14 14l0 3\"/> <path d=\"M14 20l3 0\"/> <path d=\"M17 17l3 0\"/> <path d=\"M20 17l0 3\"/>","arrow-back-up":"<path d=\"M9 14l-4 -4l4 -4\"/> <path d=\"M5 10h11a4 4 0 1 1 0 8h-1\"/>","arrow-forward-up":"<path d=\"M15 14l4 -4l-4 -4\"/> <path d=\"M19 10h-11a4 4 0 1 0 0 8h1\"/>","layout-align-left":"<path d=\"M4 4l0 16\"/> <path d=\"M8 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z\"/>","layout-align-center":"<path d=\"M12 4l0 5\"/> <path d=\"M12 15l0 5\"/> <path d=\"M6 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z\"/>","layout-align-right":"<path d=\"M20 4l0 16\"/> <path d=\"M4 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z\"/>","layout-align-top":"<path d=\"M4 4l16 0\"/> <path d=\"M9 8m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z\"/>","layout-align-middle":"<path d=\"M4 12l5 0\"/> <path d=\"M15 12l5 0\"/> <path d=\"M9 6m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z\"/>","layout-align-bottom":"<path d=\"M4 20l16 0\"/> <path d=\"M9 4m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z\"/>","layout-distribute-vertical":"<path d=\"M4 4l0 16\"/> <path d=\"M20 4l0 16\"/> <path d=\"M9 6m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z\"/>","layout-distribute-horizontal":"<path d=\"M4 4l16 0\"/> <path d=\"M4 20l16 0\"/> <path d=\"M6 9m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z\"/>","border-outer":"<path d=\"M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z\"/> <path d=\"M12 8l0 .01\"/> <path d=\"M8 12l0 .01\"/> <path d=\"M12 12l0 .01\"/> <path d=\"M16 12l0 .01\"/> <path d=\"M12 16l0 .01\"/>","zoom-out":"<path d=\"M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\"/> <path d=\"M7 10l6 0\"/> <path d=\"M21 21l-6 -6\"/>","zoom-in":"<path d=\"M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\"/> <path d=\"M7 10l6 0\"/> <path d=\"M10 7l0 6\"/> <path d=\"M21 21l-6 -6\"/>","arrows-maximize":"<path d=\"M16 4l4 0l0 4\"/> <path d=\"M14 10l6 -6\"/> <path d=\"M8 20l-4 0l0 -4\"/> <path d=\"M4 20l6 -6\"/> <path d=\"M16 20l4 0l0 -4\"/> <path d=\"M14 14l6 6\"/> <path d=\"M8 4l-4 0l0 4\"/> <path d=\"M4 4l6 6\"/>","chevron-up":"<path d=\"M6 15l6 -6l6 6\"/>","chevron-down":"<path d=\"M6 9l6 6l6 -6\"/>","lock-open":"<path d=\"M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z\" /><path d=\"M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0\" /><path d=\"M8 11v-5a4 4 0 0 1 8 0\" />","lock":"<path d=\"M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z\"/> <path d=\"M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0\"/> <path d=\"M8 11v-4a4 4 0 1 1 8 0v4\"/>","eye":"<path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\"/> <path d=\"M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6\"/>","circle-check":"<path d=\"M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/> <path d=\"M9 12l2 2l4 -4\"/>","plus":"<path d=\"M12 5l0 14\"/> <path d=\"M5 12l14 0\"/>","x":"<path d=\"M18 6l-12 12\"/> <path d=\"M6 6l12 12\"/>","align-left":"<path d=\"M4 6l16 0\"/> <path d=\"M4 12l10 0\"/> <path d=\"M4 18l14 0\"/>","align-center":"<path d=\"M4 6l16 0\"/> <path d=\"M8 12l8 0\"/> <path d=\"M6 18l12 0\"/>","align-right":"<path d=\"M4 6l16 0\"/> <path d=\"M10 12l10 0\"/> <path d=\"M6 18l14 0\"/>","square":"<path d=\"M3 3m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z\"/>","vector":"<path d=\"M3 3m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M17 3m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M17 17m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M3 17m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\"/> <path d=\"M5 7l0 10\"/> <path d=\"M19 7l0 10\"/> <path d=\"M7 5l10 0\"/> <path d=\"M7 19l10 0\"/>","circle":"<path d=\"M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/>","line":"<path d=\"M6 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M18 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M7.5 16.5l9 -9\"/>","sun":"<path d=\"M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\"/> <path d=\"M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7\"/>","rosette":"<path d=\"M5 7.2a2.2 2.2 0 0 1 2.2 -2.2h1a2.2 2.2 0 0 0 1.55 -.64l.7 -.7a2.2 2.2 0 0 1 3.12 0l.7 .7c.412 .41 .97 .64 1.55 .64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58 .23 1.138 .64 1.55l.7 .7a2.2 2.2 0 0 1 0 3.12l-.7 .7a2.2 2.2 0 0 0 -.64 1.55v1a2.2 2.2 0 0 1 -2.2 2.2h-1a2.2 2.2 0 0 0 -1.55 .64l-.7 .7a2.2 2.2 0 0 1 -3.12 0l-.7 -.7a2.2 2.2 0 0 0 -1.55 -.64h-1a2.2 2.2 0 0 1 -2.2 -2.2v-1a2.2 2.2 0 0 0 -.64 -1.55l-.7 -.7a2.2 2.2 0 0 1 0 -3.12l.7 -.7a2.2 2.2 0 0 0 .64 -1.55v-1\"/>","brush":"<path d=\"M3 21v-4a4 4 0 1 1 4 4h-4\"/> <path d=\"M21 3a16 16 0 0 0 -12.8 10.2\"/> <path d=\"M21 3a16 16 0 0 1 -10.2 12.8\"/> <path d=\"M10.6 9a9 9 0 0 1 4.4 4.4\"/>","icons":"<path d=\"M6.5 6.5m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0\"/> <path d=\"M2.5 21h8l-4 -7z\"/> <path d=\"M14 3l7 7\"/> <path d=\"M14 10l7 -7\"/> <path d=\"M14 14h7v7h-7z\"/>","file-plus":"<path d=\"M14 3v4a1 1 0 0 0 1 1h4\"/> <path d=\"M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z\"/> <path d=\"M12 11l0 6\"/> <path d=\"M9 14l6 0\"/>","folder-open":"<path d=\"M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2\"/>","device-floppy":"<path d=\"M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2\"/> <path d=\"M12 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M14 4l0 4l-6 0l0 -4\"/>","history":"<path d=\"M12 8l0 4l2 2\"/> <path d=\"M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5\"/>","trash":"<path d=\"M4 7l16 0\"/> <path d=\"M10 11l0 6\"/> <path d=\"M14 11l0 6\"/> <path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\"/> <path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\"/>","restore":"<path d=\"M3.06 13a9 9 0 1 0 .49 -4.087\"/> <path d=\"M3 4.001v5h5\"/> <path d=\"M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>","alert-triangle":"<path d=\"M12 9v4\"/> <path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z\"/> <path d=\"M12 16h.01\"/>","check":"<path d=\"M5 12l5 5l10 -10\"/>","search":"<path d=\"M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\"/> <path d=\"M21 21l-6 -6\"/>","adjustments-horizontal":"<path d=\"M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M4 6l8 0\"/> <path d=\"M16 6l4 0\"/> <path d=\"M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M4 12l2 0\"/> <path d=\"M10 12l10 0\"/> <path d=\"M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/> <path d=\"M4 18l11 0\"/> <path d=\"M19 18l1 0\"/>","help":"<path d=\"M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/> <path d=\"M12 17l0 .01\"/> <path d=\"M12 13.5a1.5 1.5 0 0 1 1 -1.5a2.6 2.6 0 1 0 -3 -4\"/>","maximize":"<path d=\"M4 8v-2a2 2 0 0 1 2 -2h2\"/> <path d=\"M4 16v2a2 2 0 0 0 2 2h2\"/> <path d=\"M16 4h2a2 2 0 0 1 2 2v2\"/> <path d=\"M16 20h2a2 2 0 0 0 2 -2v-2\"/>","minimize":"<path d=\"M15 19v-2a2 2 0 0 1 2 -2h2\"/> <path d=\"M15 5v2a2 2 0 0 0 2 2h2\"/> <path d=\"M5 15h2a2 2 0 0 1 2 2v2\"/> <path d=\"M5 9h2a2 2 0 0 0 2 -2v-2\"/>","stack-2":"<path d=\"M12 4l-8 4l8 4l8 -4l-8 -4\"/> <path d=\"M4 12l8 4l8 -4\"/> <path d=\"M4 16l8 4l8 -4\"/>","database":"<path d=\"M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0\"/> <path d=\"M4 6v6a8 3 0 0 0 16 0v-6\"/> <path d=\"M4 12v6a8 3 0 0 0 16 0v-6\"/>","minus":"<path d=\"M5 12l14 0\"/>","palette":"<path d=\"M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25\"/> <path d=\"M8.5 10.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M12.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M16.5 10.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>","color-picker":"<path d=\"M11 7l6 6\"/> <path d=\"M4 16l11.7 -11.7a1 1 0 0 1 1.4 0l2.6 2.6a1 1 0 0 1 0 1.4l-11.7 11.7h-4v-4z\"/>","grip-vertical":"<path d=\"M9 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M9 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M9 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M15 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M15 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/> <path d=\"M15 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>","building":"<path d=\"M3 21l18 0\"/> <path d=\"M9 8l1 0\"/> <path d=\"M9 12l1 0\"/> <path d=\"M9 16l1 0\"/> <path d=\"M14 8l1 0\"/> <path d=\"M14 12l1 0\"/> <path d=\"M14 16l1 0\"/> <path d=\"M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16\"/>"};
 const E = window.TB2;
 if (!E) {   // the engine file did not load: say so instead of a broken page
   const say = () => { const m = document.getElementById("mdMain"); if (m) m.insertAdjacentHTML("afterbegin", '<p class="tb2-banner">The card engine did not load. Please refresh the page (Ctrl+F5).</p>'); };
@@ -58,8 +58,9 @@ function clearDraft(id) { try { localStorage.removeItem(draftKey(id)); } catch (
 let lastFocus = null;
 function openDlg(id) { lastFocus = document.activeElement; const d = $(id); d.hidden = false; const f = d.querySelector("input,button,select"); if (f) setTimeout(() => f.focus(), 0); }
 function closeDlg(id) { $(id).hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
-document.addEventListener("click", e => { const c = e.target.closest("[data-close]"); if (c) closeDlg(c.closest(".tb2-dlg").id); else if (e.target.classList && e.target.classList.contains("tb2-dlg") && e.target.id !== "tb2MsgDlg" && e.target.id !== "tb2NameDlg") closeDlg(e.target.id); });
-document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const d = [...document.querySelectorAll(".tb2-dlg")].find(x => !x.hidden); if (d && d.id !== "tb2MsgDlg" && d.id !== "tb2NameDlg") closeDlg(d.id); });
+const impBusy = id => id === "tb2ImpDlg" && !!(window.TB2I && window.TB2I.busy);   // I2b: an import being read or uploaded is not closed by a stray click / Esc
+document.addEventListener("click", e => { const c = e.target.closest("[data-close]"); if (c) closeDlg(c.closest(".tb2-dlg").id); else if (e.target.classList && e.target.classList.contains("tb2-dlg") && e.target.id !== "tb2MsgDlg" && e.target.id !== "tb2NameDlg" && !impBusy(e.target.id)) closeDlg(e.target.id); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const d = [...document.querySelectorAll(".tb2-dlg")].find(x => !x.hidden); if (d && d.id !== "tb2MsgDlg" && d.id !== "tb2NameDlg" && !impBusy(d.id)) closeDlg(d.id); });
 // ask(title, text, [{label, value, primary}]) -> the chosen value
 function ask(title, text, buttons) {
   return new Promise(resolve => {
@@ -129,8 +130,8 @@ function hex6(c) { c = String(c || "").trim(); if (/^#[0-9a-f]{3}$/i.test(c)) c 
 function initials(name) { const w = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean); return (w.length > 1 ? w.map(x => x[0]).join("") : (w[0] || "").slice(0, 3)).toUpperCase().slice(0, 4); }
 function schoolFromBrand(b) {
   const c1 = hex6(b.card_color) || "#1b3a8c", ct = kind();
-  const cardText = { card_name: b.brand.card_name || "", card_addr: b.brand.card_addr || "", card_tel: b.brand.card_tel || "" };
-  return { id: b.school, real: true, name: cardText.card_name || b.school_name, short: b.brand.short_name || initials(b.school_name), addr: cardText.card_addr || b.address, tel: cardText.card_tel || b.contact, cardText,
+  const cardText = { card_name: b.brand.card_name || "", card_addr: b.brand.card_addr || "", card_tel: b.brand.card_tel || "", card_mail: b.brand.card_mail || "", card_web: b.brand.card_web || "" };
+  return { id: b.school, real: true, name: cardText.card_name || b.school_name, short: b.brand.short_name || initials(b.school_name), addr: cardText.card_addr || b.address, tel: cardText.card_tel || b.contact, mail: cardText.card_mail, web: cardText.card_web, cardText,
     c1, c2: hex6(b.brand.c2) || E.shade(c1, 45), c3: hex6(b.brand.c3) || E.shade(c1, -45), colorsSet: !!(hex6(b.brand.c2) && hex6(b.brand.c3)),
     session: b.session, logo: (brandPend[b.school] || {}).logo || b.logo, signUrl: (brandPend[b.school] || {}).sign || b.brand.sign, sign: !!((brandPend[b.school] || {}).sign || b.brand.sign),
     fields: (ct === "student" ? b.fields : b.staff_fields).slice(), map: Object.assign({}, (b.brand.field_map || {})[ct] || {}), guessed: {},
@@ -240,7 +241,7 @@ function matchBar() {
   if (changed && canSave) h += `<span class="tb2-mnote">Saved for this school when you save the design</span>`;
   bar.innerHTML = h; bar.className = "tb2-matchbar" + (none.length || guess.length ? " is-warn" : ""); bar.hidden = false;
 }
-function refreshPreview() { if (previewCode && brandCache[previewCode]) { const keep = { c2: preview.c2, c3: preview.c3, short: preview.short, name: preview.name, addr: preview.addr, tel: preview.tel, cardText: preview.cardText }; preview = schoolFromBrand(brandCache[previewCode]); if (brandDirty) Object.assign(preview, keep); autoGuess(); } applySides(); setSamples(); draw(); }
+function refreshPreview() { if (previewCode && brandCache[previewCode]) { const keep = { c2: preview.c2, c3: preview.c3, short: preview.short, name: preview.name, addr: preview.addr, tel: preview.tel, mail: preview.mail, web: preview.web, cardText: preview.cardText }; preview = schoolFromBrand(brandCache[previewCode]); if (brandDirty) Object.assign(preview, keep); autoGuess(); } applySides(); setSamples(); draw(); }
 function setSamples() {
   const ct = kind(), made = ct === "student" ? E.SAMPLES : E.SAMPLES_STAFF;
   const real = realSamples && realSamples.code === previewCode && realSamples.ct === ct ? realSamples.list : null;
@@ -308,7 +309,10 @@ function brandPanel() {
   h += `<h3>Written on the card</h3><p class="tb2-hint">Only if cards need it written differently from the school record (for example R.A.V. Public School). Empty = as in the record. The record is not changed.</p>` +
     `<label class="tb2-lab">Name on card<input type="text" id="tb2CardName" maxlength="120" value="${esc(ctx.card_name || "")}" placeholder="${esc(b.school_name)}"${dis}></label>` +
     `<label class="tb2-lab">Address on card<input type="text" id="tb2CardAddr" maxlength="200" value="${esc(ctx.card_addr || "")}" placeholder="${esc(b.address || "")}"${dis}></label>` +
-    `<label class="tb2-lab">Phone on card<input type="text" id="tb2CardTel" maxlength="60" value="${esc(ctx.card_tel || "")}" placeholder="${esc(b.contact || "")}"${dis}></label>`;
+    `<label class="tb2-lab">Phone on card<input type="text" id="tb2CardTel" maxlength="60" value="${esc(ctx.card_tel || "")}" placeholder="${esc(b.contact || "")}"${dis}></label>` +
+    `<label class="tb2-lab">Email<input type="email" id="tb2CardMail" maxlength="80" value="${esc(ctx.card_mail || "")}" placeholder="info@school.in"${dis}></label><p class="tb2-hint tb2-err" id="tb2CardMailBad" hidden>This doesn't look like an email address (name@school.in): not used until it does.</p>` +
+    `<label class="tb2-lab">Website<input type="text" id="tb2CardWeb" maxlength="100" value="${esc(ctx.card_web || "")}" placeholder="www.school.in"${dis}></label><p class="tb2-hint tb2-err" id="tb2CardWebBad" hidden>This doesn't look like a website (www.school.in): not used until it does.</p>` +
+    `<p class="tb2-hint">Email and website are optional; QR codes with the school's details use them.</p>`;
   h += `<h3>Colours</h3><div class="tb2-colors"><label>Colour 1<input type="color" value="${esc(s.c1)}" disabled title="Change it in Schools (card colour)"></label><label>Colour 2<input type="color" id="tb2C2" value="${esc(s.c2)}"${dis}></label><label>Colour 3<input type="color" id="tb2C3" value="${esc(s.c3)}"${dis}></label></div>`;
   h += `<div class="tb2-row" style="margin-top:6px"><button type="button" class="tb2-btn" id="tb2Suggest"${dis || (E.imgOk(b.logo) ? "" : " disabled")}>Suggest from the logo</button></div>`;
   if (!s.colorsSet) h += `<p class="tb2-hint">Not chosen yet: shades of colour 1 are used.</p>`;
@@ -339,6 +343,9 @@ function wireBrand() {
     const CT = { tb2CardName: ["card_name", "name", "school_name"], tb2CardAddr: ["card_addr", "addr", "address"], tb2CardTel: ["card_tel", "tel", "contact"] }[e.target.id];
     if (CT) { const b = brandCache[previewCode]; if (!b) return; const v = e.target.value.replace(/\s+/g, " "); preview.cardText = Object.assign({}, preview.cardText, { [CT[0]]: v.trim() });
       preview[CT[1]] = v.trim() || b[CT[2]] || ""; brandChanged(); redrawCardOnly(); markBrandSave(); }
+    const MW = { tb2CardMail: ["card_mail", "mail", MAIL_RE], tb2CardWeb: ["card_web", "web", WEB_RE] }[e.target.id];   // Q1: email / website, used only when they look right
+    if (MW) { if (!brandCache[previewCode]) return; const v = e.target.value.trim(), okv = !v || MW[2].test(v); const bad = $(e.target.id + "Bad"); if (bad) bad.hidden = okv; if (!okv) return;
+      preview.cardText = Object.assign({}, preview.cardText, { [MW[0]]: v }); preview[MW[1]] = v; brandChanged(); redrawCardOnly(); markBrandSave(); }
     if (e.target.id === "tb2Short") { preview.short = e.target.value.replace(/[^A-Za-z0-9 .&'\-]/g, "").slice(0, 8); brandChanged(); redrawCardOnly(); markBrandSave(); }
   });
   box.addEventListener("change", async e => {
@@ -352,6 +359,7 @@ function wireBrand() {
       if (c[0]) preview.c2 = c[0]; if (c[1]) preview.c3 = c[1]; preview.colorsSet = true; brandChanged(); draw(); brandPanel(); }
   });
 }
+const MAIL_RE = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/, WEB_RE = /^(https?:\/\/)?[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+(\/[^\s]*)?$/;   // Q1: as the server checks them
 function markBrandSave() { const b = $("tb2BrandSave"); if (b && brandCache[previewCode] && brandCache[previewCode].can_edit) b.disabled = false; }
 let brandSaving = false;
 async function saveBrand() {
@@ -360,13 +368,13 @@ async function saveBrand() {
   brandSaving = true; const code = previewCode, pend = Object.assign({}, brandPend[code] || {});
   const tok = busy("Saving the school's details…");
   const ct3 = preview.cardText || {};
-  const body = { action: "saveSchoolBrandV2", school: code, c2: preview.c2, c3: preview.c3, short_name: preview.short, field_map: fm, card_name: ct3.card_name || "", card_addr: ct3.card_addr || "", card_tel: ct3.card_tel || "" };
+  const body = { action: "saveSchoolBrandV2", school: code, c2: preview.c2, c3: preview.c3, short_name: preview.short, field_map: fm, card_name: ct3.card_name || "", card_addr: ct3.card_addr || "", card_tel: ct3.card_tel || "", card_mail: ct3.card_mail || "", card_web: ct3.card_web || "" };
   if (pend.sign) body.sign = pend.sign;
   let res; try { res = await apiPost(body); if (res && !res.error && !res.auth_error && pend.logo) res = await apiPost({ action: "setSchoolLogoV2", school: code, logo: pend.logo }); } catch (e) { res = { error: NET_ERR }; }
   brandSaving = false; busyDone(tok);
   if (!res || res.error || res.auth_error) return failRetry("The design is saved, but the school's details are not", (res && (res.error || res.message)) || NET_ERR, saveBrand);
   if (pend.logo) b.logo = pend.logo; if (pend.sign) b.brand.sign = pend.sign; delete brandPend[code];
-  Object.assign(b.brand, { c2: preview.c2, c3: preview.c3, short_name: preview.short, field_map: JSON.parse(JSON.stringify(fm)), card_name: ct3.card_name || "", card_addr: ct3.card_addr || "", card_tel: ct3.card_tel || "" });
+  Object.assign(b.brand, { c2: preview.c2, c3: preview.c3, short_name: preview.short, field_map: JSON.parse(JSON.stringify(fm)), card_name: ct3.card_name || "", card_addr: ct3.card_addr || "", card_tel: ct3.card_tel || "", card_mail: ct3.card_mail || "", card_web: ct3.card_web || "" });
   brandDirty = false; preview.guessed = {}; toast(`School details saved for ${preview.name || "the school"}`, "success"); refreshPreview(); brandPanel(); matchBar();
 }
 // a picture from this computer -> (white made see-through) -> PNG -> Cloudinary -> saved for the school
@@ -468,6 +476,7 @@ function fieldsPanel() {
 function layers() {
   $("tb2Layers").innerHTML = objs().slice().reverse().map(o => `<div class="tb2-lay${selIds.includes(o.id) ? " on" : ""}${o.g ? " in-group" : ""}" data-id="${esc(o.id)}" draggable="true" title="Drag to change the order · double-click the name to rename">${ic("grip-vertical")}${ic(TYPE_ICON[o.type] || "square")}<span class="tb2-layname">${esc(o.name || o.type)}</span>${o.g ? '<small class="tb2-gtag" title="In a group">G</small>' : ""}` +
     `<button type="button" data-up="${esc(o.id)}" title="Bring forward" aria-label="Bring ${esc(o.name || o.type)} forward">${ic("chevron-up")}</button>` +
+    (o.bg ? `<span class="tb2-bgtag" title="Part of the background">BG</span>` : "") +
     `<button type="button" data-lock="${esc(o.id)}" class="${o.locked ? "" : "off"}" title="Lock" aria-label="Lock ${esc(o.name || o.type)}" aria-pressed="${!!o.locked}">${ic("lock")}</button>` +
     `<button type="button" data-eye="${esc(o.id)}" class="${o.hidden ? "off" : ""}" title="Show / hide" aria-label="Show or hide ${esc(o.name || o.type)}" aria-pressed="${!o.hidden}">${ic("eye")}</button></div>`).join("");
 }
@@ -488,8 +497,9 @@ function overlays(r, sc, k) {
     if (i.empty === true) ov += `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" fill="#f59f00" fill-opacity=".10" stroke="#f08c00" stroke-width="${1.1 / k}" stroke-dasharray="${2 / k} ${2 / k}"/>`;
     if (Array.isArray(i.empty)) i.empty.forEach(b => { ov += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="#f59f00" fill-opacity=".10" stroke="#f08c00" stroke-width="${1.1 / k}" stroke-dasharray="${2 / k} ${2 / k}"/>`; });
   }
-  for (const id of selIds) { const i = r.info[id]; if (!i) continue; ov += `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" fill="none" stroke="#1f6feb" stroke-width="${1.6 / k}"/>`;
-    const o = byId(id);
+  for (const id of selIds) { const i = r.info[id]; if (!i) continue; const o = byId(id);
+    if (!i.path) ov += `<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.h}" fill="none" stroke="#1f6feb" stroke-width="${1.6 / k}"/>`;   // I2b: a curve over the whole card shows its own outline instead
+    if (selIds.length === 1 && o) ov += gradGuide(o, i, k);
     if (selIds.length === 1 && !i.path && o && !o.locked) {
       const hs = o.type === "rows" ? ["e", "w"] : o.type === "qr" ? ["nw", "ne", "se", "sw"] : ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
       const at = { nw: [0, 0], n: [.5, 0], ne: [1, 0], e: [1, .5], se: [1, 1], s: [.5, 1], sw: [0, 1], w: [0, .5] };
@@ -535,7 +545,7 @@ function layout() {
   const stage = $("tb2Stage"); stage.style.width = Math.floor(W + 2 * padX) + "px"; stage.style.height = Math.floor(H + 2 * padY) + "px";
   const brd = $("tb2Board"); brd.style.left = padX + "px"; brd.style.top = padY + "px";
   const svg = $("tb2Card");
-  if (svg) { svg.setAttribute("width", W); svg.setAttribute("height", H); svg.style.borderRadius = (2.5 * S) + "px"; if (lastRender) svg.lastElementChild.innerHTML = overlays(lastRender, scene(), S); }
+  if (svg) { svg.setAttribute("width", W); svg.setAttribute("height", H); svg.style.borderRadius = (2.5 * S) + "px"; if (lastRender) { svg.lastElementChild.innerHTML = overlays(lastRender, scene(), S); markSelected(); } }
   quickBar();
   const cur = $("tb2ZoomCur"); if (cur) cur.textContent = Math.round(S / PX_MM * 100) + "%";
   rulers();
@@ -548,14 +558,38 @@ function zoomTo(ns, cx, cy) {
   b.scrollLeft = mx * S + padX - cx; b.scrollTop = my * S + padY - cy; rulers();
 }
 function fitCard() { fitMode = true; layout(); const b = $("tb2Bench"); b.scrollLeft = 0; b.scrollTop = 0; rulers(); }
+// I2a: a font the page hasn't got yet is loaded; the card is drawn again once it has arrived (text is measured with it)
+const fontsAsked = new Set(), fontsBad = new Set();
+// I2b: a font that never arrives is listed in the checks (the card would show and print another font)
+function ensureFonts() { if (!design || !E.loadFonts) return; const need = E.fontsUsed(design).filter(f => !fontsAsked.has(f)); if (!need.length) return;
+  need.forEach(f => fontsAsked.add(f)); E.loadFonts(need).then(n => { const bad = E.fontsFailed ? E.fontsFailed(need) : []; let ch = false;
+    need.forEach(f => { const was = fontsBad.has(f); if (bad.includes(f)) fontsBad.add(f); else fontsBad.delete(f); if (was !== fontsBad.has(f)) ch = true; });
+    if ((n || ch) && design) draw(); }); }
 function draw() {
+  ensureFonts();
   const sc = scene(), smp = samples[sIdx] || samples[0];
   const r = E.render(sc, pv(), smp, { k: "ed", edit: true, names: showNames }); lastRender = r; lastInfo = r.info;
   if (fitMode) S = fitScale();
   $("tb2Board").innerHTML = `<svg id="tb2Card" viewBox="0 0 ${sc.w} ${sc.h}" width="${sc.w * S}" height="${sc.h * S}" style="background:#fff" role="img" aria-label="Card, ${side} side"><g>${r.svg}</g><g class="tb2-ov">${overlays(r, sc, S)}</g></svg>`;
-  markLocked(); layout(); panels(); layers(); fieldsPanel(); inspector(); checks(); matchBar(); colorsPanel(); quickBar();
+  markLocked(); layout(); panels(); layers(); fieldsPanel(); inspector(); checks(); matchBar(); colorsPanel(); quickBar(); bgButton(); footFont();
 }
-function markLocked() { const svg = $("tb2Card"); if (!svg) return; objs().forEach(o => { if (!o.locked) return; svg.querySelectorAll(`[data-id="${o.id}"]`).forEach(g => g.classList.add("is-locked")); }); }
+function markLocked() { const svg = $("tb2Card"); if (!svg) return; objs().forEach(o => { if (!o.locked) return; svg.querySelectorAll(`[data-id="${o.id}"]`).forEach(g => g.classList.add("is-locked")); }); markSelected(); }
+// I2b: a copy of the selected object drawn as a tint + moving dashed outline along its own shape (a background wave shows as the wave, not the whole card)
+function markSelected() { const svg = $("tb2Card"); if (!svg || !svg.firstElementChild || !svg.lastElementChild) return; svg.querySelectorAll(".tb2-selcopy").forEach(x => x.remove());
+  if (!selIds.length || selIds.length > 20) return; const card = svg.firstElementChild; let h = "";
+  selIds.forEach(id => card.querySelectorAll(`[data-id="${String(id).replace(/["\\]/g, "")}"]`).forEach(el => { let m = el.outerHTML, p = el.parentElement;
+    while (p && p !== card) { const t = p.getAttribute && p.getAttribute("transform"); if (t) m = `<g transform="${t}">${m}</g>`; p = p.parentElement; }
+    h += m; }));
+  if (h) svg.lastElementChild.insertAdjacentHTML("afterbegin", `<g class="tb2-selcopy" pointer-events="none" aria-hidden="true"><g class="tint">${h}</g><g class="line">${h}</g></g>`); }
+// the direction and colours of a selected gradient, drawn over its box (where each colour sits)
+function gradGuide(o, i, k) { const g = typeof o.fill === "string" && gparse(o.fill); if (!g || !i || i.path) return ""; let h = "";
+  const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r="${4 / k}" fill="${esc(E.col(c, pv()))}" stroke="#fff" stroke-width="${1.6 / k}"/><circle cx="${x}" cy="${y}" r="${5 / k}" fill="none" stroke="#1f6feb" stroke-width="${1 / k}"/>`;
+  if (g.type === "lin") { const r = g.angle * Math.PI / 180, dx = Math.cos(r), dy = Math.sin(r), cx = i.x + i.w / 2, cy = i.y + i.h / 2;
+    const P = t => [cx + (t - .5) * dx * i.w, cy + (t - .5) * dy * i.h]; const [ax, ay] = P(0), [bx, by] = P(1);
+    h += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#1f6feb" stroke-width="${1.2 / k}" stroke-dasharray="${3 / k} ${2 / k}"/>` + g.stops.map(t => { const [x, y] = P(t.p / 100); return dot(x, y, t.c); }).join(""); }
+  else { const cx = i.x + i.w * g.cx, cy = i.y + i.h * g.cy; h += `<ellipse cx="${cx}" cy="${cy}" rx="${i.w * g.r}" ry="${i.h * g.r}" fill="none" stroke="#1f6feb" stroke-width="${1.2 / k}" stroke-dasharray="${3 / k} ${2 / k}"/>` +
+    g.stops.map(t => dot(cx + i.w * g.r * t.p / 100, cy, t.c)).join(""); }
+  return `<g class="tb2-gguide" pointer-events="none">${h}</g>`; }
 function redrawCardOnly() { const r = E.render(scene(), pv(), samples[sIdx] || samples[0], { k: "ed", edit: true, names: showNames }); lastRender = r; lastInfo = r.info; const svg = $("tb2Card"); if (svg) { svg.firstElementChild.innerHTML = r.svg; svg.lastElementChild.innerHTML = overlays(r, scene(), S); markLocked(); } checks(); layers(); fieldsPanel(); matchBar(); }
 function rulers() {
   const b = $("tb2Bench"), top = $("tb2RulTop"), left = $("tb2RulLeft"); if (!b || !top) return;
@@ -595,11 +629,13 @@ const F = (lbl, key, o, type = "number", step = .1) => `<label class="tb2-lab">$
 function colName(v) { if (/^(lin|rad):/.test(v)) return "Gradient from school colours"; if (v.startsWith("pat:")) return "Pattern"; if (v.startsWith("@mix:")) return "Blend of school colours"; const m = /^@c(\d)([+-]\d+)?(!)?$/.exec(v); if (m) return `School colour ${m[1]}${m[2] ? (+m[2] > 0 ? " lighter" : " darker") : ""}${m[3] ? " (kept readable)" : ""}`; return "Fixed colour"; }
 /* ---------- colours (T1b.2): one picker for every colour on the card ---------- */
 const BASIC = ["#000000", "#111111", "#444444", "#777777", "#bbbbbb", "#ffffff", "#c92a2a", "#e8590c", "#f59f00", "#fcc419", "#2f9e44", "#0b7285", "#1971c2", "#1b2a6b", "#5f3dc4", "#a61e4d", "#8d5524", "#f4e3c1"];
-const isGrad = v => /^(lin|rad|pat):/.test(String(v || ""));
+const isGrad = v => /^(lin|rad|mlin|mrad|pat):/.test(String(v || ""));
 const isHex = v => /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(v || ""));
 function cssCol(v) { v = String(v || ""); if (!v) return "transparent";
   if (v.startsWith("lin:")) { const [, a, c1, c2] = v.split(":"); return `linear-gradient(${(+a + 90)}deg, ${E.col(c1, pv())}, ${E.col(c2, pv())})`; }
   if (v.startsWith("rad:")) { const [, c1, c2] = v.split(":"); return `radial-gradient(${E.col(c1, pv())}, ${E.col(c2, pv())})`; }
+  if (v.startsWith("mlin:") || v.startsWith("mrad:")) { const g = gparse(v), st = g.stops.map(t => `${E.col(t.c, pv())} ${t.p}%`).join(", ");   // I2a
+    return g.type === "lin" ? `linear-gradient(${g.angle + 90}deg, ${st})` : `radial-gradient(${st})`; }
   if (v.startsWith("pat:")) return E.col(v.split(":")[2], pv());
   return E.col(v, pv()) || "#000"; }
 function colLabel(v) { if (!v) return "None"; if (isHex(v)) return v.length === 9 ? `${v.slice(0, 7).toUpperCase()} · ${Math.round(parseInt(v.slice(7), 16) / 2.55)}%` : v.toUpperCase(); return colName(v); }
@@ -614,10 +650,11 @@ function designColours() {
     colourTokens(v).forEach(t => { n[t] = (n[t] || 0) + 1; }); }));
   return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([v, c]) => ({ v, c }));
 }
-function colourTokens(v) { if (v.startsWith("lin:")) { const p = v.split(":"); return [p[2], p[3]]; } if (v.startsWith("rad:")) { const p = v.split(":"); return [p[1], p[2]]; } if (v.startsWith("pat:")) return [v.split(":")[2]]; return [v]; }
+function colourTokens(v) { if (v.startsWith("mlin:") || v.startsWith("mrad:")) return gparse(v).stops.map(t => t.c); if (v.startsWith("lin:")) { const p = v.split(":"); return [p[2], p[3]]; } if (v.startsWith("rad:")) { const p = v.split(":"); return [p[1], p[2]]; } if (v.startsWith("pat:")) return [v.split(":")[2]]; return [v]; }
 function swapColour(v, from, to) {
   if (v === from) return to; if (isGrad(to)) return v;
   if (v.startsWith("lin:")) { const p = v.split(":"); if (p[2] === from) p[2] = to; if (p[3] === from) p[3] = to; return p.join(":"); }
+  if (v.startsWith("mlin:") || v.startsWith("mrad:")) { if (/^@mix/.test(to)) return v; const g = gparse(v); g.stops.forEach(t => { if (t.c === from) t.c = to; }); return gbuild(g); }   // I2a
   if (v.startsWith("rad:")) { const p = v.split(":"); if (p[1] === from) p[1] = to; if (p[2] === from) p[2] = to; return p.join(":"); }
   if (v.startsWith("pat:")) { const p = v.split(":"); if (p[2] === from) p[2] = to; return p.join(":"); }
   return v; }
@@ -738,7 +775,7 @@ function headerPresets() {
 }
 function footerOf(list) { const H = design.h; return list.map(o0 => { const o = JSON.parse(JSON.stringify(o0)); o.y = +(H - o.y - o.h).toFixed(3);
   if (o.type === "shape") { if (o.flipY) delete o.flipY; else o.flipY = true; }
-  if (typeof o.fill === "string" && o.fill.startsWith("lin:")) { const p = o.fill.split(":"); p[1] = String((360 - +p[1]) % 360); o.fill = p.join(":"); }
+  if (typeof o.fill === "string" && (o.fill.startsWith("lin:") || o.fill.startsWith("mlin:"))) { const p = o.fill.split(":"); p[1] = String((360 - +p[1]) % 360); o.fill = p.join(":"); }
   return o; }); }
 const PATTERNS = [["dots", "Dots"], ["stripes", "Stripes"], ["lines", "Lines"], ["grid", "Grid"], ["checks", "Checks"], ["waves", "Waves"], ["guilloche", "Security lines"]];
 // a small scene around one object, for the tiles
@@ -829,13 +866,31 @@ function lookSection(o) {
   h += `<p class="tb2-hint" style="margin-top:8px">On printed cards</p><div class="tb2-seg">${[["0", "Print it"], ["1", "Don't print (screen and proof only)"]].map(([v, l]) => `<button type="button" data-np="${v}" aria-pressed="${(o.noPrint ? "1" : "0") === v}">${l}</button>`).join("")}</div>`;
   return h;
 }
+// I2a: the font list in groups, each with the common font it stands in for
+function fontOpts(cur) { const seen = new Set(), opt = f => { seen.add(f); return `<option value="${esc(f)}" ${cur === f ? "selected" : ""}>${esc(f)}${E.FONT_LIKE && E.FONT_LIKE[f] ? ` (≈ ${esc(E.FONT_LIKE[f])})` : ""}</option>`; };
+  let h = (E.FONT_GROUPS || []).map(([g, fs]) => `<optgroup label="${esc(g)}">${fs.filter(f => E.FONTS.includes(f)).map(opt).join("")}</optgroup>`).join("");
+  const rest = E.FONTS.filter(f => !seen.has(f)); if (rest.length) h += rest.map(opt).join(""); return h; }
 const FILL_TYPES = ["rect", "path", "ellipse", "burst", "splash", "rays", "shape"], BORDER_TYPES = ["rect", "path", "ellipse", "burst", "splash", "shape"];
-function gparse(v) { v = String(v || ""); if (v.startsWith("lin:")) { const p = v.split(":"); return { type: "lin", angle: +p[1] || 0, a: p[2], b: p[3] }; } if (v.startsWith("rad:")) { const p = v.split(":"); return { type: "rad", angle: 90, a: p[1], b: p[2] }; } return null; }
-const gbuild = g => g.type === "rad" ? `rad:${g.a}:${g.b}` : `lin:${Math.round(((g.angle % 360) + 360) % 360)}:${g.a}:${g.b}`;
+// a gradient as { type lin/rad, angle, cx cy r (round), stops [{ c colour, p 0-100 }] }; a and b = first / last colour (I2a: 2-8 colours)
+function gparse(v) { v = String(v || ""); let g = null;
+  if (v.startsWith("lin:")) { const p = v.split(":"); g = { type: "lin", angle: +p[1] || 0, cx: .5, cy: .5, r: .5, stops: [{ c: p[2], p: 0 }, { c: p[3], p: 100 }] }; }
+  else if (v.startsWith("rad:")) { const p = v.split(":"); g = { type: "rad", angle: 90, cx: .5, cy: .5, r: .5, stops: [{ c: p[1], p: 0 }, { c: p[2], p: 100 }] }; }
+  else if (v.startsWith("mlin:") || v.startsWith("mrad:")) { const p = v.split(":"), lin = p[0] === "mlin";
+    g = { type: lin ? "lin" : "rad", angle: lin ? +p[1] || 0 : 90, cx: lin ? .5 : +p[1], cy: lin ? .5 : +p[2], r: lin ? .5 : +p[3], stops: p.slice(lin ? 2 : 4).map(t => { const [c, q] = t.split("~"); return { c, p: +q }; }) }; }
+  if (g) { g.a = g.stops[0].c; g.b = g.stops[g.stops.length - 1].c; } return g; }
+const gnum = n => String(+(+n).toFixed(3)).replace(/^0\./, ".");
+function gbuild(g) {
+  const st = (g.stops || [{ c: g.a, p: 0 }, { c: g.b, p: 100 }]).slice(0, 8), ang = Math.round(((g.angle % 360) + 360) % 360);
+  const plain = st.length === 2 && st[0].p === 0 && st[1].p === 100 && (g.type === "lin" || (g.cx === .5 && g.cy === .5 && g.r === .5));
+  if (plain || st.some(t => /^@mix/.test(t.c))) return g.type === "rad" ? `rad:${st[0].c}:${st[st.length - 1].c}` : `lin:${ang}:${st[0].c}:${st[st.length - 1].c}`;   // the old 2-colour form
+  const ss = st.map(t => `${t.c}~${+(Math.max(0, Math.min(100, +t.p || 0))).toFixed(2)}`).join(":");
+  return g.type === "rad" ? `mrad:${gnum(g.cx)}:${gnum(g.cy)}:${gnum(g.r)}:${ss}` : `mlin:${ang}:${ss}`; }
 function fillSection(o) {
   const g = gparse(o.fill), pat = String(o.fill || "").startsWith("pat:");
   let h = `<h2 class="tb2-h3">Fill</h2>` + (o.type === "rays" ? "" : `<div class="tb2-seg">${[["solid", "Solid colour"], ["grad", "Gradient"]].map(([v, l]) => `<button type="button" data-fillmode="${v}" aria-pressed="${(v === "grad") === !!g}">${l}</button>`).join("")}</div>`);
-  if (g) h += `<div class="tb2-g2" style="margin-top:6px">${colorF("From", "@ga", { "@ga": g.a })}${colorF("To", "@gb", { "@gb": g.b })}</div><div class="tb2-seg" style="margin-top:6px">${[["lin", "Straight"], ["rad", "Round"]].map(([v, l]) => `<button type="button" data-gtype="${v}" aria-pressed="${g.type === v}">${l}</button>`).join("")}</div>${g.type === "lin" ? F("Direction °", "gangle", { gangle: g.angle }, "number", 15) : ""}`;
+  if (g) h += `<div class="tb2-gstops" style="margin-top:6px">${g.stops.map((t, i) => `<div class="tb2-gstop">${colorF(i === 0 ? "From" : i === g.stops.length - 1 ? "To" : "Colour " + (i + 1), "@gs" + i, { ["@gs" + i]: t.c })}` +
+      `<label class="tb2-lab">At %<input type="number" min="0" max="100" step="5" data-k="gpos${i}" value="${+(+t.p).toFixed(1)}"></label>${g.stops.length > 2 ? `<button type="button" class="tb2-mini" data-gdel="${i}" title="Remove this colour" aria-label="Remove colour ${i + 1}">×</button>` : ""}</div>`).join("")}` +
+      `${g.stops.length < 8 ? `<button type="button" class="tb2-mini" data-gadd="1">+ Add a colour</button>` : ""}</div><div class="tb2-seg" style="margin-top:6px">${[["lin", "Straight"], ["rad", "Round"]].map(([v, l]) => `<button type="button" data-gtype="${v}" aria-pressed="${g.type === v}">${l}</button>`).join("")}</div>${g.type === "lin" ? F("Direction °", "gangle", { gangle: g.angle }, "number", 15) : ""}`;
   else h += `<div class="tb2-g2" style="margin-top:6px">${colorF(pat ? "Pattern colour" : "Colour", pat ? "@pat" : "fill", pat ? { "@pat": String(o.fill).split(":")[2] } : o)}</div>`;
   if (o.type === "rect") h += F("Corner mm", "r", o, "number", .1);
   if (BORDER_TYPES.includes(o.type)) { const bk = !o.stroke || !o.strokeW ? "none" : o.dashed ? "dashed" : "solid";
@@ -863,7 +918,9 @@ function inspector() {
     el.innerHTML = `${head(selIds.length + " selected")}${first ? colorF("Colour of all selected", "@main", { "@main": first[MAIN_COL[first.type]] }) : ""}<p class="tb2-hint">Use the align and distribute buttons above the card. "Align to selection" lines them up with each other; "Align to card" or "safe zone" centres them on the card. Right-click for order, group${grp ? " / ungroup" : ""}, copy and more.</p>`; return; }
   const o = byId(selIds[0]); if (!o) { el.innerHTML = ""; return; } const i = lastInfo[o.id] || {};
   let h = head(esc(o.name || o.type));
-  if (o.x != null) h += `<div class="tb2-g2">${F("X mm", "x", o)}${F("Y mm", "y", o)}${F(o.type === "rows" ? "Width mm" : "W mm", "w", o)}${o.type !== "rows" ? F("H mm", "h", o) : ""}${o.type !== "rows" ? F("Rotation °", "rot", { rot: o.rot || 0 }, "number", 15) : ""}</div>`;
+  if (o.x != null) h += `<div class="tb2-g2">${F("X mm", "x", o)}${F("Y mm", "y", o)}${F(o.type === "rows" ? "Width mm" : "W mm", "w", o)}${o.type !== "rows" ? F("H mm", "h", o) : ""}${o.type !== "rows" ? F("Rotation °", "rot", { rot: o.rot || 0 }, "number", 15) : ""}${o.type !== "rows" ? F("Slant °", "skewDeg", { skewDeg: o.skew || 0 }, "number", 5) : ""}</div>`;
+  if (o.clipD) h += `<p class="tb2-hint">Cut to a shape (it came with an imported design). <button type="button" class="tb2-mini" data-unclip="1">Remove the cut</button></p>`;   // I2a
+  if (BG_TYPES.includes(o.type) && !o.bind) h += `<label class="tb2-tog" title="Locked and unlocked together with the Background button below the card"><input type="checkbox" data-k="bgOn" ${bgIds().includes(o.id) ? "checked" : ""}> Part of the background</label>`;   // I2b
   if (o.type === "text") {
     const own = preview.real ? preview.fields.map(f => "f_" + E.normF(f)).filter(m => !E.MEANINGS[kind()].some(q => E.fieldFor(preview, q) && "f_" + E.normF(E.fieldFor(preview, q)) === m)) : [];
     const bindOpts = [["", "Fixed text"], ["brand:name", "School name"], ["brand:addr", "School address"], ["brand:tel", "School phone"], ["brand:session", "Session (automatic)"],
@@ -873,7 +930,7 @@ function inspector() {
     if (!o.bind) h += F("Text", "text", o, "text");
     if (o.showIf) h += `<p class="tb2-hint">Shown only for schools that have ${esc(E.meanLabel(o.showIf, preview))}.</p>`;
     h += `<div class="tb2-g2" style="margin-top:6px">${F("Before the value", "prefix", o, "text")}<label class="tb2-lab">Case<select data-k="upper"><option value="">As typed</option><option value="1" ${o.upper ? "selected" : ""}>UPPERCASE</option></select></label></div>`;
-    h += `<h2 class="tb2-h3">Text</h2><div class="tb2-g2"><label class="tb2-lab">Font<select data-k="font">${E.FONTS.map(f => `<option ${o.font === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>${F("Size mm", "size", o)}<label class="tb2-lab">Weight<select data-k="weight">${[400, 500, 600, 700].map(w => `<option ${+o.weight === w ? "selected" : ""}>${w}</option>`).join("")}</select></label>${F("Width %", "stretch", o, "number", 1)}${colorF("Colour", "color", o)}${F("Outline mm", "outline", o, "number", .05)}${o.outline ? colorF("Outline colour", "outlineColor", o) : ""}</div>`;
+    h += `<h2 class="tb2-h3">Text</h2><div class="tb2-g2"><label class="tb2-lab">Font<select data-k="font">${fontOpts(o.font)}</select></label>${F("Size mm", "size", o)}<label class="tb2-lab">Weight<select data-k="weight">${[400, 500, 600, 700].map(w => `<option ${+o.weight === w ? "selected" : ""}>${w}</option>`).join("")}</select></label>${F("Width %", "stretch", o, "number", 1)}${colorF("Colour", "color", o)}${F("Outline mm", "outline", o, "number", .05)}${o.outline ? colorF("Outline colour", "outlineColor", o) : ""}</div>`;
     h += `<p class="tb2-hint" style="margin-top:8px">Alignment</p><div class="tb2-seg">${[["l", "align-left", "left"], ["c", "align-center", "centre"], ["r", "align-right", "right"]].map(([v, n, l]) => `<button type="button" data-set="align" data-v="${v}" aria-pressed="${o.align === v}" aria-label="Align ${l}">${ic(n)}</button>`).join("")}</div>`;
     h += `<h2 class="tb2-h3">Long text</h2><label class="tb2-tog"><input type="checkbox" data-k="fitOn" ${o.fit ? "checked" : ""}> Shrink long text</label>${o.fit ? F("Smallest %", "fitPct", { fitPct: Math.round(o.fit * 100) }, "number", 5) : ""}${F("Lines", "lines", { lines: o.lines || 1 }, "number", 1)}`;
     if (i.shrunk) h += `<p class="tb2-hint">This sample: shrunk to ${i.shrunk}%.</p>`;
@@ -884,7 +941,7 @@ function inspector() {
   if (o.type === "rows") {
     h += `<h2 class="tb2-h3">Rows</h2>` + o.rows.map((m, ix) => `<div class="tb2-lay"><span>${esc((o.labels && o.labels[m]) || E.meanLabel(m, preview))}</span><button type="button" data-rup="${ix}" aria-label="Move up">${ic("chevron-up")}</button><button type="button" data-rdel="${ix}" aria-label="Remove row">${ic("x")}</button></div>`).join("");
     h += `<h2 class="tb2-h3">Label and value</h2><p class="tb2-hint">Label position</p><div class="tb2-seg" style="flex-wrap:wrap">${[["colon", "Right on :"], ["column", "Column"], ["inline", "Inline"], ["above", "Above"]].map(([v, l]) => `<button type="button" data-set="layout" data-v="${v}" aria-pressed="${o.layout === v}">${l}</button>`).join("")}</div>`;
-    h += `<div class="tb2-g2" style="margin-top:6px">${F("Label width mm", "labelW", o)}${F("Size mm", "size", o)}${colorF("Label colour", "labelColor", o)}${colorF("Value colour", "valueColor", o)}${F("Max lines", "lines", o, "number", 1)}<label class="tb2-lab">Font<select data-k="font">${E.FONTS.map(f => `<option ${o.font === f ? "selected" : ""}>${f}</option>`).join("")}</select></label></div>`;
+    h += `<div class="tb2-g2" style="margin-top:6px">${F("Label width mm", "labelW", o)}${F("Size mm", "size", o)}${colorF("Label colour", "labelColor", o)}${colorF("Value colour", "valueColor", o)}${F("Max lines", "lines", o, "number", 1)}<label class="tb2-lab">Font<select data-k="font">${fontOpts(o.font)}</select></label></div>`;
     h += `<label class="tb2-tog"><input type="checkbox" data-k="hang" ${o.hang ? "checked" : ""}> Hanging indent (wrapped lines start under the value)</label><label class="tb2-tog"><input type="checkbox" data-k="upper" ${o.upper ? "checked" : ""}> Values in UPPERCASE</label>`;
     h += `<p class="tb2-hint">Row style</p><div class="tb2-seg">${[["plain", "Plain"], ["icon", "Icon"], ["bar", "Bars"]].map(([v, l]) => `<button type="button" data-set="style" data-v="${v}" aria-pressed="${o.style === v}">${l}</button>`).join("")}</div><label class="tb2-tog"><input type="checkbox" data-k="sepOn" ${o.sep === "dotted" ? "checked" : ""}> Dotted line between rows</label>`;
     h += `<p class="tb2-hint">An empty detail keeps its row (blank space), so it is noticed. Rows never move up by themselves.</p>`;
@@ -913,7 +970,7 @@ function inspector() {
     h += `<h2 class="tb2-h3">Word under the signature</h2><label class="tb2-lab">Text<input type="text" data-k="label" maxlength="60" value="${esc(lt)}" placeholder="(none)"></label>` +
       `<div class="tb2-chips">${["Principal", "Principal Sign", "Headmaster", "Director", "Authorised Signatory"].map(t => `<button type="button" data-signlab="${esc(t)}">${esc(t)}</button>`).join("")}<button type="button" data-signlab="">None</button></div>` +
       (lt ? `<div class="tb2-g2" style="margin-top:6px">${colorF("Colour", "color", { color: o.color || (dflt ? "#3b2bb5" : "@c1-20") })}${F("Size mm", "size", { size: o.size || (dflt ? 2.5 : 1.6) }, "number", .1)}</div>` +
-        `<label class="tb2-lab">Font<select data-k="font">${E.FONTS.map(f => `<option ${(o.font || (dflt ? "Tinos" : "Arimo")) === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>` +
+        `<label class="tb2-lab">Font<select data-k="font">${fontOpts(o.font || (dflt ? "Tinos" : "Arimo"))}</select></label>` +
         `<div class="tb2-row"><label class="tb2-tog"><input type="checkbox" data-k="signBold" ${(o.weight || 700) >= 600 ? "checked" : ""}> Bold</label><label class="tb2-tog"><input type="checkbox" data-k="italic" ${(o.italic != null ? o.italic : dflt) ? "checked" : ""}> Italic</label></div>` : "");
   }
   if (o.type === "shape") h += `<h2 class="tb2-h3">Shape</h2><label class="tb2-lab">Shape<select data-k="form">${Object.entries(FORM_NAMES).map(([k, n]) => `<option value="${k}" ${o.form === k ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>` +
@@ -925,25 +982,68 @@ function inspector() {
       `<p class="tb2-hint" style="margin-top:8px">Fit</p><div class="tb2-seg">${[["fill", "Fill (crop)"], ["fit", "Whole picture"], ["stretch", "Stretch"]].map(([v, l]) => `<button type="button" data-set="imgFit" data-v="${v}" aria-pressed="${(o.imgFit || "fill") === v}">${l}</button>`).join("")}</div>` +
       `<p class="tb2-hint" style="margin-top:8px">Picture in a shape</p><div class="tb2-shapes">${PHOTO_SHAPES.map(([v, l]) => `<button type="button" data-set="shape" data-v="${v}" aria-pressed="${(o.shape || "rect") === v}" title="${l}"><svg viewBox="-1 -1 22 26" aria-hidden="true">${E.photoShape(v, 0, 0, 20, 24).replace("/>", ' fill="currentColor"/>')}</svg><span>${l}</span></button>`).join("")}</div>`; }
   if (o.type === "text") h += `<label class="tb2-tog"><input type="checkbox" data-k="repeat" ${o.repeat ? "checked" : ""}> Repeat to fill the width (security micro-text line)</label>`;
-  if (o.type === "qr") h += `<h2 class="tb2-h3">QR code</h2><p class="tb2-hint">A sample code for now. What it contains comes in a later update.</p>`;
+  if (o.type === "qr") h += qrSection(o, i);   // Q1
   h += lookSection(o);
   h += `<div class="tb2-row" style="margin-top:14px"><button type="button" class="tb2-btn" id="tb2Dup">Duplicate</button><button type="button" class="tb2-btn tb2-btn--danger" id="tb2Del">Delete</button></div>`;
   el.innerHTML = h; if (uploading) upState(uploading, "Uploading…");
 }
 
+/* ---------- Q1: what a QR holds ---------- */
+const QR_SCHOOL_LINES = [["brand:name", "School name"], ["brand:addr", "School address"], ["brand:tel", "School phone"], ["brand:mail", "School email"], ["brand:web", "School website"], ["brand:session", "Session"]];
+const qrHoldName = (h, staff) => ({ school: "School details", student: staff ? "Staff + school details" : "Student + school details", id: staff ? "Employee ID only" : "Student ID only", custom: "Choose the lines" })[h] || h;
+function qrPersonLines() {   // this card type's details and the school's own fields: [key, label, blocked]
+  const own = preview.real ? (preview.fields || []).map(f => "f_" + E.normF(f)).filter(m => !E.MEANINGS[kind()].some(q => E.fieldFor(preview, q) && "f_" + E.normF(E.fieldFor(preview, q)) === m)) : [];
+  return E.MEANINGS[kind()].map(m => [m, E.MEAN[m]]).concat(own.map(m => [m, E.meanLabel(m, preview)])).map(([k, l]) => [k, l, E.QR_BLOCK.test(k) || E.QR_BLOCK.test(E.fieldFor(preview, k) || l)]);
+}
+const qrSensitive = (k, l) => ["phone", "address", "dob", "father_name", "mother_name", "blood_group"].includes(k) || E.QR_SENSITIVE.test(l);
+function qrMeter(q) {
+  if (!q) return "";
+  if (q.empty) return `<p class="tb2-hint tb2-err">Nothing to put in it for this ${kind() === "staff" ? "person" : "student"}: tick some lines, or fill in the school's details (School panel).</p>`;
+  if (q.over) return `<p class="tb2-hint tb2-err">Too much for one QR code: untick some lines.</p>`;
+  const st = q.mod >= .33 ? "good size" : q.mod >= .25 ? "<b>small</b>: scan a printed card to be sure" : "<b>too dense to scan</b>: make it bigger or hold fewer lines";
+  return `<p class="tb2-hint" id="tb2QrMeter">${q.n} × ${q.n} squares, ${q.mod} mm each · ${st}</p>`;
+}
+function qrSection(o, i) {
+  const q = i.qr || {}, staff = kind() === "staff", auto = E.qrShowsStudent(scene().objs) ? "student" : "school", hold = o.qrHold || "auto";
+  let h = `<h2 class="tb2-h3">What the QR holds</h2><label class="tb2-lab"><span class="tb2-sr">What the QR holds</span><select data-k="qrHold">` +
+    [["auto", `Automatic: ${qrHoldName(auto, staff).toLowerCase()} (this side ${auto === "student" ? "shows" : "doesn't show"} ${staff ? "staff" : "student"} details)`], ["school", qrHoldName("school")], ["student", qrHoldName("student", staff)], ["id", qrHoldName("id", staff)], ["custom", qrHoldName("custom")]]
+      .map(([v, l]) => `<option value="${v}" ${hold === v ? "selected" : ""}>${esc(l)}</option>`).join("") + `</select></label>`;
+  if (hold === "custom") {
+    const on = new Set(o.qrFields || []), box = (k, l, blocked, person) => `<label class="tb2-tog${blocked ? " is-off" : ""}"><input type="checkbox" data-k="qrf:${esc(k)}" ${on.has(k) && !blocked ? "checked" : ""}${blocked ? " disabled" : ""}> ${esc(l)}${blocked ? " (never in a QR)" : person && qrSensitive(k, l) ? " ⚠" : ""}</label>`;
+    h += `<p class="tb2-hint" style="margin-top:6px">School</p>` + QR_SCHOOL_LINES.map(([k, l]) => box(k, l, false, false)).join("") +
+      `<p class="tb2-hint" style="margin-top:6px">${staff ? "Staff member" : "Student"}</p>` + qrPersonLines().map(([k, l, b]) => box(k, l, b, true)).join("") +
+      `<p class="tb2-hint">⚠ = private: anyone who scans the card can read it. Lines appear in the order you tick them.</p>`;
+  }
+  h += `<label class="tb2-lab" style="margin-top:6px">Own line (optional)<input type="text" data-k="qrNote" maxlength="120" value="${esc(o.qrNote || "")}" placeholder="If found, please return to the school"></label>`;
+  const lines = q.lines || [], priv = lines.filter(l => l.sensitive);
+  if (lines.some(l => l.masked) || o.qrFull) h += `<label class="tb2-tog"><input type="checkbox" data-k="qrFull" ${o.qrFull ? "checked" : ""}> Mobile number in full (anyone who scans can read it)</label>`;
+  if (priv.length) h += `<p class="tb2-note is-warn">Anyone who scans the card can read: ${esc(priv.map(l => l.label + (l.masked ? " (masked)" : "")).join(", "))}.</p>`;
+  h += `<p class="tb2-hint" style="margin-top:6px">In the QR for this ${staff ? "person" : "student"}:</p><pre class="tb2-qrtext" id="tb2QrText">${esc(q.text || "")}</pre>` + qrMeter(q) +
+    `<p class="tb2-hint">Every card gets its own QR with its own ${staff ? "person's" : "student's"} details when printed. Empty details are left out.</p>`;
+  return h;
+}
+function qrRefresh(o) { const i = lastInfo[o.id] || {}, q = i.qr || {}, t = $("tb2QrText"); if (t) t.textContent = q.text || ""; const m = $("tb2QrMeter"); if (m) m.outerHTML = qrMeter(q) || ""; }
+
 /* ---------- checks before saving ---------- */
 function checks() {
   const L = [], sc = scene();
+  E.fontsUsed(design).filter(f => fontsBad.has(f)).forEach(f => L.push(["", "Font didn't load", `${f}: the card shows another font here. Check the internet and reload the page before printing`]));   // I2b
   if (side === "front" && !design.front.concat(design.back).some(o => o.type === "text" && o.bind === idBind() && !o.hidden)) L.push(["", kind() === "staff" ? "No employee ID on this card" : "No student ID on this card", "Add the ID mark: Data → ID mark"]);
   for (const o of sc.objs) { const i = lastInfo[o.id]; if (!i || o.hidden) continue;
-    if (o.type === "image") { if (i.noSrc) L.push([o.id, "No picture", `${o.name || "Picture"}: upload a picture (Properties)`]);
+    if (o.type === "image") { if (i.lost) L.push([o.id, "Picture lost", `${o.name || "Picture"}: from the imported PDF, not kept (the page was closed before Save). Import again or delete it`]); else if (i.noSrc) L.push([o.id, "No picture", `${o.name || "Picture"}: upload a picture (Properties)`]);
       else { measurePic(o.src); const px = picPx[o.src]; if (px > 0) { const dpi = Math.round(px / (o.w / 25.4)); if (dpi < 200) L.push([o.id, "Picture may print soft", `${o.name || "Picture"}: ${dpi} dpi at this size (300 or more is best)`]); } } }
     if (o.type === "text") { if (i.cut) L.push([o.id, "Text doesn't fit", `${o.name || "Text"}: too long for this student even at ${Math.round((o.fit || 1) * 100)}%`]);
       if (i.size < 1.8 && i.txt) L.push([o.id, "Text too small", `${o.name || "Text"}: ${i.size.toFixed(1)} mm (1.8 mm smallest)`]);
-      if (i.empty) L.push([o.id, "Blank on this card", `${o.name || "Text"} is empty for this student (space kept)`]); }
+      if (i.empty) L.push([o.id, "Blank on this card", `${o.name || "Text"} is empty for this student (space kept)`]);
+      const lacks = E.fontLacks ? E.fontLacks(o.font || "Arimo", (i.txt || "") + (o.bind ? "" : o.text || "")) : []; if (lacks.length) L.push([o.id, "Letters not in the font", `${o.name || "Text"}: ${lacks.join(", ")} letters are drawn by another font. Pick a ${lacks.join(" / ")} font (Hindi / Urdu group)`]); }
     if (o.type === "rows") { if (i.cut && i.cut.length) L.push([o.id, "Row cut off", `${i.cut.join(", ")} needs more lines`]);
       if (i.missing && i.missing.length) L.push([o.id, "Blank on this card", `${i.missing.join(", ")}: empty for this student (space kept)`]);
       if (i.over) L.push([o.id, "Rows too long", "The rows don't fit their space even at the smallest size"]); }
+    if (o.type === "qr" && i.qr) { const q = i.qr;   // Q1
+      if (q.empty) L.push([o.id, "QR holds no data", `${o.name || "QR code"}: nothing to put in it for this ${kind() === "staff" ? "person" : "student"} (Properties → What the QR holds)`]);
+      else if (q.over) L.push([o.id, "Too much for a QR", `${o.name || "QR code"}: untick some lines`]);
+      else if (q.mod < .25) L.push([o.id, "QR too dense", `${o.name || "QR code"}: squares ${q.mod} mm, too small to scan reliably. Make it bigger or hold fewer lines`]);
+      const priv = (q.lines || []).filter(l => l.sensitive); if (priv.length) L.push([o.id, "QR shows private details", `Anyone who scans can read: ${priv.map(l => l.label + (l.masked ? " (masked)" : "")).join(", ")}`]); }
     if (i.flag) L.push([o.id, i.flag, o.name || o.type]);
     if (!i.path && o.type !== "rect" && !(o.op != null && o.op < .3) && (i.x < 2 || i.y < 2 || i.x + i.w > sc.w - 2 || i.y + i.h > sc.h - 2)) L.push([o.id, "Outside the safe zone", `${o.name || o.type} may be trimmed when cutting`]);
   }
@@ -995,7 +1095,7 @@ function quickBar() {
   const B = (a, label, icon, on) => `<button type="button" data-q="${a}" title="${esc(label)}" aria-label="${esc(label)}"${on != null ? ` aria-pressed="${!!on}"` : ""}>${icon}</button>`;
   let h = "";
   if (one && one.type === "text") {
-    h += `<select data-q="font" aria-label="Font" title="Font">${E.FONTS.map(f => `<option ${one.font === f ? "selected" : ""}>${f}</option>`).join("")}</select>` +
+    h += `<select data-q="font" aria-label="Font" title="Font">${fontOpts(one.font)}</select>` +
       B("smaller", "Smaller", "−") + `<span class="tb2-qsize" title="Size in mm">${(+one.size || 0).toFixed(1)}</span>` + B("bigger", "Bigger", "+") +
       B("bold", "Bold", "<b>B</b>", (one.weight || 400) >= 600) + B("italic", "Italic", "<i>I</i>", !!one.italic) +
       B("al", "Align left", ic("align-left"), one.align === "l") + B("ac", "Align centre", ic("align-center"), one.align === "c") + B("ar", "Align right", ic("align-right"), one.align === "r") + `<span class="tb2-qsep"></span>`;
@@ -1028,7 +1128,7 @@ function quickAct(a, el) {
 /* ---------- moving help (T1b.4): smart guides with distances, rubber-band box ---------- */
 let guideState = null, marq = null;
 function toMm(e) { const svg = $("tb2Card"); if (!svg) return { x: 0, y: 0 }; const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / S, y: (e.clientY - r.top) / S }; }
-function redrawOverlays() { const svg = $("tb2Card"); if (svg && lastRender) svg.lastElementChild.innerHTML = overlays(lastRender, scene(), S); }
+function redrawOverlays() { const svg = $("tb2Card"); if (svg && lastRender) { svg.lastElementChild.innerHTML = overlays(lastRender, scene(), S); markSelected(); } }
 // snaps the moving selection to the card (edges, centre, safe line) and to other objects (edges, centres); returns the extra move
 function smartSnap(dr, dx, dy) {
   const boxes = dr.list.map(({ q, x, y }) => { const i = lastInfo[q.id]; return i ? { x: x + dx + (i.x - q.x), y: y + dy + (i.y - q.y), w: i.w, h: i.h } : null; }).filter(Boolean);
@@ -1098,6 +1198,24 @@ function pasteStyle() {
 }
 function group() { const list = selIds.map(byId).filter(Boolean); if (list.length < 2) return toast("Select 2 or more to group"); snap(); const g = newId("g").slice(0, 40); list.forEach(o => { o.g = g; }); draw(); toast(`Grouped ${list.length} objects`); }
 function ungroup() { const list = selIds.map(byId).filter(o => o && o.g); if (!list.length) return toast("Nothing grouped is selected"); snap(); list.forEach(o => { delete o.g; }); draw(); toast("Ungrouped"); }
+/* I2b: THE BACKGROUND. Objects marked bg (or, before any is marked: the run of plain shapes / pictures at the bottom) lock and unlock together.
+   Locked: a click on the card goes to the text and photos above; the background stays editable from Layers or the Colours panel. */
+let bgHinted = false;
+const BG_TYPES = ["rect", "path", "shape", "burst", "splash", "ellipse", "image", "line"];
+function bgIds() { const L = objs(); let ids = L.filter(o => o.bg).map(o => o.id);
+  if (!ids.length) { for (const o of L) { if (!BG_TYPES.includes(o.type) || o.bind) break; ids.push(o.id); } }
+  const gs = new Set(L.filter(o => ids.includes(o.id) && o.g).map(o => o.g)); return L.filter(o => ids.includes(o.id) || (o.g && gs.has(o.g) && BG_TYPES.includes(o.type))).map(o => o.id); }
+function bgLocked() { const ids = bgIds(); return ids.length > 0 && ids.every(id => byId(id) && byId(id).locked); }
+function bgToggle() { const ids = bgIds(); if (!ids.length) return toast("No background found: mark plain shapes as background in Properties"); snap(); const on = !bgLocked();
+  ids.forEach(id => { const o = byId(id); o.bg = true; if (on) o.locked = true; else delete o.locked; }); if (on) selIds = selIds.filter(id => !ids.includes(id));
+  toast(on ? `Background locked (${ids.length} part${ids.length > 1 ? "s" : ""}): clicks go to the text and photos. Pick a part in Layers to change it` : "Background unlocked: click a part of it to change it"); draw(); }
+function bgButton() { const b = $("tb2BgLock"); if (!b) return; const ids = bgIds(), on = bgLocked(); b.setAttribute("aria-pressed", String(on)); b.disabled = !ids.length;
+  b.innerHTML = ic(on ? "lock" : "lock-open") + `<span>${on ? "Background locked" : "Background unlocked"}</span>`; }
+// I2b: the font of the selected text(s), next to Align
+const FONT_KEYS = ["text", "rows", "sign"];
+function footFont() { const sel = $("tb2FootFont"); if (!sel) return; const list = selIds.map(byId).filter(o => o && FONT_KEYS.includes(o.type));
+  const fs = [...new Set(list.map(o => o.font || (o.type === "rows" ? "Tinos" : "Arimo")))]; sel.disabled = !list.length;
+  sel.innerHTML = (fs.length === 1 ? "" : `<option value="">${list.length ? "Mixed fonts" : "Font"}</option>`) + (list.length ? fontOpts(fs.length === 1 ? fs[0] : "") : ""); if (fs.length === 1) sel.value = fs[0]; }
 function lockToggle() { const list = selIds.map(byId).filter(Boolean); if (!list.length) return; snap(); const on = !list.every(o => o.locked); list.forEach(o => { if (on) o.locked = true; else delete o.locked; }); draw(); toast(on ? "Locked: it can't be moved by mistake (unlock from right-click or Layers)" : "Unlocked"); }
 function hideSel() { const list = selIds.map(byId).filter(Boolean); if (!list.length) return; snap(); list.forEach(o => { o.hidden = true; }); selIds = []; draw(); toast("Hidden (show it again from Layers)"); }
 function toOtherSide() {
@@ -1283,9 +1401,16 @@ function wire() {
     else if (k === "opPct") { const n = Math.max(5, Math.min(100, +v || 100)); if (n >= 100) delete o.op; else o.op = n / 100; const sp = e.target.nextElementSibling; if (sp) sp.textContent = n + "%"; }
     else if (k === "shadowOpPct") { o.shadowOp = Math.max(0, Math.min(100, parseFloat(v) || 0)) / 100; }
     else if (k === "gangle") { const g = gparse(o.fill); if (g) { g.angle = parseFloat(v) || 0; o.fill = gbuild(g); } }
+    else if (/^gpos\d$/.test(k)) { const g = gparse(o.fill), i = +k.slice(4); if (g && g.stops[i]) { g.stops[i].p = Math.max(0, Math.min(100, parseFloat(v) || 0)); o.fill = gbuild(g); } }   // I2a
+    else if (k === "bgOn") { const ids = bgIds(); objs().forEach(q => { if (ids.includes(q.id)) q.bg = true; }); if (v) o.bg = true; else delete o.bg; }   // I2b: the guessed set becomes marked
+    else if (k === "skewDeg") { const n = Math.max(-60, Math.min(60, parseFloat(v) || 0)); if (Math.abs(n) < .05) delete o.skew; else o.skew = +n.toFixed(1); }
     else if (k === "dashed") { if (v) o.dashed = true; else delete o.dashed; }
     else if (k === "repeat") { if (v) o.repeat = true; else delete o.repeat; }
     else if (k === "photoFrom") { if (v) o.bind = v; else delete o.bind; }
+    else if (k === "qrHold") { if (v === "auto") delete o.qrHold; else { if (v === "custom" && !Array.isArray(o.qrFields)) { const cur = (lastInfo[o.id] && lastInfo[o.id].qr && lastInfo[o.id].qr.lines) || []; o.qrFields = cur.map(l => l.key).filter(x => x !== "note"); } o.qrHold = v; } }   // Q1: custom starts from what it holds now
+    else if (k.startsWith("qrf:")) { const f = k.slice(4), L2 = (o.qrFields || []).filter(x => x !== f); if (v) L2.push(f); o.qrFields = L2.slice(0, 20); }
+    else if (k === "qrFull") { if (v) o.qrFull = true; else delete o.qrFull; }
+    else if (k === "qrNote") { const t = String(v).replace(/\s+/g, " ").slice(0, 120); if (t.trim()) o.qrNote = t; else delete o.qrNote; }
     else if (k === "signBold") o.weight = v ? 700 : 400;
     else if (k === "italic" && o.type === "sign") o.italic = !!v;
     else if (k === "label" && o.type === "sign") o.label = String(v).replace(/\s+/g, " ").slice(0, 60);
@@ -1298,17 +1423,18 @@ function wire() {
     else if (e.target.tagName === "SELECT" && v === "custom") return;
     else o[k] = String(v).slice(0, 300);
     if (e.target.closest(".tb2-slide")) e.target.closest(".tb2-slide").querySelectorAll(`[data-k="${k}"]`).forEach(x => { if (x !== e.target) x.value = e.target.value; });   // slider and number box stay together (T1b.5)
-    if (e.target.tagName !== "SELECT" && e.target.type !== "checkbox") redrawCardOnly(); else draw(); });
+    if (e.target.tagName !== "SELECT" && e.target.type !== "checkbox") { redrawCardOnly(); if (o.type === "qr") qrRefresh(o); } else draw(); });
   insp.addEventListener("change", () => { insp._snapped = 0; });
   insp.addEventListener("click", e => { const o = byId(selIds[0]); if (!o) return; const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.cp && /^@(ga|gb|pat)$/.test(b.dataset.cp)) { const key = b.dataset.cp, g = gparse(o.fill); cpSnapped = false;
-      const cur = key === "@pat" ? String(o.fill).split(":")[2] : key === "@ga" ? g.a : g.b;
+    if (b.dataset.cp && /^@(gs\d|pat)$/.test(b.dataset.cp)) { const key = b.dataset.cp, g = gparse(o.fill), si = key === "@pat" ? -1 : +key.slice(3); cpSnapped = false;
+      const cur = key === "@pat" ? String(o.fill).split(":")[2] : g.stops[si].c;
       openCp(b, cur, (v, live) => { if (isGrad(v)) return; const f0 = o.fill; let nf;
-        if (key === "@pat") { const p2 = String(o.fill).split(":"); p2[2] = v; nf = p2.join(":"); } else { const g2 = gparse(o.fill); g2[key === "@ga" ? "a" : "b"] = v; nf = gbuild(g2); }
+        if (key === "@pat") { const p2 = String(o.fill).split(":"); p2[2] = v; nf = p2.join(":"); } else { const g2 = gparse(o.fill); g2.stops[si].c = v; nf = gbuild(g2); }
         if (!cpSnapped) { snap(); cpSnapped = true; } else markDirty(); o.fill = nf;
         if (E.validate(design)) { o.fill = f0; toast("That colour can't be used there", "error"); return; } if (live) redrawCardOnly(); else { cpSnapped = false; draw(); } }, key === "@pat" ? "Pattern colour" : "Gradient colour"); return; }
     if (b.dataset.cp) { const key = b.dataset.cp, cur = key === "@main" ? o[MAIN_COL[o.type]] : key === "shadowColor" ? (o.shadowColor || "#000000") : o[key]; cpSnapped = false;
       openCp(b, cur, (v, live) => applyColour(key, v, live), (b.closest(".tb2-lab") || b).firstChild.textContent.trim() || "Colour"); return; }
+    if (b.dataset.unclip) { snap(); delete o.clipD; delete o.clipEO; draw(); return; }   // I2a
     if (b.dataset.np) { snap(); selIds.map(byId).filter(Boolean).forEach(q => { if (b.dataset.np === "1") q.noPrint = true; else delete q.noPrint; }); draw(); return; }
     if (b.dataset.signlab !== undefined) { snap(); o.label = b.dataset.signlab; draw(); return; }
     if (b.dataset.flip) { snap(); if (o[b.dataset.flip]) delete o[b.dataset.flip]; else o[b.dataset.flip] = true; draw(); return; }
@@ -1318,6 +1444,11 @@ function wire() {
       if (b.dataset.fillmode === "grad" && !g) { const base = !o.fill || isGrad(o.fill) ? "@c1" : o.fill; o.fill = `lin:90:${base}:${/^@c\d$/.test(base) ? base + "-35" : "#ffffff"}`; }
       else if (b.dataset.fillmode === "solid" && (g || String(o.fill).startsWith("pat:"))) o.fill = g ? g.a : (String(o.fill).split(":")[2] || "#ffffff");
       if (E.validate(design)) { $("tb2Undo").click(); return toast("That can't be used there", "error"); } draw(); return; }
+    if (b.dataset.gadd || b.dataset.gdel) { const g = gparse(o.fill); if (!g) return; snap();   // I2a: 2-8 colours
+      if (b.dataset.gdel) g.stops.splice(+b.dataset.gdel, 1);
+      else { let at = 0; for (let i = 1; i < g.stops.length - 1; i++) if (g.stops[i + 1].p - g.stops[i].p > g.stops[at + 1].p - g.stops[at].p) at = i;   // into the widest gap
+        const A = g.stops[at], B = g.stops[at + 1]; g.stops.splice(at + 1, 0, { c: /^@mix/.test(A.c) ? B.c : A.c, p: +((A.p + B.p) / 2).toFixed(1) }); }
+      o.fill = gbuild(g); draw(); return; }
     if (b.dataset.gtype) { const g = gparse(o.fill); if (!g || g.type === b.dataset.gtype) return; snap(); g.type = b.dataset.gtype; if (g.type === "lin") g.angle = 90; o.fill = gbuild(g); draw(); return; }
     if (b.dataset.ring) { snap(); if (b.dataset.ring === "none") { o.ring = 0; delete o.ring2; } else { o.ring = o.ring || .6; if (!o.ringColor) o.ringColor = "#ffffff"; if (b.dataset.ring === "double") o.ring2 = true; else delete o.ring2; } draw(); return; }
     if (b.dataset.set) { snap(); o[b.dataset.set] = b.dataset.v; draw(); }
@@ -1325,6 +1456,20 @@ function wire() {
     else if (b.dataset.rdel != null) { snap(); o.rows.splice(+b.dataset.rdel, 1); draw(); }
     else if (b.id === "tb2Dup") dup(); else if (b.id === "tb2Del") del(); });
 
+  // I2b: Align as one named menu; Background lock; font of the selection
+  const alBtn = $("tb2AlignBtn"), alMenu = $("tb2AlignMenu");
+  if (alBtn && alMenu) { const shut = () => { alMenu.hidden = true; alBtn.setAttribute("aria-expanded", "false"); };
+    alBtn.onclick = e => { e.stopPropagation(); const open = alMenu.hidden; alMenu.hidden = !open; alBtn.setAttribute("aria-expanded", String(open));
+      if (open) { alMenu.style.left = ""; try { const r = alMenu.getBoundingClientRect(), vw = document.documentElement.clientWidth || window.innerWidth;   // stays on the screen (phones)
+          if (r.right > vw - 8) { const shift = Math.max(8 - r.left, vw - 8 - r.right); alMenu.style.left = shift + "px"; } } catch (er) { /* keep it where it is */ }
+        const f = alMenu.querySelector("[data-al]"); if (f) f.focus(); } };
+    alMenu.addEventListener("click", e => { e.stopPropagation(); if (e.target.closest("[data-al]")) shut(); });
+    document.addEventListener("click", e => { if (!alMenu.hidden && !e.target.closest(".tb2-alwrap")) shut(); });
+    alMenu.addEventListener("keydown", e => { if (e.key === "Escape") { shut(); alBtn.focus(); } const its = [...alMenu.querySelectorAll("[data-al]")], at = its.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = its[(at + (e.key === "ArrowDown" ? 1 : its.length - 1)) % its.length]; if (n) n.focus(); } }); }
+  if ($("tb2BgLock")) $("tb2BgLock").onclick = bgToggle;
+  if ($("tb2FootFont")) $("tb2FootFont").onchange = e => { const v = e.target.value; if (!v || !E.FONTS.includes(v)) return; const list = selIds.map(byId).filter(o => o && FONT_KEYS.includes(o.type)); if (!list.length) return;
+    snap(); list.forEach(o => { o.font = v; }); draw(); };
   document.querySelectorAll("[data-al]").forEach(b => b.onclick = () => { const list = selIds.map(byId).filter(o => o && o.x != null && !o.locked); if (!list.length) return toast("Select something first");
     const a = b.dataset.al, mode = $("tb2AlignTo").value, sc = scene(); const bb = list.map(o => ({ o, i: lastInfo[o.id] || o }));
     let R; if (mode === "sel" && list.length > 1) { const x0 = Math.min(...bb.map(q => q.i.x)), y0 = Math.min(...bb.map(q => q.i.y)), x1 = Math.max(...bb.map(q => q.i.x + q.i.w)), y1 = Math.max(...bb.map(q => q.i.y + q.i.h)); R = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }
@@ -1356,7 +1501,7 @@ function wire() {
     const startMarq = () => { e.stopPropagation(); const c = toMm(e); marq = { x0: c.x, y0: c.y, x1: c.x, y1: c.y, add: e.shiftKey || e.ctrlKey || e.metaKey, on: false, sx: e.clientX, sy: e.clientY }; cap(); };
     if (!g) { startMarq(); return; }
     const id = g.dataset.id; const o = byId(id); if (!o) return;
-    if (o.locked) { startMarq(); return; }
+    if (o.locked) { if (o.bg && !bgHinted) { bgHinted = true; toast("The background is locked: use the Background button below the card to unlock it, or pick a part in Layers"); } startMarq(); return; }
     e.stopPropagation();
     const grp = groupOf(id);   // a grouped object selects its whole group
     if (e.shiftKey || e.ctrlKey || e.metaKey) { setSel(selIds.includes(id) ? selIds.filter(x => !grp.includes(x)) : [...new Set(selIds.concat(grp))]); return; }   // Shift or Ctrl + click (T1b.5)
@@ -1596,7 +1741,8 @@ async function offerDraft(id) {
   const v = await ask("Unsaved changes found", `This computer has changes that were not saved (${when}).${older} Bring them back?`,
     [{ label: "Throw them away", value: "drop" }, { label: "Bring them back", value: "use", primary: true }]);
   if (v === "use") { design = dr.design; st.name = dr.name || st.name; st.cardType = dr.cardType || st.cardType; st.school = dr.school || ""; st.useFor = st.school ? "school" : "all"; hist = []; fut = []; selIds = [];
-    const sc = findSchool(st.school); if (sc && sc.code !== previewCode) await choosePreview("s:" + sc.code); fillHead(); markDirty(); draw(); }
+    const sc = findSchool(st.school); if (sc && sc.code !== previewCode) await choosePreview("s:" + sc.code); fillHead(); markDirty(); draw();
+    const lost = lostPics(); if (lost.length) await tell("Pictures not kept", lostText(lost.length)); }
   else clearDraft(id);
 }
 
@@ -1622,22 +1768,8 @@ async function openDesign(id, version) {
 
 // The card fonts, inlined, so the small picture saved with a design looks like the card (a picture made from
 // an SVG can't use the page's web fonts). Fetched once per visit; without them the picture uses look-alike fonts.
-let fontCss = null;
-function b64(buf) { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
-async function cardFontCss() {
-  if (fontCss !== null) return fontCss;
-  fontCss = "";
-  try {
-    const link = document.querySelector('link[href*="fonts.googleapis.com/css2"]'); if (!link) return fontCss;
-    const css = await (await fetch(link.href)).text();
-    const blocks = css.split("@font-face").slice(1).map(b => "@font-face" + b.slice(0, b.indexOf("}") + 1))
-      .filter(b => !/Plus Jakarta/.test(b) && /unicode-range:[^;]*(U\+0000-00FF|U\+0900)/.test(b));
-    const parts = await Promise.all(blocks.map(async b => { const m = /url\(([^)]+)\)/.exec(b); if (!m) return "";
-      const buf = await (await fetch(m[1].replace(/["']/g, ""))).arrayBuffer(); return b.replace(m[0], `url(data:font/woff2;base64,${b64(buf)})`); }));
-    fontCss = parts.join("");
-  } catch (e) { fontCss = ""; }
-  return fontCss;
-}
+// I2a: the fonts this design uses, with the files inside (kept per font by the engine)
+async function cardFontCss() { try { return await E.fontCssInline(E.fontsUsed(design)); } catch (e) { return ""; } }
 async function makeThumb() {
   const fonts = await Promise.race([cardFontCss(), new Promise(r => setTimeout(() => r(""), 2500))]);
   return await new Promise(resolve => {
@@ -1660,9 +1792,14 @@ async function save() {
   if (st.saving) return;
   const bad = E.validate(design);
   if (bad) { await tell("Not saved", "Something in this design isn't right: " + bad); return; }
+  const lost = lostPics(); if (lost.length) { await tell("Not saved", lostText(lost.length)); return; }   // I2c
   if (!st.name.trim()) {   // L1.2: no design without a name
     const nm = await askName({ text: nameHint() }); if (!nm) return;
     st.name = nm; $("tb2Name").value = nm;
+  }
+  if (pendIn().length) {   // I2c: the imported pictures go up only now
+    st.saving = true; $("tb2Save").disabled = true; const err = await uploadPend(); st.saving = false; $("tb2Save").disabled = false;
+    if (err) { await failRetry("Not saved", `A picture could not be uploaded: ${err} Nothing was saved. The pictures uploaded so far are kept, so Try again carries on.`, save); return; }
   }
   st.saving = true; showStatus(); $("tb2Save").disabled = true; $("tb2Save").classList.add("is-busy"); const btok = busy("Saving the design…");
   const sent = JSON.stringify(design), sentName = st.name;
@@ -1758,6 +1895,7 @@ async function startStep2() {
   const land = blankSized(86, 54);
   const starters = `<h3 class="tb2-galhead">Starting designs</h3><div class="tb2-gal">${E.STARTERS.map(([k, name]) => tile(`data-k="${k}"`, E.starter(k), name)).join("")}` +
     tile(`data-k="blank_l"`, land, "Blank card · landscape", "86 × 54 mm") +
+    `<button type="button" class="tb2-tile tb2-imptile" data-k="pdf"><span class="tb2-thumb tb2-impic" aria-hidden="true">${ic("file-plus")}</span><b>Import from a PDF or SVG</b><small>A card made in CorelDRAW, Illustrator, Inkscape, Canva… · laptop or desktop</small></button>` +
     `<div class="tb2-tile tb2-custom"><b>Custom size</b><small>Width × height in mm (20-250)</small><div class="tb2-g2"><label class="tb2-lab">Width<input type="number" id="tb2CW" min="20" max="250" step="0.1" value="54"></label><label class="tb2-lab">Height<input type="number" id="tb2CH" min="20" max="250" step="0.1" value="86"></label></div><button type="button" class="tb2-btn" data-k="custom">Start</button></div></div>`;
   const shimmer = `<h3 class="tb2-galhead">Your designs</h3><p class="tb2-hint tb2-loadnote"><span class="tb2-spin" aria-hidden="true"></span> Loading designs…</p><div class="tb2-gal">${'<span class="tb2-tile tb2-shimmer" aria-hidden="true"><span class="tb2-thumb"></span><b></b></span>'.repeat(3)}</div>`;
   gal.innerHTML = (code ? shimmer : "") + starters;
@@ -1793,6 +1931,7 @@ async function startStep2() {
       closeDlg("tb2StartDlg"); clearDraft(""); loadInto(blankSized(+w.toFixed(1), +h.toFixed(1)), { school: "", cardType: st.cardType }); refreshPreview(); setUrl(); withIdMark(); return; }
     if (e.target.closest(".tb2-custom")) return;
     const b = e.target.closest(".tb2-tile"); if (!b) return; closeDlg("tb2StartDlg");   // (the card pictures have data-id too)
+    if (b.dataset.k === "pdf") { importPdf(); return; }   // I2b
     if (b.dataset.k === "blank_l") { clearDraft(""); loadInto(blankSized(86, 54), { school: "", cardType: st.cardType }); refreshPreview(); setUrl(); withIdMark(); return; }
     if (b.dataset.id) { await openDesign(b.dataset.id); return; }
     // a new design from a starting design gets the ID mark straight away (placed after the first drawing)
@@ -1846,6 +1985,56 @@ function useLib(id) {
   loadInto(d, { school: "", cardType: x.card_type || "student", name: "", basedOn: x.name, copiedFrom: x.design_id });
   refreshPreview(); setUrl(); withIdMark();
   toast(`Your own copy of ${x.name}${d.palette ? ", in its own colours (Colours → School colours changes that)" : ", in the school's colours"}. Give it a name when you save.`);
+}
+/* ---------- I2c: pictures from an imported PDF wait in this browser until Save (nothing is uploaded before) ---------- */
+const pend = {};   // stand-in address -> { blob, kind, url (this browser's copy), up (Cloudinary address once uploaded) }
+let pendSeq = Date.now();
+function takePictures(d, pics) {
+  const map = {};
+  for (const p of pics || []) {
+    const src = `https://res.cloudinary.com/ybh8palr/image/upload/madhur_digitals/import/p${++pendSeq}.png`, url = URL.createObjectURL(p.blob);
+    pend[src] = { blob: p.blob, kind: p.kind, url, up: "" }; E.setSrcAlias(src, url); map[p.src] = src;
+  }
+  for (const sd of ["front", "back"]) for (const o of d[sd]) if (o.type === "image" && map[o.src]) o.src = map[o.src];
+}
+function pendIn() { const s = new Set(); for (const sd of ["front", "back"]) for (const o of design[sd]) if (o.type === "image" && E.PEND_RE.test(String(o.src || ""))) s.add(o.src); return [...s]; }
+const lostPics = () => pendIn().filter(src => !pend[src]);
+// every waiting picture of this design to Cloudinary (one at a time, with %); "" = all there, else what went wrong (the save stops; the ones done are kept)
+async function uploadPend() {
+  const todo = pendIn().filter(src => pend[src] && !pend[src].up);
+  for (let i = 0; i < todo.length; i++) {
+    const p = pend[todo[i]], word = `Uploading pictures: ${i + 1} of ${todo.length}`; let tok = busy(word + "…", 0);
+    try { p.up = await uploadImported(p.blob, p.kind, pct => { tok = busy(`${word} (${pct}%)…`, pct); }); busyDone(tok); }
+    catch (e) { busyDone(tok); return String((e && e.message) || e); }
+  }
+  for (const sd of ["front", "back"]) for (const o of design[sd]) if (o.type === "image" && pend[o.src] && pend[o.src].up) o.src = pend[o.src].up;
+  return "";
+}
+const lostText = n => `${n} picture${n > 1 ? "s" : ""} from the imported PDF ${n > 1 ? "are" : "is"} no longer here: the page was closed before the design was saved, and pictures are kept only until Save. They show as grey boxes. Import the PDF again, or delete ${n > 1 ? "them" : "it"}.`;
+
+/* ---------- I2b: a card from a PDF (js/tb2_import.js, loaded when first used) ---------- */
+async function importPdf() {
+  if (window.innerWidth < 900) return toast("Import from a PDF or SVG needs a laptop or desktop (a wider screen).", "error");
+  let tok = busy("Loading the PDF import…");
+  try { if (!window.TB2I) await loadScriptOnce("js/tb2_import.js?v=i2b"); busyDone(tok); }
+  catch (e) { busyDone(tok); return failRetry("PDF import not loaded", e.message + " " + NET_ERR, importPdf); }
+  closeDlg("tb2StartDlg"); lastFocus = document.activeElement;
+  const open = st.id && !st.lib && !st.viewing ? { id: st.id, name: st.name } : null;   // I2c: a newer PDF of the open design can become its next version
+  window.TB2I.open({ E, school: preview, cardType: kind(), replaceable: open, done: (d, fileName, how, pics, replace, left) => {
+    takePictures(d, pics);
+    if (replace && open && st.id === open.id) { const keep = { id: st.id, version: st.version, name: st.name, cardType: st.cardType, school: st.school, copiedFrom: st.copiedFrom };
+      loadInto(d, keep); }
+    else { clearDraft(""); loadInto(d, { school: "", cardType: st.cardType, basedOn: fileName }); }
+    refreshPreview(); setUrl(); markDirty();   // as in the PDF: no ID mark added (the checks remind); unsaved until Save (leaving the page asks)
+    toast(`Imported (${how === "exact" ? "exact look" : "editable"}). ${replace ? "Save to make it the next version of this design." : "Save it with a name."} Pictures are uploaded when you save.${left ? ` This file has ${left} more design${left > 1 ? "s" : ""}: New → Import from a PDF or SVG → Choose another design from it.` : ""}`, "success"); } });
+}
+async function uploadImported(blob, kind, onPct) {
+  const fd = new FormData(); fd.append("file", blob, "picture." + (kind === "jpg" ? "jpg" : "png")); fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+  fd.append("public_id", `madhur_digitals/designs/${String(previewCode || "all").replace(/[^A-Za-z0-9_-]+/g, "_")}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`);
+  const d = await xhrUpload(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, fd, onPct);
+  if (!d || !d.secure_url) throw new Error((d && d.error && d.error.message) || "Upload failed. " + NET_ERR);
+  if (!E.SRC_RE.test(d.secure_url)) throw new Error("The picture was uploaded to an unexpected place and can't be used.");
+  return d.secure_url;
 }
 function loadScriptOnce(src) { return new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error("Could not load " + src)); document.head.appendChild(sc); }); }
 async function importLib() {
@@ -1971,5 +2160,5 @@ async function start() {
   showStart(pick ? 2 : 1);
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-window.__tb2 = { usePrint, printPin, discardChanges, removeThisDesign, get libCache() { return libCache; }, useLib, importLib, applySides, get side() { return side; }, get S() { return S; }, get guides() { return guideState; }, saveCopy, state: st, get design() { return design; }, get samples() { return samples; }, get preview() { return preview; }, get sIdx() { return sIdx; }, get previewCode() { return previewCode; }, save, openDesign, draw, makeThumb, choosePreview, showStart, flip };
+window.__tb2 = { usePrint, printPin, discardChanges, removeThisDesign, get libCache() { return libCache; }, useLib, importLib, applySides, get side() { return side; }, get S() { return S; }, get guides() { return guideState; }, saveCopy, footerOf, replaceColour, gparse, gbuild, bgIds, bgToggle, setSel, get sel() { return selIds.slice(); }, importPdf, uploadImported, takePictures, pend, lostPics, uploadPend, state: st, get design() { return design; }, get samples() { return samples; }, get preview() { return preview; }, get sIdx() { return sIdx; }, get previewCode() { return previewCode; }, save, openDesign, draw, makeThumb, choosePreview, showStart, flip };
 })();

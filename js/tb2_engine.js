@@ -14,9 +14,9 @@ const MEANINGS={student:["name","class_section","sr_no","student_id","father_nam
   staff:["name","designation","department","staff_id","father_name","dob","phone","address","blood_group"]};
 const SYN={father_name:["father's name","father name","f.name","father","father's/husband's name","husband's name","father/husband name"],designation:["designation","post"],department:["department","dept","subject"],staff_id:["employee id","emp id","emp. id","staff id","employee no"],mother_name:["mother's name","mother name","m.name","mother"],dob:["dob","date of birth","d.o.b."],phone:["mobile no","mobile","phone","contact","contact no","phone no","mobile number","phone number"],address:["address"],sr_no:["s.no.","s.no","sr no","s.r. no"],transport:["transport","bus"],blood_group:["blood group","blood"],name:["name","student name"],class_section:["class","section"],student_id:["student id"]};
 const SAMPLE_SCHOOLS=[
- {id:"SUN",name:"SUNRISE PUBLIC SCHOOL",short:"SPS",addr:"Station Road, Tanda, Ambedkar Nagar",tel:"98892 36485, 98393 43741",c1:"#f26a1b",c2:"#2f9e44",c3:"#7a1d1d",session:"2027-28",sign:true,
+ {id:"SUN",name:"SUNRISE PUBLIC SCHOOL",short:"SPS",addr:"Station Road, Tanda, Ambedkar Nagar",tel:"98892 36485, 98393 43741",c1:"#f26a1b",c2:"#2f9e44",c3:"#7a1d1d",session:"2027-28",sign:true,mail:"info@sunrisepublic.in",web:"www.sunrisepublic.in",
   fields:["Name","Class","Section","S.No.","Father's Name","Mother's Name","DOB","Mobile No","Address"]},
- {id:"KBC",name:"K.B.C PUBLIC SCHOOL",short:"KBC",addr:"Asopur, Tanda, A.N. 224190",tel:"94525 25550, 98390 60646",c1:"#1b3a8c",c2:"#f7b500",c3:"#d62828",session:"2027-28",sign:true,
+ {id:"KBC",name:"K.B.C PUBLIC SCHOOL",short:"KBC",addr:"Asopur, Tanda, A.N. 224190",tel:"94525 25550, 98390 60646",c1:"#1b3a8c",c2:"#f7b500",c3:"#d62828",session:"2027-28",sign:true,mail:"kbcpublicschool@gmail.com",web:"",
   fields:["Name","Class","Section","Father Name","DOB","Phone","Address","Transport"]},
  {id:"NOOR",name:"NOOR ACADEMY",short:"NA",addr:"Mubarakpur, Tanda, U.P. 224190",tel:"78606 42502",c1:"#0b7a4b",c2:"#e03131",c3:"#1d3f8f",session:"2027-28",sign:false,
   fields:["Name","Class","Father's Name","DOB","Contact","Address","Blood Group"]}];
@@ -63,16 +63,41 @@ function col(c,s){if(c&&c.endsWith("!"))return readable(col(c.slice(0,-1),s));if
 
 
 /* ===================== checking a design (same rules as the server, Code.gs d2Validate) ===================== */
-const FONTS=["Arimo","Oswald","Poppins","Tinos","Noto Sans Devanagari","Plus Jakarta Sans"];
+const FONT_BASE=["Arimo","Oswald","Poppins","Tinos","Noto Sans Devanagari","Plus Jakarta Sans"];   // on every page's own font link (unchanged)
+/* I2a: more fonts, each loaded only for a design that uses it. FONT_SPEC = the Google Fonts css2 family spec (the 6 old ones exactly as the pages ask
+   for them, so old designs draw exactly as before); FONT_LIKE = the common font it stands in for (shown in the font list). */
+const FONT_SPEC={"Arimo":"Arimo:wght@400;700","Oswald":"Oswald:wght@500;600;700","Poppins":"Poppins:wght@400;500;600;700","Tinos":"Tinos:ital,wght@1,700",
+  "Noto Sans Devanagari":"Noto+Sans+Devanagari:wght@400;600","Plus Jakarta Sans":"Plus+Jakarta+Sans:wght@400;500;600;700",
+  "Carlito":"Carlito:ital,wght@0,400;0,700;1,400;1,700","Caladea":"Caladea:ital,wght@0,400;0,700;1,400;1,700","Cousine":"Cousine:ital,wght@0,400;0,700;1,400;1,700",
+  "Anton":"Anton","Bebas Neue":"Bebas+Neue","Questrial":"Questrial","Jost":"Jost:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700",
+  "Big Shoulders Stencil":"Big+Shoulders+Stencil:wght@400;600;700","Great Vibes":"Great+Vibes","Dancing Script":"Dancing+Script:wght@400;700",
+  "Libre Baskerville":"Libre+Baskerville:ital,wght@0,400;0,700;1,400","EB Garamond":"EB+Garamond:ital,wght@0,400;0,600;0,700;1,400",
+  "Bree Serif":"Bree+Serif","Roboto Slab":"Roboto+Slab:wght@400;500;700","Hind":"Hind:wght@400;500;600;700","Tiro Devanagari Hindi":"Tiro+Devanagari+Hindi:ital@0;1",
+  "Noto Nastaliq Urdu":"Noto+Nastaliq+Urdu:wght@400;700","Noto Naskh Arabic":"Noto+Naskh+Arabic:wght@400;700"};
+const FONT_LIKE={"Arimo":"Arial","Tinos":"Times New Roman","Carlito":"Calibri","Caladea":"Cambria","Cousine":"Courier New","Anton":"Impact","Bebas Neue":"condensed capitals",
+  "Questrial":"Century Gothic","Jost":"Futura / Product Sans","Big Shoulders Stencil":"Stencil","Great Vibes":"script","Dancing Script":"Monotype Corsiva",
+  "Libre Baskerville":"Bookman / Georgia","EB Garamond":"Garamond","Bree Serif":"Cooper Black","Roboto Slab":"Rockwell","Hind":"Hindi","Tiro Devanagari Hindi":"Hindi (book)",
+  "Noto Sans Devanagari":"Hindi","Noto Nastaliq Urdu":"Urdu","Noto Naskh Arabic":"Arabic / Urdu"};
+const FONT_GROUPS=[["Everyday",["Arimo","Poppins","Plus Jakarta Sans","Jost","Questrial","Carlito"]],["Headings",["Oswald","Anton","Bebas Neue","Big Shoulders Stencil","Bree Serif","Roboto Slab"]],
+  ["Classic",["Tinos","Caladea","Libre Baskerville","EB Garamond","Cousine"]],["Script",["Dancing Script","Great Vibes"]],["Hindi / Urdu",["Noto Sans Devanagari","Hind","Tiro Devanagari Hindi","Noto Nastaliq Urdu","Noto Naskh Arabic"]]];
+const FONTS=Object.keys(FONT_SPEC);
+// I2b: which writing each font has (l Latin, d Devanagari / Hindi, a Arabic / Urdu); other letters would be drawn by another font
+const FONT_SCRIPTS={"Poppins":"ld","Noto Sans Devanagari":"ld","Hind":"ld","Tiro Devanagari Hindi":"ld","Noto Nastaliq Urdu":"la","Noto Naskh Arabic":"la"};
+const SCRIPT_TEST={l:"Ab",d:"कख",a:"اب"},SCRIPT_NAME={d:"Hindi",a:"Urdu / Arabic"};
+function textScripts(t){t=String(t||"");const r=[];if(/[\u0900-\u097F]/.test(t))r.push("d");if(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(t))r.push("a");return r}
+// the writings in t that the font doesn't have (names), e.g. ["Hindi"] for Hindi typed in Anton
+function fontLacks(font,t){const has=FONT_SCRIPTS[font]||"l";return textScripts(t).filter(c=>!has.includes(c)).map(c=>SCRIPT_NAME[c])}
 const TYPES=["rect","ellipse","path","line","rays","burst","splash","icon","logo","qr","sign","photo","text","rows","shape","image"];
-const NUM_KEYS=["rot","x","y","w","h","r","cx","cy","rx","ry","x1","y1","x2","y2","sw","n","ri","seed","s","size","stretch","outline","ls","fit","fitMin","labelW","lines","maxH","op","ring","weight","shadow","dots","strokeW","shadowDist","shadowAngle","shadowBlur","shadowOp"];
+const NUM_KEYS=["skew","vw","vh","rot","x","y","w","h","r","cx","cy","rx","ry","x1","y1","x2","y2","sw","n","ri","seed","s","size","stretch","outline","ls","fit","fitMin","labelW","lines","maxH","op","ring","weight","shadow","dots","strokeW","shadowDist","shadowAngle","shadowBlur","shadowOp"];
 const COLOR_KEYS=["fill","color","outlineColor","ringColor","labelColor","valueColor","badge","bullet","stroke","shadowColor"];
-const BOOL_KEYS=["upper","hang","hideEmpty","italic","locked","hidden","labelBold","valueBold","ring2","dashed","flipX","flipY","repeat","noPrint"];
-const TEXT_KEYS=["name","text","prefix","label"];
-const ENUMS={align:["l","c","r"],layout:["colon","column","inline","above"],style:["plain","icon","bar"],sep:["none","dotted"],shape:["rect","rounded","circle","oval","arch","hex","oct","shield","seal","scallop"],form:["triangle","rtri","diamond","pentagon","hexagon","star","arrow","chevron","ribbon","banner","seal","wave","wave2","swoosh","arc","diag","corner","frame","tab","leaf","plus"],imgFit:["fill","fit","stretch"],emptyId:["print","noprint"],kind:["father_name","mother_name","dob","phone","address","transport","blood_group"]};
+const BOOL_KEYS=["bg","evenOdd","clipEO","upper","hang","hideEmpty","italic","locked","hidden","labelBold","valueBold","ring2","dashed","flipX","flipY","repeat","noPrint","qrFull"];
+const TEXT_KEYS=["name","text","prefix","label","qrNote"];
+const ENUMS={align:["l","c","r"],layout:["colon","column","inline","above"],style:["plain","icon","bar"],sep:["none","dotted"],shape:["rect","rounded","circle","oval","arch","hex","oct","shield","seal","scallop"],form:["triangle","rtri","diamond","pentagon","hexagon","star","arrow","chevron","ribbon","banner","seal","wave","wave2","swoosh","arc","diag","corner","frame","tab","leaf","plus"],imgFit:["fill","fit","stretch"],emptyId:["print","noprint"],qrHold:["auto","school","student","id","custom"],kind:["father_name","mother_name","dob","phone","address","transport","blood_group"]};
 const MEANING_RE=/^[a-z][a-z0-9_]{0,39}$/,BIND_RE=/^(brand:(name|addr|tel|session|short)|[a-z][a-z0-9_]{0,39})$/;
 const C_RE="(#[0-9a-fA-F]{3,8}|@c[1-3]([+-][0-9]{1,3})?!?|@mix:c[1-3]:c[1-3]:[0-9.]{1,5})";
-const COLOR_RE=new RegExp("^("+C_RE+"|lin:-?[0-9]{1,3}:"+C_RE+":"+C_RE+"|rad:"+C_RE+":"+C_RE+"|pat:(dots|stripes|lines|grid|checks|waves|guilloche):"+C_RE+":[0-9.]{1,4})$");
+/* I2a: gradients with 2-8 colours: "mlin:angle:colour~pos:colour~pos…", "mrad:cx:cy:r:colour~pos…" (pos 0-100; cx cy r as parts of the box). No @mix inside (":" splits) */
+const CS_RE="(#[0-9a-fA-F]{3,8}|@c[1-3]([+-][0-9]{1,3})?!?)~[0-9]{1,3}(\\.[0-9]{1,2})?",NF_RE="([0-9](\\.[0-9]{1,3})?|\\.[0-9]{1,3})";
+const COLOR_RE=new RegExp("^("+C_RE+"|lin:-?[0-9]{1,3}:"+C_RE+":"+C_RE+"|rad:"+C_RE+":"+C_RE+"|mlin:-?[0-9]{1,3}(:"+CS_RE+"){2,8}|mrad:"+NF_RE+":"+NF_RE+":"+NF_RE+"(:"+CS_RE+"){2,8}|pat:(dots|stripes|lines|grid|checks|waves|guilloche):"+C_RE+":[0-9.]{1,4})$");
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function checkObj(o){
   if(!o||typeof o!=="object"||Array.isArray(o))return"not an object";
@@ -85,12 +110,13 @@ function checkObj(o){
     if(TEXT_KEYS.includes(k)){if(typeof v!=="string"||v.length>300)return k+" must be text (300 characters at most)";continue}
     if(has(ENUMS,k)){if(!ENUMS[k].includes(v))return k+" has an unknown value";continue}
     if(k==="font"||k==="labelFont"){if(!FONTS.includes(v))return"unknown font "+String(v).slice(0,30);continue}
-    if(k==="d"){if(typeof v!=="string"||v.length>20000||!/^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+\-eE]*$/.test(v))return"bad curve data";continue}
+    if(k==="d"||k==="clipD"){if(typeof v!=="string"||v.length>20000||!/^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+\-eE]*$/.test(v))return"bad curve data";continue}
     if(k==="bind"){if(typeof v!=="string"||!BIND_RE.test(v))return"unknown data field";continue}
     if(k==="showIf"){if(typeof v!=="string"||!MEANING_RE.test(v))return"unknown data field";continue}
     if(k==="g"){if(typeof v!=="string"||!/^[A-Za-z0-9_-]{1,40}$/.test(v))return"bad group";continue}
     if(k==="src"){if(typeof v!=="string"||!SRC_RE.test(v))return"pictures must be uploaded here";continue}
     if(k==="rows"){if(!Array.isArray(v)||v.length>30)return"rows must be a list (30 at most)";if(v.some(r=>typeof r!=="string"||!MEANING_RE.test(r)))return"unknown row field";continue}
+    if(k==="qrFields"){if(!Array.isArray(v)||v.length>20||v.some(f=>typeof f!=="string"||!/^(brand:(name|addr|tel|mail|web|session)|[a-z][a-z0-9_]{0,39})$/.test(f)))return"bad QR contents";continue}   // Q1
     if(k==="labels"){if(!v||typeof v!=="object"||Array.isArray(v))return"labels must be a list";const ks=Object.keys(v);if(ks.length>30||ks.some(lk=>!MEANING_RE.test(lk)||typeof v[lk]!=="string"||v[lk].length>80))return"bad row label";continue}
     return"unknown setting "+String(k).slice(0,30)}
   return""}
@@ -126,7 +152,7 @@ T.classic={name:"Saffron classic",w:54,h:86,objs:[
  {id:"srl",type:"text",name:"S.No. label",x:22,y:42.8,w:9,h:3,text:"S.No.",showIf:"sr_no",font:"Arimo",size:2.5,weight:400,color:"#111111",align:"r"},
  {id:"sr",type:"text",name:"S.No.",x:31.6,y:42.8,w:15,h:3,bind:"sr_no",font:"Arimo",size:2.5,weight:700,color:"#c92a2a",align:"l"},
  {id:"name",type:"text",name:"Student name",x:2,y:46.6,w:50,h:5,bind:"name",font:"Arimo",size:3.7,weight:700,color:"@c3!",align:"c",upper:true,fit:0.55},
- {id:"rows",type:"rows",name:"Details rows",x:2.5,y:51.8,w:47,rows:["father_name","mother_name","dob","phone","address"],labels:{father_name:"F.Name",mother_name:"M.Name",dob:"DOB",phone:"Mobile No.",address:"Address"},layout:"colon",maxH:22,labelW:13.2,size:2.3,font:"Arimo",labelColor:"#111111",valueColor:"#111111",upper:true,hang:true,style:"plain",sep:"none",lines:3},
+ {id:"rows",type:"rows",name:"Details rows",x:2.5,y:51.8,w:47,rows:["father_name","mother_name","dob","phone","address"],labels:{father_name:"F.Name",mother_name:"M.Name",dob:"DOB",phone:"Mobile No.",address:"Address"},layout:"colon",maxH:22,labelW:13.2,size:2.3,font:"Arimo",labelColor:"#111111",valueColor:"#111111",hang:true,style:"plain",sep:"none",lines:3},
  {id:"sw1",type:"path",name:"Grey swoosh",d:"M0,70 C9,77 19,82 38,86 L35,86 C19,83 8,78 0,73Z",fill:"#c9ced6"},
  {id:"sw2",type:"path",name:"Green swoosh",d:"M0,73.5 C8,79 17,83 33,86 L0,86Z",fill:"lin:0:@c2-15:@c2+20"},
  {id:"corner",type:"path",name:"Corner",d:"M54,79 C50,82.5 46.5,84.8 42,86 L54,86Z",fill:"lin:90:@c1+10:@c1-15"},
@@ -150,8 +176,8 @@ T.wave={name:"Royal wings",w:54,h:86,objs:[
  {id:"name",type:"text",name:"Student name",x:3,y:41.9,w:48,h:4.4,bind:"name",font:"Poppins",size:3.1,weight:600,color:"#ffffff",align:"c",fit:0.65},
  {id:"cl1",type:"line",name:"Line left",x1:9,y1:49,x2:17.5,y2:49,color:"@c1",sw:.35,dots:1},
  {id:"cl2",type:"line",name:"Line right",x1:36.5,y1:49,x2:45,y2:49,color:"@c1",sw:.35,dots:1},
- {id:"cls",type:"text",name:"Class",x:17,y:47.3,w:20,h:3.4,bind:"class_section",font:"Arimo",size:2.3,weight:700,color:"#ffffff",align:"c",badge:"lin:90:@c1+15:@c1-15",prefix:"CLASS-",upper:true,fit:0.8},
- {id:"rows",type:"rows",name:"Details rows",x:3,y:51.8,w:48.5,rows:["father_name","dob","address","phone"],maxH:12.4,labels:{father_name:"FATHER'S NAME",dob:"DATE OF BIRTH",address:"ADDRESS",phone:"MOBILE NO."},layout:"column",labelW:16.5,size:1.95,font:"Arimo",labelColor:"#1a1a1a",valueColor:"#111111",labelBold:true,upper:true,hang:true,style:"icon",sep:"dotted",lines:2},
+ {id:"cls",type:"text",name:"Class",x:17,y:47.3,w:20,h:3.4,bind:"class_section",font:"Arimo",size:2.3,weight:700,color:"#ffffff",align:"c",badge:"lin:90:@c1+15:@c1-15",prefix:"CLASS-",fit:0.8},
+ {id:"rows",type:"rows",name:"Details rows",x:3,y:51.8,w:48.5,rows:["father_name","dob","address","phone"],maxH:12.4,labels:{father_name:"FATHER'S NAME",dob:"DATE OF BIRTH",address:"ADDRESS",phone:"MOBILE NO."},layout:"column",labelW:16.5,size:1.95,font:"Arimo",labelColor:"#1a1a1a",valueColor:"#111111",labelBold:true,hang:true,style:"icon",sep:"dotted",lines:2},
  {id:"sign",type:"sign",name:"Signature",x:38.5,y:63.4,w:13,h:5.6,label:"PRINCIPAL SIGN"},
  {id:"f1",type:"path",name:"Footer light",d:"M0,68.5 C18,74.5 36,65.5 54,72.5 L54,75.5 C36,68.5 18,77.5 0,71.5Z",fill:"@c1+45"},
  {id:"f2",type:"path",name:"Footer",d:"M0,71.5 C18,77.5 36,68.5 54,75.5 L54,86 L0,86Z",fill:"lin:90:@c1+5:@c1-35"},
@@ -246,6 +272,10 @@ function tw(t,font,size,weight,ls){let w;if(cv&&cv.measureText){cv.font=`${weigh
 function seeded(n){let s=n||1;return()=>(s=s*16807%2147483647)/2147483647}
 /* paint: plain colour, "lin:angle:a:b", "rad:a:b", "pat:dots:colour:opacity" */
 function paint(f,s,defs,id){if(!f)return"none";
+  if(f.startsWith("mlin:")||f.startsWith("mrad:")){const p=f.split(":"),lin=p[0]==="mlin";let head,st;   // I2a: 2-8 colours
+    if(lin){const r=(+p[1])*Math.PI/180,x=Math.cos(r),y=Math.sin(r);head=`<linearGradient id="${id}" x1="${(.5-x/2).toFixed(3)}" y1="${(.5-y/2).toFixed(3)}" x2="${(.5+x/2).toFixed(3)}" y2="${(.5+y/2).toFixed(3)}">`;st=p.slice(2)}
+    else{head=`<radialGradient id="${id}" cx="${+p[1]}" cy="${+p[2]}" r="${+p[3]}">`;st=p.slice(4)}
+    defs.push(head+st.map(t=>{const[c,o]=t.split("~");return`<stop offset="${(Math.min(100,Math.max(0,+o))/100).toFixed(4).replace(/\.?0+$/,"")||0}" stop-color="${col(c,s)}"/>`}).join("")+(lin?"</linearGradient>":"</radialGradient>"));return`url(#${id})`}
   if(f.startsWith("lin:")){const[,a,c1,c2]=f.split(":");const r=(+a)*Math.PI/180,x=Math.cos(r),y=Math.sin(r);defs.push(`<linearGradient id="${id}" x1="${(.5-x/2).toFixed(3)}" y1="${(.5-y/2).toFixed(3)}" x2="${(.5+x/2).toFixed(3)}" y2="${(.5+y/2).toFixed(3)}"><stop offset="0" stop-color="${col(c1,s)}"/><stop offset="1" stop-color="${col(c2,s)}"/></linearGradient>`);return`url(#${id})`}
   if(f.startsWith("rad:")){const[,c1,c2]=f.split(":");defs.push(`<radialGradient id="${id}"><stop offset="0" stop-color="${col(c1,s)}"/><stop offset="1" stop-color="${col(c2,s)}"/></radialGradient>`);return`url(#${id})`}
   if(f.startsWith("pat:")){const[,k,c,o]=f.split(":"),cc=col(c,s);
@@ -293,6 +323,11 @@ function photoShape(k,x,y,w,h){const f=n=>+n.toFixed(3),P=pts=>`<path d="M${pts.
   return`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${k==="rounded"?2:0}"/>`}
 // pictures on designs (T1b.4): only uploaded to the platform's own Cloudinary
 const SRC_RE=/^https:\/\/res\.cloudinary\.com\/ybh8palr\/image\/upload\/[A-Za-z0-9_\-\/.,]+\.(png|jpg|jpeg|webp)$/;
+// I2c: a picture from an imported PDF waits in the browser until the design is saved. Its stand-in address (…/madhur_digitals/import/…) is drawn
+// from the browser's copy (setSrcAlias, editor only); without that copy it is a lost picture (grey box) and can't be saved.
+const PEND_RE=/\/madhur_digitals\/import\//,SRC_ALIAS={};
+function setSrcAlias(src,url){if(url)SRC_ALIAS[src]=String(url);else delete SRC_ALIAS[src]}
+const srcOk=v=>imgOk(v)&&SRC_RE.test(v)&&(!PEND_RE.test(v)||!!SRC_ALIAS[v]);
 /* shape library (T1b.4): forms drawn in a box (x,y,w,h), so they move, resize and flip like any object */
 const FORMS={triangle:"M.5,0 L1,1 L0,1Z",rtri:"M0,0 L1,0 L0,1Z",diamond:"M.5,0 L1,.5 L.5,1 L0,.5Z",
  pentagon:"M.5,0 L1,.38 L.81,1 L.19,1 L0,.38Z",hexagon:"M.25,0 L.75,0 L1,.5 L.75,1 L.25,1 L0,.5Z",
@@ -323,8 +358,87 @@ function logoArt(s,x,y,w,h,op,uid){if(imgOk(s.logo))return`<image href="${esc(s.
   <path d="M${cx},${cy+r*.25} C${cx+r*.12},${cy+r*.12} ${cx+r*.3},${cy+r*.1} ${cx+r*.42},${cy+r*.16} L${cx+r*.42},${cy-r*.06} C${cx+r*.3},${cy-r*.12} ${cx+r*.12},${cy-r*.1} ${cx},${cy+r*.02}Z" fill="#f1f3f5"/>
   <path d="M${cx-r*.68},${cy+r*.36} L${cx+r*.68},${cy+r*.36} L${cx+r*.6},${cy+r*.47} L${cx+r*.68},${cy+r*.58} L${cx-r*.68},${cy+r*.58} L${cx-r*.6},${cy+r*.47}Z" fill="#f6d365"/>
   <text x="${cx}" y="${cy+r*.53}" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="${(r*.2).toFixed(2)}" fill="${shade(s.c3,-20)}">${esc(s.short)}</text></g>`}
-function qrArt(x,y,w){let o=`<rect x="${x-.6}" y="${y-.6}" width="${w+1.2}" height="${w+1.2}" rx=".6" fill="#fff"/>`;const n=25,c=w/n;const rnd=seeded(11);for(let i=0;i<n;i++)for(let j=0;j<n;j++){const fi=(i<7&&j<7)?[i,j]:(i<7&&j>17)?[i,j-18]:(i>17&&j<7)?[i-18,j]:null;let on;if(fi){const[a,b]=fi;on=(a===0||a===6||b===0||b===6)||(a>1&&a<5&&b>1&&b<5)}else if((i===7||j===7||i===17||j===17)&&(i<8||j<8||(i>16&&j<8)||(j>16&&i<8)))on=false;else on=rnd()>.5;if(on)o+=`<rect x="${(x+j*c).toFixed(3)}" y="${(y+i*c).toFixed(3)}" width="${(c+.01).toFixed(3)}" height="${(c+.01).toFixed(3)}" fill="#111"/>`}return o}
+/* ===================== Q1: real QR codes (byte mode, versions 1-20, error correction M, or L when that saves a size; made here, no internet) ===================== */
+const QR_ECM=[0,[10,1,16],[16,1,28],[26,1,44],[18,2,32],[24,2,43],[16,4,27],[18,4,31],[22,2,38,2,39],[22,3,36,2,37],[26,4,43,1,44],[30,1,50,4,51],[22,6,36,2,37],[22,8,37,1,38],[24,4,40,5,41],[24,5,41,5,42],[28,7,45,3,46],[28,10,46,1,47],[26,9,43,4,44],[26,3,44,11,45],[26,3,41,13,42]];
+const QR_ECL=[0,[7,1,19],[10,1,34],[15,1,55],[20,1,80],[26,1,108],[18,2,68],[20,2,78],[24,2,97],[30,2,116],[18,2,68,2,69],[20,4,81],[24,2,92,2,93],[26,4,107],[30,3,115,1,116],[22,5,87,1,88],[24,5,98,1,99],[28,1,107,5,108],[30,5,120,1,121],[28,3,113,4,114],[28,3,107,5,108]];
+const QR_AL=[0,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90]];
+const QR_EXP=new Uint8Array(512),QR_LOG=new Uint8Array(256);(()=>{let x=1;for(let i=0;i<255;i++){QR_EXP[i]=x;QR_LOG[x]=i;x<<=1;if(x&256)x^=0x11d}for(let i=255;i<512;i++)QR_EXP[i]=QR_EXP[i-255]})();
+const qrMul=(a,b)=>a&&b?QR_EXP[QR_LOG[a]+QR_LOG[b]]:0;
+function qrEC(data,n){let g=[1];for(let i=0;i<n;i++){const ng=new Array(g.length+1).fill(0);for(let j=0;j<g.length;j++){ng[j]^=g[j];ng[j+1]^=qrMul(g[j],QR_EXP[i])}g=ng}
+  const r=new Array(n).fill(0);for(const d of data){const f=d^r[0];r.shift();r.push(0);if(f)for(let j=0;j<n;j++)r[j]^=qrMul(g[j+1],f)}return r}
+function utf8(t){const out=[];for(const ch of String(t)){let c=ch.codePointAt(0);if(c<128)out.push(c);else if(c<2048)out.push(192|c>>6,128|c&63);else if(c<65536)out.push(224|c>>12,128|c>>6&63,128|c&63);else out.push(240|c>>18,128|c>>12&63,128|c>>6&63,128|c&63)}return out}
+const qrCap=(v,L)=>{const e=(L?QR_ECL:QR_ECM)[v];return e[1]*e[2]+(e[3]||0)*(e[4]||0)};
+// text -> { n, m (n*n, 1 = dark), v } or null when it is too long for version 20
+function qrEncode(text,onlyM){
+  const bytes=utf8(text),fits=(v,L)=>4+(v<10?8:16)+8*bytes.length<=8*qrCap(v,L);let v=1,L=false;for(;v<=20;v++){if(fits(v,false))break;if(!onlyM&&fits(v,true)){L=true;break}}if(v>20)return null;
+  const cap=qrCap(v,L),bits=[];const put=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push(x>>i&1)};
+  put(4,4);put(bytes.length,v<10?8:16);for(const b of bytes)put(b,8);put(0,Math.min(4,8*cap-bits.length));while(bits.length%8)bits.push(0);
+  const data=[];for(let i=0;i<bits.length;i+=8){let x=0;for(let j=0;j<8;j++)x=x<<1|bits[i+j];data.push(x)}for(let p=0;data.length<cap;p++)data.push(p%2?0x11:0xec);
+  const e=(L?QR_ECL:QR_ECM)[v],blocks=[],ecs=[];let k=0;for(const [cnt,len] of [[e[1],e[2]],[e[3]||0,e[4]||0]])for(let b=0;b<cnt;b++){const d=data.slice(k,k+len);k+=len;blocks.push(d);ecs.push(qrEC(d,e[0]))}
+  const words=[];const mx=Math.max(...blocks.map(b=>b.length));for(let i=0;i<mx;i++)for(const b of blocks)if(i<b.length)words.push(b[i]);for(let i=0;i<e[0];i++)for(const c of ecs)words.push(c[i]);
+  const n=17+4*v,m=new Uint8Array(n*n),fn=new Uint8Array(n*n);const set=(x,y,d)=>{m[y*n+x]=d?1:0;fn[y*n+x]=1};
+  const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=n||y>=n)continue;const d=Math.max(Math.abs(dx),Math.abs(dy));set(x,y,d!==2&&d!==4)}};
+  finder(3,3);finder(n-4,3);finder(3,n-4);
+  for(let i=8;i<n-8;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+  const al=QR_AL[v];for(const ay of al)for(const ax of al){if((ax===6&&ay===6)||(ax===6&&ay===al[al.length-1])||(ax===al[al.length-1]&&ay===6))continue;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(ax+dx,ay+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}
+  const fmtBits=mask=>{const d=((L?1:0)<<3)|mask;let r=d<<10;for(let i=14;i>=10;i--)if(r>>i&1)r^=0x537<<(i-10);return((d<<10)|r)^0x5412};   // M = 00, L = 01
+  const drawFmt=mask=>{const f=fmtBits(mask);for(let i=0;i<=5;i++)set(8,i,f>>i&1);set(8,7,f>>6&1);set(8,8,f>>7&1);set(7,8,f>>8&1);for(let i=9;i<15;i++)set(14-i,8,f>>i&1);
+    for(let i=0;i<8;i++)set(n-1-i,8,f>>i&1);for(let i=8;i<15;i++)set(8,n-15+i,f>>i&1);set(8,n-8,1)};
+  drawFmt(0);
+  if(v>=7){let r=v<<12;for(let i=17;i>=12;i--)if(r>>i&1)r^=0x1f25<<(i-12);const vb=(v<<12)|r;for(let i=0;i<18;i++){const b=vb>>i&1,a=n-11+i%3,c=Math.floor(i/3);set(a,c,b);set(c,a,b)}}
+  let bi=0;const tot=words.length*8;
+  for(let right=n-1;right>=1;right-=2){if(right===6)right=5;for(let vert=0;vert<n;vert++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?n-1-vert:vert;if(fn[y*n+x])continue;let d=0;if(bi<tot){d=words[bi>>3]>>(7-(bi&7))&1;bi++}m[y*n+x]=d}}
+  const MASKS=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  const apply=k=>{for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!fn[y*n+x]&&MASKS[k](x,y))m[y*n+x]^=1};
+  const penalty=()=>{let p=0;const at=(x,y)=>m[y*n+x];
+    for(let pass=0;pass<2;pass++)for(let a=0;a<n;a++){let run=1;for(let b=1;b<n;b++){const c=pass?at(a,b):at(b,a),q=pass?at(a,b-1):at(b-1,a);if(c===q){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}}
+    for(let y=0;y<n-1;y++)for(let x=0;x<n-1;x++){const c=at(x,y);if(c===at(x+1,y)&&c===at(x,y+1)&&c===at(x+1,y+1))p+=3}
+    const P1=[1,0,1,1,1,0,1,0,0,0,0],P2=[0,0,0,0,1,0,1,1,1,0,1];for(let a=0;a<n;a++)for(let b=0;b+11<=n;b++)for(const P of [P1,P2]){let h=true,w=true;for(let k=0;k<11;k++){if(at(b+k,a)!==P[k])h=false;if(at(a,b+k)!==P[k])w=false}if(h)p+=40;if(w)p+=40}
+    let dark=0;for(let i=0;i<n*n;i++)dark+=m[i];p+=Math.floor(Math.abs(dark*20-n*n*10)/(n*n))*10;return p};
+  let best=0,bp=Infinity;for(let k=0;k<8;k++){apply(k);drawFmt(k);const p=penalty();if(p<bp){bp=p;best=k}apply(k)}
+  apply(best);drawFmt(best);return{n,m,v,ecc:L?"L":"M",mask:best}}
+const qrCache=new Map();
+function qrMatrix(text){if(qrCache.has(text))return qrCache.get(text);const r=qrEncode(text);if(qrCache.size>300)qrCache.clear();qrCache.set(text,r);return r}
+/* what a QR holds. hold: auto (the side shows student details -> student + school, else school details) / school / student / id / custom (fields).
+   Lines "Label: value"; empty values left out; a student's mobile masked (98765xxxxx) unless qrFull; Aadhaar / PAN / bank / passport-like fields never. */
+const QR_HOLDS=["auto","school","student","id","custom"];
+const QR_FIELD_RE=/^(brand:(name|addr|tel|mail|web|session)|[a-z][a-z0-9_]{0,39})$/;
+const QR_BLOCK=/aadha?a?r|\buid\b|\bpan\b|pan ?(no|card|number)|bank|a\/c|account|ifsc|passport|voter|epic/i;
+const QR_PHONE=/phone|mobile|\bmob\b|contact|whatsapp|\bcell\b/i;
+const QR_SENSITIVE=/phone|mobile|\bmob\b|contact|whatsapp|\bcell\b|address|addr|dob|birth|father|mother|guardian|parent|blood/i;
+const QR_BRAND={"brand:name":["","name"],"brand:addr":["","addr"],"brand:tel":["Ph","tel"],"brand:mail":["","mail"],"brand:web":["","web"],"brand:session":["Session","session"]};
+function qrStaff(st){return!!(st&&!st.student_id&&(st.staff_id||st.designation))}
+function qrShowsStudent(objs){return(objs||[]).some(o=>o&&!o.hidden&&(o.type==="photo"||o.type==="rows"||(o.type==="text"&&o.text==null&&o.bind&&!String(o.bind).startsWith("brand:"))))}
+function qrPreset(hold,staff){
+  if(hold==="school")return["brand:name","brand:addr","brand:tel","brand:mail","brand:web"];
+  if(hold==="id")return[staff?"staff_id":"student_id"];
+  return staff?["name","staff_id","designation","brand:name","brand:tel"]:["name","student_id","class_section","brand:name","brand:tel"]}
+const qrMask=v=>{let k=0;return String(v).replace(/\d/g,d=>++k>5?"x":d)};
+function qrHoldOf(o,objs){const h=o.qrHold||"auto";return h==="auto"?(qrShowsStudent(objs)?"student":"school"):h}
+// -> { text, lines: [{key, label, value, sensitive, masked}], hold }
+function qrContent(o,objs,s,st){
+  const staff=qrStaff(st),hold=qrHoldOf(o,objs),keys=hold==="custom"?(Array.isArray(o.qrFields)?o.qrFields:[]):qrPreset(hold,staff),lines=[];
+  for(const key of keys){
+    if(typeof key!=="string"||!QR_FIELD_RE.test(key))continue;
+    if(QR_BRAND[key]){const[lab,k]=QR_BRAND[key];const v=String((s&&s[k])||"").trim();if(v)lines.push({key,label:lab,value:v});continue}
+    const fname=fieldFor(s,key)||meanLabel(key,s);if(QR_BLOCK.test(key)||QR_BLOCK.test(fname))continue;
+    let v=val(s,st||{},key);if(v==null)continue;v=String(v).trim();if(!v)continue;
+    const label=key==="name"?"":key==="student_id"||key==="staff_id"?(hold==="id"?"":"ID"):key==="class_section"?"Class":fname;
+    const phone=key==="phone"||QR_PHONE.test(fname),masked=phone&&!o.qrFull;
+    lines.push({key,label,value:masked?qrMask(v):v,sensitive:key==="phone"||key==="address"||key==="dob"||key==="father_name"||key==="mother_name"||key==="blood_group"||QR_SENSITIVE.test(fname),masked})}
+  if(o.qrNote&&String(o.qrNote).trim())lines.push({key:"note",label:"",value:String(o.qrNote).trim().slice(0,120)});
+  return{hold,lines,text:lines.map(l=>(l.label?l.label+": ":"")+l.value).join("\n")}}
+// the QR drawn in its box: white card-coloured margin as before (0.6 mm round the box), 2 squares of quiet room inside it
+function qrDraw(o,objs,s,st,final){
+  const c=qrContent(o,objs,s,st),x=o.x,y=o.y,w=o.w,q=c.text?qrMatrix(c.text):null;
+  const box=`<rect x="${x-.6}" y="${y-.6}" width="${w+1.2}" height="${w+1.2}" rx=".6" fill="#fff"/>`;
+  if(!q){const info={text:c.text,lines:c.lines,hold:c.hold,empty:!c.text,over:!!c.text};
+    if(final)return{svg:"",info};
+    return{svg:box+`<rect x="${x+.3}" y="${y+.3}" width="${w-.6}" height="${w-.6}" fill="none" stroke="#9aa3ad" stroke-width=".25" stroke-dasharray=".8 .6"/><text x="${x+w/2}" y="${y+w/2+.6}" text-anchor="middle" font-family="Arimo" font-size="${Math.max(1.2,Math.min(2.2,w/7))}" fill="#7b8794">${c.text?"Too much for a QR":"QR: no data"}</text>`,info}}
+  const n=q.n,u=w/(n+4);let d="";for(let r=0;r<n;r++){let a=-1;for(let k=0;k<=n;k++){const on=k<n&&q.m[r*n+k];if(on&&a<0)a=k;else if(!on&&a>=0){d+=`M${a} ${r}h${k-a}v1h${a-k}z`;a=-1}}}
+  return{svg:box+`<path transform="translate(${+(x+2*u).toFixed(4)} ${+(y+2*u).toFixed(4)}) scale(${+u.toFixed(5)})" d="${d}" fill="#111"/>`,info:{text:c.text,lines:c.lines,hold:c.hold,n,mod:+u.toFixed(3),v:q.v}}}
 function render(scene,s,st,opt={}){
+  kickFonts(scene.objs);   // I2a: a font the page hasn't got yet starts loading (tiles and previews redraw themselves when it arrives)
   const out=[],info={},defs=[],K=(opt.k||"m")+"_";
   defs.push(`<filter id="${K}sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx=".25" dy=".35" stdDeviation=".35" flood-color="#000" flood-opacity=".28"/></filter>`);
   // shadow (T1b.3): the standard one, or the object's own colour / distance / direction / blur / transparency
@@ -334,6 +448,8 @@ function render(scene,s,st,opt={}){
   const sh=o=>o.shadow?` filter="${shUrl(o)}"`:"";
   // border on shapes (T1b.3)
   const bd=o=>o.stroke&&o.strokeW>0?` stroke="${col(o.stroke,s)}" stroke-width="${o.strokeW}" stroke-linejoin="round"${o.dashed?` stroke-dasharray="${r3(o.strokeW*3)} ${r3(o.strokeW*2)}"`:""}`:"";
+  // I2b: a curve in its own box is drawn scaled, so its border is given in the box's units (vector-effect would make it screen pixels: far too thin, and different when printed)
+  const bdF=o=>{if(!(o.stroke&&o.strokeW>0))return"";const k=Math.sqrt(Math.abs((o.w/o.vw)*(o.h/o.vh)))||1,r6=n=>+(+n).toFixed(6);return` stroke="${col(o.stroke,s)}" stroke-width="${r6(o.strokeW/k)}" stroke-linejoin="round"${o.dashed?` stroke-dasharray="${r6(o.strokeW*3/k)} ${r6(o.strokeW*2/k)}"`:""}`};
   for(const o of scene.objs){
     if(o.hidden)continue;
     if(opt.final&&o.noPrint)continue;   // T1b.5: shown on screen and proofs, left off final printed cards
@@ -344,16 +460,19 @@ function render(scene,s,st,opt={}){
     else if(o.type==="shape"){out.push(`<path data-id="${o.id}" d="${formPath(o.form,o.x,o.y,o.w,o.h,o.flipX,o.flipY)}" fill-rule="evenodd" fill="${P(o.fill)}"${bd(o)}${op}${sh(o)}/>`);info[o.id]={x:o.x,y:o.y,w:o.w,h:o.h}}
     else if(o.type==="image"){const {x,y,w,h}=o,clip=`${K}ci${o.id}`,par=o.imgFit==="stretch"?"none":o.imgFit==="fit"?"xMidYMid meet":"xMidYMid slice";
       const cl=o.shape&&o.shape!=="rect"?`<clipPath id="${clip}">${photoShape(o.shape,x,y,w,h)}</clipPath>`:`<clipPath id="${clip}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>`;
-      const body=imgOk(o.src)&&SRC_RE.test(o.src)?`<image href="${esc(o.src)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${par}"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e9ecef"/><path d="M${x+w*.2},${y+h*.75} L${x+w*.42},${y+h*.45} L${x+w*.58},${y+h*.62} L${x+w*.68},${y+h*.52} L${x+w*.82},${y+h*.75}Z" fill="#adb5bd"/>`;
-      out.push(`<g data-id="${o.id}"${op}${sh(o)}>${cl}<g clip-path="url(#${clip})">${body}</g></g>`);info[o.id]={x,y,w,h,noSrc:!(imgOk(o.src)&&SRC_RE.test(o.src))}}
-    else if(o.type==="path"){out.push(`<path data-id="${o.id}" d="${o.d}" fill="${P(o.fill)}"${bd(o)}${op}${sh(o)}/>`);info[o.id]={x:0,y:0,w:scene.w,h:scene.h,path:1}}
+      const body=srcOk(o.src)?`<image href="${esc(SRC_ALIAS[o.src]||o.src)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${par}"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e9ecef"/><path d="M${x+w*.2},${y+h*.75} L${x+w*.42},${y+h*.45} L${x+w*.58},${y+h*.62} L${x+w*.68},${y+h*.52} L${x+w*.82},${y+h*.75}Z" fill="#adb5bd"/>`;
+      out.push(`<g data-id="${o.id}"${op}${sh(o)}>${cl}<g clip-path="url(#${clip})">${body}</g></g>`);info[o.id]={x,y,w,h,noSrc:!srcOk(o.src),lost:PEND_RE.test(String(o.src))&&!SRC_ALIAS[o.src]}}
+    else if(o.type==="path"){const eo=o.evenOdd?` fill-rule="evenodd"`:"";   // I2a: holes (even-odd)
+      if(o.vw>0&&o.vh>0&&o.w>0&&o.h>0&&isFinite(o.x)&&isFinite(o.y)){   // I2a: a curve in its own box (moves and resizes like any object); lines keep their mm width
+        out.push(`<g data-id="${o.id}"${op}${sh(o)}><path transform="translate(${r3(o.x)} ${r3(o.y)}) scale(${+(o.w/o.vw).toFixed(6)} ${+(o.h/o.vh).toFixed(6)})" d="${o.d}"${eo} fill="${P(o.fill)}"${bdF(o)}/></g>`);info[o.id]={x:o.x,y:o.y,w:o.w,h:o.h}}
+      else{out.push(`<path data-id="${o.id}" d="${o.d}"${eo} fill="${P(o.fill)}"${bd(o)}${op}${sh(o)}/>`);info[o.id]={x:0,y:0,w:scene.w,h:scene.h,path:1}}}
     else if(o.type==="line"){const c=col(o.color,s);out.push(`<g data-id="${o.id}"${op}${sh(o)}><line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${c}" stroke-width="${o.sw}" stroke-linecap="round"/>${o.dots?`<circle cx="${o.x1}" cy="${o.y1}" r="${o.sw*1.6}" fill="${c}"/><circle cx="${o.x2}" cy="${o.y2}" r="${o.sw*1.6}" fill="${c}"/>`:""}</g>`);info[o.id]={x:Math.min(o.x1,o.x2),y:Math.min(o.y1,o.y2)-.5,w:Math.abs(o.x2-o.x1)||1,h:Math.abs(o.y2-o.y1)+1,path:1}}
     else if(o.type==="rays"){const f=P(o.fill);let d="";for(let i=0;i<o.n;i++){const a1=i*2*Math.PI/o.n,a2=a1+Math.PI/o.n*.55;d+=`M${o.cx},${o.cy} L${(o.cx+Math.cos(a1)*o.r).toFixed(2)},${(o.cy+Math.sin(a1)*o.r).toFixed(2)} L${(o.cx+Math.cos(a2)*o.r).toFixed(2)},${(o.cy+Math.sin(a2)*o.r).toFixed(2)}Z`}defs.push(`<radialGradient id="${K}rg${o.id}"><stop offset=".25" stop-color="${col(o.fill,s)}" stop-opacity="1"/><stop offset="1" stop-color="${col(o.fill,s)}" stop-opacity=".15"/></radialGradient>`);out.push(`<path data-id="${o.id}" d="${d}" fill="url(#${K}rg${o.id})"${op}/>`);info[o.id]={x:o.cx-o.r,y:o.cy-o.r,w:o.r*2,h:o.r*2,path:1}}
     else if(o.type==="burst"){let d="";for(let i=0;i<o.n*2;i++){const a=i*Math.PI/o.n-Math.PI/2,r=i%2?o.ri:o.r;d+=(i?"L":"M")+(o.cx+Math.cos(a)*r).toFixed(2)+","+(o.cy+Math.sin(a)*r*.72).toFixed(2)}out.push(`<path data-id="${o.id}" d="${d}Z" fill="${P(o.fill)}"${bd(o)}${op}${sh(o)}/>`);info[o.id]={x:o.cx-o.r,y:o.cy-o.r*.72,w:o.r*2,h:o.r*1.44,path:1}}
     else if(o.type==="splash"){const rnd=seeded(o.seed||3);const cx=o.x+o.w/2,cy=o.y+o.h/2;let d="";const N=34;for(let i=0;i<=N;i++){const a=i/N*2*Math.PI;const jag=i%2?.82+rnd()*.12:1+rnd()*.18;const rx=o.w/2*jag*(1+.06*Math.sin(a*3)),ry=o.h/2*jag;d+=(i?"L":"M")+(cx+Math.cos(a)*rx).toFixed(2)+","+(cy+Math.sin(a)*ry).toFixed(2)}for(let k=0;k<4;k++){const sx=cx+(rnd()-.5)*o.w*1.15,sy=cy+(rnd()-.5)*o.h*1.2,sr=.25+rnd()*.35;d+=`M${(sx+sr).toFixed(2)},${sy.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 1,1 ${(sx-sr).toFixed(2)},${sy.toFixed(2)} A${sr.toFixed(2)},${sr.toFixed(2)} 0 1,1 ${(sx+sr).toFixed(2)},${sy.toFixed(2)}`}out.push(`<path data-id="${o.id}" d="${d}Z" fill="${P(o.fill)}"${bd(o)}${op}${sh(o)}/>`);info[o.id]={x:o.x,y:o.y,w:o.w,h:o.h}}
     else if(o.type==="icon"){const c=col(o.color,s);out.push(`<g data-id="${o.id}"${op}${sh(o)}>${o.ring?`<circle cx="${o.x+o.s/2}" cy="${o.y+o.s/2}" r="${o.s/2}" fill="${c}"/>`+icon(o.kind,o.x+o.s*.15,o.y+o.s*.15,o.s*.7,col("@c1",s)):icon(o.kind,o.x,o.y,o.s,c)}</g>`);info[o.id]={x:o.x,y:o.y,w:o.s,h:o.s}}
     else if(o.type==="logo"){out.push(`<g data-id="${o.id}"${sh(o)}>${logoArt(s,o.x,o.y,o.w,o.h,o.op,K+o.id)}</g>`);info[o.id]={x:o.x,y:o.y,w:o.w,h:o.h}}
-    else if(o.type==="qr"){out.push(`<g data-id="${o.id}"${op}${sh(o)}>${qrArt(o.x,o.y,o.w)}</g>`);info[o.id]={x:o.x-.6,y:o.y-.6,w:o.w+1.2,h:o.w+1.2}}
+    else if(o.type==="qr"){const q=qrDraw(o,scene.objs,s,st||{},!!opt.final);out.push(`<g data-id="${o.id}"${op}${sh(o)}>${q.svg}</g>`);info[o.id]={x:o.x-.6,y:o.y-.6,w:o.w+1.2,h:o.w+1.2,qr:q.info}}   // Q1: a real QR
     else if(o.type==="sign"){
       // the word under the signature (T1b.4): own text ("" = none), colour, size, font, weight, italic; defaults as before
       const cust=o.color!=null||o.size!=null||o.font!=null||o.weight!=null||o.italic!=null,dflt=o.label==null||o.label===undefined;
@@ -400,8 +519,14 @@ function render(scene,s,st,opt={}){
       out.push(`<g data-id="${o.id}"${op}${sh(o)}>${res.svg}</g>`);info[o.id]={x:o.x,y:o.y,w:o.w,h:Math.max(3,o.maxH?Math.max(res.h,Math.min(o.maxH,res.h)):res.h),hidden:res.hidden,missing:res.missing,empty:res.emptyBoxes,cut:res.cut,over:o.maxH&&res.h>o.maxH+.05,shrunk:sz<o.size-.01?Math.round(sz/o.size*100):0}
     }
     // rotation (T1b.4): around the middle of the object's box
-    if(o.rot&&out.length>st0&&info[o.id]){const i=info[o.id],tr=` transform="rotate(${r3(o.rot)} ${r3(i.x+i.w/2)} ${r3(i.y+i.h/2)})"`;
+    // I2a: slant (skewX, degrees) around the same middle, after the rotation
+    if((o.rot||o.skew)&&out.length>st0&&info[o.id]){const i=info[o.id],cx=r3(i.x+i.w/2),cy=r3(i.y+i.h/2),k=Math.max(-80,Math.min(80,+o.skew||0));
+      const tr=k?` transform="translate(${cx} ${cy})${o.rot?` rotate(${r3(o.rot)})`:""} skewX(${r3(k)}) translate(${r3(-cx)} ${r3(-cy)})"`:` transform="rotate(${r3(o.rot)} ${cx} ${cy})"`;
       if(out.length-st0===1)out[st0]=out[st0].replace(/^<(\w+) data-id="([^"]+)"/,(m,t,id)=>`<${t} data-id="${id}"${tr}`);else{const seg=out.splice(st0);out.push(`<g${tr}>${seg.join("")}</g>`)}}
+    // I2a: cut to a curve (clipD in the object's box, 0-1000 across and down); it does not turn with the object
+    if(o.clipD&&out.length>st0&&info[o.id]){const i=info[o.id],cid=`${K}cl${o.id}`;
+      defs.push(`<clipPath id="${cid}"><path transform="translate(${r3(i.x)} ${r3(i.y)}) scale(${+(i.w/1000).toFixed(6)} ${+(i.h/1000).toFixed(6)})" d="${o.clipD}"${o.clipEO?` clip-rule="evenodd"`:""}/></clipPath>`);
+      const seg=out.splice(st0);out.push(`<g clip-path="url(#${cid})">${seg.join("")}</g>`)}
   }
   if(opt.edit){const HIT={text:1,rows:1,sign:1,line:1,icon:1,logo:1,qr:1};
     for(let n=0;n<out.length;n++){const m=/^<g data-id="([^"]+)"[^>]*>/.exec(out[n]);if(!m)continue;const o=scene.objs.find(q=>q.id===m[1]),i=info[m[1]];
@@ -437,5 +562,42 @@ function rowsAt(o0,s,st,size,names){const o=Object.assign({},o0,{size});
 }
 function cardSVG(scene,s,st,px,k){const r=render(scene,s,st,{k:k||("c"+Math.random().toString(36).slice(2,7))});return`<svg viewBox="0 0 ${scene.w} ${scene.h}" width="${px}" height="${(px*scene.h/scene.w).toFixed(1)}" style="border-radius:${(px/54*2.6).toFixed(1)}px;background:#fff;box-shadow:0 2px 10px #0003;display:block" role="img" aria-label="Card preview">${r.svg}</svg>`}
 
-window.TB2=Object.freeze({FORMS,formPath,SRC_RE,THEMES,COLOR_KEYS,photoShape,guessField,meanLabel,MEAN,MEANINGS,SYN,SAMPLE_SCHOOLS,SAMPLES,SAMPLES_STAFF,normF,imgOk,hex2rgb,FONTS,fieldFor,val,col,shade,esc,render,cardSVG,validate,starter,STARTERS,tw});
+/* ===================== fonts per design (I2a) ===================== */
+const fontsKicked=new Set(FONT_BASE);
+function kickFonts(objs){if(typeof document==="undefined"||!Array.isArray(objs))return;const need=[];for(const o of objs)for(const f of [o&&o.font,o&&o.labelFont])if(typeof f==="string"&&!fontsKicked.has(f)&&has(FONT_SPEC,f)){fontsKicked.add(f);need.push(f)}if(need.length)loadFonts(need)}
+const GF="https://fonts.googleapis.com/css2?";
+function fontUrl(list){const fs=[...new Set(list||[])].filter(f=>has(FONT_SPEC,f));return fs.length?GF+fs.map(f=>"family="+FONT_SPEC[f]).join("&")+"&display=swap":""}
+// the fonts a design draws with (both sides), plus the ones the engine itself uses
+function fontsUsed(d){const set=new Set(["Arimo","Oswald"]);if(d)for(const side of ["front","back"])for(const o of (Array.isArray(d[side])?d[side]:[])){if(o&&typeof o.font==="string")set.add(o.font);if(o&&typeof o.labelFont==="string")set.add(o.labelFont)}
+  return [...set].filter(f=>has(FONT_SPEC,f))}
+// adds a font link for each font the page doesn't ask for yet, then waits (at most ms) until they can be measured; resolves the number added
+function loadFonts(list,ms){const doc=typeof document!=="undefined"?document:null;if(!doc||!doc.head)return Promise.resolve(0);let n=0;const fs=[...new Set(list||[])].filter(f=>has(FONT_SPEC,f));
+  const links=[...doc.querySelectorAll('link[href*="fonts.googleapis.com/css2"]')].map(l=>l.getAttribute("href")||"");
+  for(const f of fs){const fam="family="+FONT_SPEC[f].split(":")[0];if(links.some(h=>h.includes(fam+":")||h.includes(fam+"&")||h.endsWith(fam)))continue;
+    if(doc.querySelector(`link[data-tb2-font="${f}"]`))continue;const l=doc.createElement("link");l.rel="stylesheet";l.href=fontUrl([f]);l.setAttribute("data-tb2-font",f);doc.head.appendChild(l);n++}
+  if(!doc.fonts||!doc.fonts.load)return Promise.resolve(n);
+  // I2b: a font's faces exist only once its stylesheet has arrived; asking before that answers "nothing" at once, so wait for them first (polled, within ms)
+  const known=f=>{let k=false;try{doc.fonts.forEach(x=>{if(String(x.family).replace(/^["']|["']$/g,"")===f)k=true})}catch(e){k=true}return k},t0=Date.now();
+  const all=Promise.all(fs.map(f=>new Promise(res=>{const tx=(FONT_SCRIPTS[f]||"l").split("").map(c=>SCRIPT_TEST[c]).join("");   // I2b: each writing it has, so Urdu-only parts load too
+    const go=()=>Promise.all([doc.fonts.load(`400 10px "${f}"`,tx),doc.fonts.load(`700 10px "${f}"`,tx)]).catch(()=>null).then(res);
+    if(typeof doc.fonts.forEach!=="function"||known(f))return go();
+    const iv=setInterval(()=>{if(known(f)||Date.now()-t0>(ms||6000)){clearInterval(iv);go()}},100)})));
+  return Promise.race([all,new Promise(r=>setTimeout(r,ms||6000))]).then(()=>n)}
+// I2b: fonts that did not arrive (no face of the family has loaded): drawing them would silently use another font
+function fontsFailed(list){const doc=typeof document!=="undefined"?document:null;if(!doc||!doc.fonts||typeof doc.fonts.forEach!=="function")return [];
+  const ok=new Set();doc.fonts.forEach(f=>{if(f.status==="loaded")ok.add(String(f.family).replace(/^["']|["']$/g,""))});
+  return [...new Set(list||[])].filter(f=>has(FONT_SPEC,f)&&!ok.has(f))}
+// the fonts as CSS with the files inside (for pictures / PDFs made from the SVG): only Latin, Devanagari and Arabic parts
+const fontCssCache=new Map();
+function fontCssInline(list,fetchFn){return fontCssReport(list,fetchFn).then(r=>r.css)}
+// I2b: the same, saying which fonts could not be put inside ({css, missing}) so a PDF never silently uses another font
+function fontCssReport(list,fetchFn){const F=fetchFn||(typeof fetch!=="undefined"?fetch:null);const fs=[...new Set(list||[])].filter(f=>has(FONT_SPEC,f));if(!F)return Promise.resolve({css:"",missing:fs});
+  const b64=buf=>{const u=new Uint8Array(buf);let t="";for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t)};
+  const one=f=>{if(!fontCssCache.has(f))fontCssCache.set(f,(async()=>{const css=await (await F(fontUrl([f]))).text();
+      const blocks=css.split("@font-face").slice(1).map(b=>"@font-face"+b.slice(0,b.indexOf("}")+1)).filter(b=>!/unicode-range/.test(b)||/unicode-range:[^;]*(U\+0000-00FF|U\+0900|U\+0600|U\+0750|U\+FB50|U\+FE70)/i.test(b));
+      const parts=await Promise.all(blocks.map(async b=>{const m=/url\(([^)]+)\)/.exec(b);if(!m)return"";const res=await F(m[1].replace(/["']/g,""));const buf=await res.arrayBuffer();
+        const t=(res.headers&&res.headers.get&&res.headers.get("content-type"))||"font/woff2";return b.replace(m[0],`url(data:${t};base64,${b64(buf)})`)}));
+      return parts.join("")})().catch(e=>{fontCssCache.delete(f);throw e}));return fontCssCache.get(f)};
+  return Promise.all(fs.map(f=>one(f).then(c=>({f,c:c||""}),()=>({f,c:null})))).then(a=>({css:a.map(x=>x.c||"").join(""),missing:a.filter(x=>x.c===null||!/@font-face/.test(x.c)).map(x=>x.f)}))}
+window.TB2=Object.freeze({qrEncode,qrMatrix,qrContent,qrHoldOf,qrShowsStudent,qrStaff,QR_HOLDS,QR_SENSITIVE,QR_BLOCK,QR_PHONE,PEND_RE,setSrcAlias,FONT_SCRIPTS,textScripts,fontLacks,fontsFailed,fontCssReport,FONT_BASE,FONT_SPEC,FONT_LIKE,FONT_GROUPS,fontUrl,fontsUsed,loadFonts,fontCssInline,FORMS,formPath,SRC_RE,THEMES,COLOR_KEYS,photoShape,guessField,meanLabel,MEAN,MEANINGS,SYN,SAMPLE_SCHOOLS,SAMPLES,SAMPLES_STAFF,normF,imgOk,hex2rgb,FONTS,fieldFor,val,col,shade,esc,render,cardSVG,validate,starter,STARTERS,tw});
 })();
