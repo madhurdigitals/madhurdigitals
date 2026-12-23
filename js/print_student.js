@@ -230,7 +230,7 @@ function prD2School(b, d) {
   const fields = ((staff ? b.staff_fields : b.fields) || []).slice();
   // the list's own columns are on every card too (a school's field list may leave them out)
   (staff ? ["Name", "Designation"] : ["Name", "Class", "Section"]).forEach(f => { if (!fields.some(x => E.normF(x) === E.normF(f))) fields.push(f); });
-  const s = { id: b.school, real: true, name: br.card_name || b.school_name, short: br.short_name || prInitials(b.school_name), addr: br.card_addr || b.address, tel: br.card_tel || b.contact,
+  const s = { id: b.school, real: true, name: br.card_name || b.school_name, short: br.short_name || prInitials(b.school_name), addr: br.card_addr || b.address, tel: br.card_tel || b.contact, mail: br.card_mail || "", web: br.card_web || "",   // Q1: email / website (QR codes)
     c1, c2: prHex6(br.c2) || E.shade(c1, 45), c3: prHex6(br.c3) || E.shade(c1, -45), colorsSet: !!(prHex6(br.c2) && prHex6(br.c3)),
     session: schoolInfo.session || b.session, logo: b.logo, signUrl: br.sign, sign: !!br.sign,
     fields, map: Object.assign({}, (br.field_map || {})[staff ? "staff" : "student"] || {}), guessed: {}, sides: Number(b.card_sides) === 1 ? 1 : 2 };
@@ -277,6 +277,15 @@ async function prLoadDesign() {
   let d = null; try { d = JSON.parse(r.design); } catch (err) { d = null; }
   const bad = !window.TB2 ? "the design tools didn't load" : !d ? "it couldn't be read" : window.TB2.validate(d);
   if (bad) { prDesignFailedText(`The card design "${r.name}" can't be used (${bad}). Open it in Template Builder and save it again, or tell Madhur Digitals. Cards can't be printed until then.`); return; }
+  // I2a: the design's own fonts are loaded first (the fit check and the cards measure text with them)
+  const used = window.TB2.fontsUsed(d), extra = used.filter(f => !(window.TB2.FONT_BASE || []).includes(f));
+  if (extra.length) showDesignMessage(false, "Loading the card's fonts…");
+  try { await window.TB2.loadFonts(used, 8000); } catch (err) { /* checked just below */ }
+  // I2b: a font that didn't arrive would print the cards in another font without anyone noticing, so printing waits for it
+  const failed = window.TB2.fontsFailed ? window.TB2.fontsFailed(used) : [];
+  if (failed.length) { prDesignFailedText(`The card's font${failed.length > 1 ? "s" : ""} ${failed.join(", ")} couldn't be loaded (check the internet). The cards would print in another font, so they can't be printed until ${failed.length > 1 ? "they load" : "it loads"}.`);
+    const box = document.getElementById("noDesignBox"); if (box) { const b = document.createElement("button"); b.type = "button"; b.className = "md-btn md-btn--ghost"; b.style.marginLeft = "8px"; b.textContent = "Try again"; b.onclick = () => prLoadDesign(); box.appendChild(b); }
+    return; }
   prD2 = { value: r.value, design_id: r.design_id, version: Number(r.version), latest: Number(r.latest), name: r.name, from: r.from, design: d, brand: r.brand };
   prD2.sch = prD2School(r.brand, d);
   prD2.back = prD2.sch.sides === 2 && Array.isArray(d.back) && d.back.some(o => !o.hidden);
@@ -1670,25 +1679,15 @@ async function prWaitImages(root) {
 // T1c.2: a 2.0 card is an SVG drawn by the browser. For the PDF it becomes a picture with its fonts, photos and logo inside it
 // (a picture can't fetch them itself). If one can't be fetched, the PDF is not made (never a card without its photo).
 let prPdfProblem = "";
-let prFontCssText = null;
 const prDataUrls = new Map();
 function prB64(buf) { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+// I2a: only the fonts this design uses, with the files inside (Latin, Devanagari, Arabic parts); kept per font by the engine
 async function prFontCss() {
-  if (prFontCssText !== null) return prFontCssText;
-  let css = "";
-  try {
-    const link = document.querySelector('link[href*="fonts.googleapis.com/css2"]');
-    if (link) {
-      const all = await (await fetch(link.href)).text();
-      const blocks = all.split("@font-face").slice(1).map(b => "@font-face" + b.slice(0, b.indexOf("}") + 1))
-        .filter(b => !/Plus Jakarta/.test(b) && /unicode-range:[^;]*(U\+0000-00FF|U\+0900)/.test(b));
-      const parts = await Promise.all(blocks.map(async b => { const m = /url\(([^)]+)\)/.exec(b); if (!m) return "";
-        const buf = await (await fetch(m[1].replace(/["']/g, ""))).arrayBuffer(); return b.replace(m[0], `url(data:font/woff2;base64,${prB64(buf)})`); }));
-      css = parts.join("");
-    }
-  } catch (err) { css = ""; }
-  prFontCssText = css;
-  return css;
+  if (!prD2 || !window.TB2 || !window.TB2.fontCssReport) return "";
+  const r = await window.TB2.fontCssReport(window.TB2.fontsUsed(prD2.design));
+  // I2b: never a PDF in another font: a font that can't be put inside stops the PDF with a message
+  if (r.missing.length) throw new Error(`The card's font ${r.missing.join(", ")} couldn't be loaded for the PDF. Check the internet and try again.`);
+  return r.css;
 }
 async function prDataUrl(u) {
   if (prDataUrls.has(u)) return prDataUrls.get(u);
@@ -1918,12 +1917,12 @@ function prTestPages() {
 function prPrintDoc(pages, title, what) {
   const w = window.open("", "_blank");
   if (!w) { prNotice(`Allow pop-ups for this site to print the ${what}.`); return; }
-  const fontLink = document.querySelector('link[href*="fonts.googleapis.com/css2"]');
+  const fontLinks = [...document.querySelectorAll('link[href*="fonts.googleapis.com/css2"]')].map(l => `<link href="${clEsc(l.href)}" rel="stylesheet">`).join("");   // I2a: the design's own fonts too
   w.document.write(`<!DOCTYPE html><html><head><title>${clEsc(title)}</title><style>${PR_DOC_CSS}
     @page { size: A4; margin: 0; } @page land { size: A4 landscape; margin: 0; } body { margin: 0; }
     .md-pr__doc { margin: 0; page-break-after: always; break-after: page; } .md-pr__doc:last-child { page-break-after: auto; break-after: auto; }
     .md-pr__doc--l { page: land; }
-  </style>${fontLink ? `<link href="${fontLink.href}" rel="stylesheet">` : ""}</head><body>${pages.join("")}</body></html>`);
+  </style>${fontLinks}</head><body>${pages.join("")}</body></html>`);
   w.document.close();
   let printed = false;
   const go = () => { if (printed || w.closed) return; printed = true;

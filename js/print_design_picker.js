@@ -89,7 +89,7 @@
       const E = window.TB2, c1 = hex6(b ? b.card_color : f.card_color) || "#1b3a8c", br = (b && b.brand) || {};
       const name = br.card_name || (b ? b.school_name : f.school_name) || "School name";
       return { id: st.school || "NEW", real: !!b, name, short: br.short_name || String(name).split(/\s+/).map(w => w[0] || "").join("").slice(0, 4).toUpperCase(),
-        addr: br.card_addr || (b ? b.address : f.address) || "", tel: br.card_tel || (b ? b.contact : f.contact) || "",
+        addr: br.card_addr || (b ? b.address : f.address) || "", tel: br.card_tel || (b ? b.contact : f.contact) || "", mail: br.card_mail || "", web: br.card_web || "",   // Q1
         c1, c2: hex6(br.c2) || E.shade(c1, 45), c3: hex6(br.c3) || E.shade(c1, -45), session: (b && b.session) || "",
         logo: (b ? b.logo : f.logo) || "", signUrl: br.sign || "", sign: !!br.sign,
         fields: ((b ? (ct === "student" ? b.fields : b.staff_fields) : null) || []).slice(), map: Object.assign({}, (br.field_map || {})[ct] || {}),
@@ -104,6 +104,7 @@
       const ov = document.createElement("div"); ov.className = "dp-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Card design preview");
       if (!d) { ov.innerHTML = `<div class="dp-box"><h3>Preview</h3><p class="dp-err">This version can't be shown here. Open it in Template Builder.</p><div class="dp-acts"><button type="button" class="md-btn md-btn--secondary" data-dp-close>Close</button></div></div>`; }
       else {
+        if (E.loadFonts) { try { await E.loadFonts(E.fontsUsed(d), 6000); } catch (e) { /* draw anyway */ } }   // I2a: the design's own fonts first
         const s0 = await schoolForPreview(ct), s = d.palette ? Object.assign({}, s0, { c1: d.palette.c1, c2: d.palette.c2, c3: d.palette.c3 }) : s0;
         const who = ct === "student" ? E.SAMPLES[0] : (E.SAMPLES_STAFF || E.SAMPLES)[0], px = d.w > d.h ? 330 : 230, k = "dp" + Math.random().toString(36).slice(2, 7);
         const two = s.sides !== 1 && d.back && d.back.length > 1;

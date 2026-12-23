@@ -82,15 +82,22 @@
         <button type="button" class="tb2-tb" id="tb2Undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
         <button type="button" class="tb2-tb" id="tb2Redo" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
         <span class="tb2-sep"></span>
-        <select class="tb2-sel" id="tb2AlignTo" aria-label="Align to"><option value="card">Align to card</option><option value="safe">Align to safe zone</option><option value="sel">Align to selection</option></select>
-        <button type="button" class="tb2-tb" data-al="l" title="Align left" aria-label="Align left"></button>
-        <button type="button" class="tb2-tb" data-al="c" title="Align centre" aria-label="Align centre"></button>
-        <button type="button" class="tb2-tb" data-al="r" title="Align right" aria-label="Align right"></button>
-        <button type="button" class="tb2-tb" data-al="t" title="Align top" aria-label="Align top"></button>
-        <button type="button" class="tb2-tb" data-al="m" title="Align middle" aria-label="Align middle"></button>
-        <button type="button" class="tb2-tb" data-al="b" title="Align bottom" aria-label="Align bottom"></button>
-        <button type="button" class="tb2-tb" data-al="dh" title="Distribute across (3 or more)" aria-label="Distribute across"></button>
-        <button type="button" class="tb2-tb" data-al="dv" title="Distribute down (3 or more)" aria-label="Distribute down"></button>
+        <!-- I2b: the font of the selected text, then Align as one named menu -->
+        <select class="tb2-sel tb2-footfont" id="tb2FootFont" aria-label="Font of the selected text" title="Font of the selected text" disabled><option value="">Font</option></select>
+        <span class="tb2-alwrap">
+        <button type="button" class="tb2-tb tb2-albtn" id="tb2AlignBtn" aria-haspopup="true" aria-expanded="false" aria-controls="tb2AlignMenu" title="Line up the selected objects">Align</button>
+        <div class="tb2-almenu" id="tb2AlignMenu" role="menu" aria-label="Align" hidden>
+        <label class="tb2-lab">Line up with<select class="tb2-sel" id="tb2AlignTo" aria-label="Align to"><option value="card">Align to card</option><option value="safe">Align to safe zone</option><option value="sel">Align to selection</option></select></label>
+        <button type="button" class="tb2-tb" data-al="l" data-label="Left edges" role="menuitem" title="Align left" aria-label="Align left"></button>
+        <button type="button" class="tb2-tb" data-al="c" data-label="Centres (across)" role="menuitem" title="Align centre" aria-label="Align centre"></button>
+        <button type="button" class="tb2-tb" data-al="r" data-label="Right edges" role="menuitem" title="Align right" aria-label="Align right"></button>
+        <button type="button" class="tb2-tb" data-al="t" data-label="Top edges" role="menuitem" title="Align top" aria-label="Align top"></button>
+        <button type="button" class="tb2-tb" data-al="m" data-label="Middles (down)" role="menuitem" title="Align middle" aria-label="Align middle"></button>
+        <button type="button" class="tb2-tb" data-al="b" data-label="Bottom edges" role="menuitem" title="Align bottom" aria-label="Align bottom"></button>
+        <button type="button" class="tb2-tb" data-al="dh" data-label="Spread evenly across (3 or more)" role="menuitem" title="Distribute across (3 or more)" aria-label="Distribute across"></button>
+        <button type="button" class="tb2-tb" data-al="dv" data-label="Spread evenly down (3 or more)" role="menuitem" title="Distribute down (3 or more)" aria-label="Distribute down"></button>
+        </div></span>
+        <button type="button" class="tb2-tb tb2-bglock" id="tb2BgLock" aria-pressed="false" title="Lock or unlock the card's background (its plain shapes and pictures)">Background</button>
         <span class="tb2-sep"></span>
         <button type="button" class="tb2-tb" id="tb2Guides" aria-pressed="true" title="Bleed, safe zone and cut line" aria-label="Show guides"></button>
         </span>
@@ -184,6 +191,9 @@
       <div class="tb2-dlgacts"><button type="button" class="md-btn md-btn--secondary" data-close>Cancel</button></div>
     </div>
   </div>
+</div>
+<div class="tb2-dlg" id="tb2ImpDlg" hidden>
+  <div class="tb2-dlgbox tb2-dlgbox--wide tb2-impbox" role="dialog" aria-modal="true" aria-labelledby="tb2ImpTitle"><div id="tb2ImpBody"></div></div>
 </div>
 <div class="tb2-dlg" id="tb2OpenDlg" hidden>
   <div class="tb2-dlgbox tb2-dlgbox--wide" role="dialog" aria-modal="true" aria-labelledby="tb2OpenTitle">
