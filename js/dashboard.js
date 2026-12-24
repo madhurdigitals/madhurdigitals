@@ -36,6 +36,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   showSkeletons();
   await loadDashboardData();
   openPickedFromMenu();
+  loadDeletedNotice();
   setInterval(renderLastUpdated, 30000);
 });
 
@@ -799,4 +800,22 @@ function renderLastUpdated() {
 if (typeof MutationObserver === "function") {
   new MutationObserver(() => { if (Object.keys(chartInstances).length) renderCharts(); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-md-theme"] });
+}
+
+
+// P2f.2: admins see when a vendor deleted a school (last 7 days) and which deleted schools go for good within 7 days
+async function loadDeletedNotice() {
+  const box = document.getElementById("deletedNotice");
+  if (!box || sessionStorage.getItem("role") !== "admin" || typeof apiGet !== "function") return;
+  let r; try { r = await apiGet({ action: "listDeletedSchoolsV2" }); } catch (e) { r = null; }
+  if (!r || r.error || !Array.isArray(r.schools)) return;
+  const weekAgo = Date.now() - 7 * 86400000, name = x => x.school_name || x.school;
+  const byVendor = r.schools.filter(x => /vendor/i.test(x.deleted_by_role || "") && Date.parse(x.deleted_at) >= weekAgo);
+  const soon = r.schools.filter(x => x.days_left !== null && x.days_left <= 7);
+  const lines = [];
+  if (byVendor.length) lines.push(`<b>${byVendor.length} ${byVendor.length === 1 ? "school was" : "schools were"} deleted by a vendor this week:</b> ${byVendor.map(x => escHtml(name(x)) + " (by " + escHtml(x.deleted_by) + ")").join(", ")}.`);
+  if (soon.length) lines.push(`<b>${soon.length} deleted ${soon.length === 1 ? "school is" : "schools are"} deleted for good within 7 days:</b> ${soon.map(x => escHtml(name(x)) + " (" + (x.days_left === 0 ? "now" : "in " + x.days_left + " day" + (x.days_left === 1 ? "" : "s")) + ")").join(", ")}.`);
+  if (!lines.length) { box.hidden = true; return; }
+  box.innerHTML = `<div><p>${lines.join("<br>")}</p><p><a class="md-link" href="school_management.html#deleted">Open Deleted schools →</a></p></div>`;
+  box.hidden = false;
 }
