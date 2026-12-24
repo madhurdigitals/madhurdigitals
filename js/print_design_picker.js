@@ -26,24 +26,65 @@
 .dp-cards figure{margin:0;text-align:center}
 .dp-cards figcaption{font-size:12px;color:#5b616b;margin-top:4px}
 .dp-cards svg{max-width:100%;height:auto;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.dp-acts{display:flex;justify-content:flex-end}`;
+.dp-acts{display:flex;justify-content:flex-end}
+.dp-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.dp-tools .dp-stamp{font-size:12px;color:#5b616b}`;
     document.head.appendChild(s);
     if (!document.querySelector('link[data-dp-fonts]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = FONTS; l.setAttribute("data-dp-fonts", "1"); document.head.appendChild(l); }
   }
   const valueOf = c => c && c.design_id ? c.design_id + "@" + c.version : "";
 
   // box: the element to fill. opts.schoolInfo(): details typed in the form (name, address, contact, logo, card_color, card_sides) for the preview of a new school.
+  // opts.isActive(): false while the form is closed (then coming back to the tab doesn't refresh the list).
   function mdDesignPicker(box, opts) {
     opts = opts || {}; style();
-    const st = { list: [], current: {}, school: "", vendor: "", error: "", loading: false, brand: null };
+    const st = { list: [], current: {}, school: "", vendor: "", error: "", loading: false, brand: null, loaded: false, refreshing: false, lastAt: 0, note: "" };
     async function load(school, vendor) {
-      st.school = school || ""; st.vendor = vendor || ""; st.loading = true; st.error = ""; st.brand = null; render();
+      st.school = school || ""; st.vendor = vendor || ""; st.loading = true; st.error = ""; st.brand = null; st.note = ""; st.seq = (st.seq || 0) + 1; render();
       const q = { action: "listPrintDesignsV2" }; if (st.school) q.school = st.school; else if (st.vendor) q.vendor_id = st.vendor;
       let r; try { r = await apiGet(q); } catch (e) { r = null; }
-      st.loading = false;
-      if (!r || r.error || r.auth_error) { st.error = (r && (r.error || r.message)) || "Couldn't load the card designs. Check the internet and try again."; st.list = []; st.current = {}; render(); return; }
-      st.list = r.designs || []; st.current = r.current || {}; render();
+      st.loading = false; st.lastAt = Date.now();
+      if (!r || r.error || r.auth_error) { st.error = (r && (r.error || r.message)) || "Couldn't load the card designs. Check the internet and try again."; st.list = []; st.current = {}; st.loaded = false; render(); return; }
+      st.list = r.designs || []; st.current = r.current || {}; st.loaded = true; render();
     }
+    // P2f.1: load the list again (a design made in Template Builder meanwhile). A design picked here but not saved stays
+    // picked; if it was removed meanwhile, the box goes back to the saved choice and says so.
+    async function refresh(quiet) {
+      if (st.loading || st.refreshing || !st.loaded) return;
+      const picked = {}; box.querySelectorAll("[data-dp-ct]").forEach(sel => { picked[sel.dataset.dpCt] = sel.value; });
+      const seq = st.seq; st.refreshing = true; setToolState();
+      const q = { action: "listPrintDesignsV2" }; if (st.school) q.school = st.school; else if (st.vendor) q.vendor_id = st.vendor;
+      let r; try { r = await apiGet(q); } catch (e) { r = null; }
+      st.refreshing = false; st.lastAt = Date.now();
+      if (seq !== st.seq) return;                                     // another school was opened meanwhile
+      if (!r || r.error || r.auth_error) { st.note = "The list could not be refreshed. Check the internet and press ↻ Refresh list again."; setToolState(); return; }
+      st.list = r.designs || []; st.current = r.current || {}; st.brand = null;
+      const lost = [];
+      render();
+      Object.keys(picked).forEach(ct => {
+        const sel = box.querySelector(`[data-dp-ct="${ct}"]`); if (!sel) return;
+        const want = picked[ct];
+        if ([...sel.options].some(o => o.value === want)) sel.value = want;
+        else if (want) lost.push(ct === "student" ? "Student" : ct === "staff" ? "Staff" : "Management");
+      });
+      const n = st.list.length;
+      st.note = lost.length ? `The design you picked for ${lost.join(" and ")} cards is no longer available, so the saved choice is shown.` : (quiet ? "" : `List refreshed: ${n} design${n === 1 ? "" : "s"}.`);
+      syncPreviewButtons(); setToolState();
+      box.dispatchEvent(new Event("change", { bubbles: true }));    // pages that count changes look again
+    }
+    function setToolState() {
+      const b = box.querySelector("[data-dp-refresh]"); if (b) { b.disabled = st.refreshing; b.textContent = st.refreshing ? "Refreshing…" : "↻ Refresh list"; }
+      const n = box.querySelector(".dp-stamp"); if (n) n.textContent = st.note || "";
+    }
+    // coming back to this tab (e.g. from Template Builder): refresh by itself, at most every 3 seconds
+    const autoRefresh = () => {
+      if (document.visibilityState === "hidden" || !box.isConnected) return;
+      if (opts.isActive && !opts.isActive()) return;
+      if (Date.now() - st.lastAt < 3000) return;
+      refresh(true);
+    };
+    document.addEventListener("visibilitychange", autoRefresh);
+    window.addEventListener("focus", autoRefresh);
     function designsOf(ct) { return st.list.filter(d => (d.card_type || "student") === ct); }
     function optionsHtml(ct) {
       const cur = st.current[ct] || null, chosen = valueOf(cur), opts2 = [];
@@ -62,7 +103,7 @@
       if (st.loading) { box.innerHTML = `<p class="dp-note">Loading card designs…</p>`; return; }
       if (st.error) { box.innerHTML = `<p class="dp-err" role="alert">${esc(st.error)}</p><button type="button" class="md-btn md-btn--secondary md-btn--sm" data-dp-retry>Try again</button>`; return; }
       const tb = "template_builder_v2.html" + (st.school ? "?school=" + encodeURIComponent(st.school) : "");
-      box.innerHTML = TYPES.filter(([ct]) => ct === "student" || designsOf(ct).length || st.current[ct]).map(([ct, label]) => {
+      box.innerHTML = `<div class="dp-tools"><button type="button" class="md-btn md-btn--secondary md-btn--sm" data-dp-refresh title="Show designs made in Template Builder since this was opened">↻ Refresh list</button><span class="dp-stamp" role="status" aria-live="polite"></span></div>` + TYPES.filter(([ct]) => ct === "student" || designsOf(ct).length || st.current[ct]).map(([ct, label]) => {
         const none = !designsOf(ct).length;
         return `<div class="dp-row" data-ct="${ct}"><label for="dp_${ct}">${label}</label>
           <select id="dp_${ct}" data-dp-ct="${ct}">${optionsHtml(ct)}</select>
@@ -71,12 +112,13 @@
             ? `No ${ct === "student" ? "" : ct + " "}card design yet. You can <a href="${tb}" target="_blank" rel="noopener">create one in Template Builder</a> now, or later. Cards can't be printed until a design is set.`
             : `Cards print with the design and version chosen here. Saving a design in Template Builder doesn't change it. <a href="${tb}" target="_blank" rel="noopener">Template Builder</a>`}</p></div>`;
       }).join("");
-      syncPreviewButtons();
+      syncPreviewButtons(); setToolState();
     }
     function syncPreviewButtons() { box.querySelectorAll("[data-dp-prev]").forEach(b => { const s = box.querySelector(`[data-dp-ct="${b.dataset.dpPrev}"]`); b.disabled = !s || !s.value; }); }
     box.addEventListener("change", e => { if (e.target.matches("[data-dp-ct]")) syncPreviewButtons(); });
     box.addEventListener("click", e => {
       if (e.target.closest("[data-dp-retry]")) { load(st.school, st.vendor); return; }
+      if (e.target.closest("[data-dp-refresh]")) { refresh(false); return; }
       const b = e.target.closest("[data-dp-prev]"); if (b) preview(b.dataset.dpPrev);
     });
     async function schoolForPreview(ct) {
@@ -135,7 +177,7 @@
       }
       return out;
     }
-    return { load, changes, apply, get state() { return st; } };
+    return { load, refresh, changes, apply, get state() { return st; } };
   }
   window.mdDesignPicker = mdDesignPicker;
 })();

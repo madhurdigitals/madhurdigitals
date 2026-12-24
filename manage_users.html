@@ -393,13 +393,18 @@
       <span>🔁 Session &amp; promotion</span>
     </label>
     <!-- Vendor logins only (optional, unticked by default): the vendor manages its OWN schools / people -->
-    <label class="perm-item own-perm" style="display:none;" title="Edit its own schools' details, fields, logo, colour and school-login permissions. Can't add, delete or move schools.">
+    <label class="perm-item own-perm" style="display:none;" title="Edit its own schools' details, fields, logo, colour and school-login permissions. Can't add or move schools; deleting needs 🗑 Delete own schools.">
       <input type="checkbox" value="own_schools">
       <span>🏫 Edit own schools</span>
     </label>
     <label class="perm-item own-perm" style="display:none;" title="Add staff (within Max users), edit them and their schools' logins, reset passwords, activate/deactivate. Can't delete.">
       <input type="checkbox" value="own_users">
       <span>👥 Manage own users</span>
+    </label>
+    <!-- P2f.2: vendor logins only, admins give it (off by default): move its own schools to Deleted schools and restore them -->
+    <label class="perm-item own-perm" style="display:none;" title="Move its own schools to Deleted schools (kept 60 days) and restore them. Deleting for good stays with admins. Works together with Edit own schools.">
+      <input type="checkbox" value="delete_own_schools">
+      <span>🗑 Delete own schools</span>
     </label>
     <!-- Only shown when Role = Admin. Only an admin who has it can tick/untick it. -->
     <label class="perm-item" id="vendorsPermItem" style="display:none;">
@@ -465,7 +470,7 @@ const PERM_LABELS = {
   add:"➕ Add", manage:"🧾 Manage", print:"🖨 Print",
   export:"💾 Export", bulk:"📤 Bulk", form:"📄 Forms",
   schools:"🏫 Schools", restore:"♻️ Restore", users:"👥 Users",
-  vendors:"🤝 Vendors", own_schools:"🏫 Own schools", own_users:"👥 Own users", templates:"🎨 Templates", staff:"👩‍🏫 Staff",
+  vendors:"🤝 Vendors", own_schools:"🏫 Own schools", own_users:"👥 Own users", delete_own_schools:"🗑 Delete own schools", templates:"🎨 Templates", staff:"👩‍🏫 Staff",
   session:"🔁 Session", photos:"📸 Photos"
 };
 
@@ -534,7 +539,7 @@ function passwordInfoText(u) {
 
 /* ── VENDORS (Phase 2) ── */
 let allVendorsList = [];
-const VENDOR_LOGIN_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "restore", "own_schools", "own_users", "templates", "staff", "session", "photos"];
+const VENDOR_LOGIN_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "restore", "own_schools", "own_users", "templates", "staff", "session", "photos", "delete_own_schools"];
 const SCHOOL_LOGIN_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "restore", "staff", "photos"];
 
 // The logged-in person is a vendor login managing its OWN people (Manage own users)
@@ -845,7 +850,7 @@ function handleRoleChange(userChanged) {
   document.querySelectorAll("#permGrid label.perm-item").forEach(item => {
     const cb = item.querySelector("input");
     if (!cb || cb.id === "vendorsPermBox") return;
-    const isOwn = cb.value === "own_schools" || cb.value === "own_users";
+    const isOwn = cb.value === "own_schools" || cb.value === "own_users" || cb.value === "delete_own_schools";
     let show = isOwn ? role === "vendor" : (!allowed || allowed.includes(cb.value));
     if (iAmVendor() && !mine.includes(cb.value)) show = false;
     item.style.display = show ? "" : "none";

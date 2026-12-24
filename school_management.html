@@ -1,663 +1,329 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>School Management</title>
+  <meta charset="utf-8">
+  <title>Schools — Madhur Digitals</title>
   <script src="js/protect.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/api.js"></script>
   <script src="js/config.js"></script>
   <script src="js/tb2_engine.js"></script>
   <script src="js/print_design_picker.js"></script>
-
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/school_management.css">
+  <script src="js/layout.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <style>
-    body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: #f5f7fb; margin: 0; }
-
-    nav {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 20px; background: white; padding: 12px 20px;
-      border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-    }
-
-    .nav-left { font-weight: bold; font-size: 18px; color: #0d6efd; }
-
-    button {
-      padding: 8px 12px; cursor: pointer; margin: 3px;
-      border-radius: 6px; border: 1px solid #0d6efd;
-      background: white; color: #0d6efd; transition: 0.2s;
-    }
-    button:hover { background: #0d6efd; color: white; }
-
-    .top-bar { margin-bottom: 15px; }
-
-    .table-wrapper { overflow-x: auto; }
-
-    table { width: 100%; border-collapse: collapse; background: white;
-            border-radius: 10px; overflow: hidden;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-    th, td { border-bottom: 1px solid #f1f5f9; padding: 10px; font-size: 13px; text-align: left; }
-    th { background: #f8fafc; font-weight: 600; color: #374151; }
-    tbody tr:hover { background: #f0f7ff; }
-
-    .overlay {
-      display: none; position: fixed; width: 100%; height: 100%;
-      background: rgba(0,0,0,0.45); top: 0; left: 0; z-index: 999;
-      backdrop-filter: blur(3px);
-    }
-
-    .popup {
-      display: none; position: fixed; top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      background: white; padding: 25px; border-radius: 14px;
-      z-index: 1000; width: 420px; max-width: 95%;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
-      max-height: 90vh; overflow-y: auto;
-    }
-
-    .popup h3 { margin: 0 0 15px; color: #0d6efd; }
-
-    .popup input, .popup select {
-      display: block; margin: 6px 0 12px;
-      padding: 9px 11px; width: 100%; box-sizing: border-box;
-      border-radius: 7px; border: 1px solid #d1d5db;
-      background: #f9fafb; font-size: 14px;
-    }
-
-    .popup input:focus, .popup select:focus {
-      outline: none; border-color: #0d6efd;
-      box-shadow: 0 0 0 3px rgba(13,110,253,0.12);
-    }
-
-    .popup label.field-label {
-      font-size: 12px; font-weight: 600; color: #6b7280;
-      text-transform: uppercase; letter-spacing: 0.5px;
-    }
-
-    .popup-actions { display: flex; gap: 10px; margin-top: 5px; }
-    .popup-actions button { flex: 1; padding: 10px; }
-    .save-btn  { background: #0d6efd; color: white; border-color: #0d6efd; }
-    .cancel-btn { background: #e5e7eb; color: #333; border-color: #e5e7eb; }
-
-    /* PERMISSIONS GRID IN POPUP */
-    .perm-grid-popup {
-      display: grid; grid-template-columns: 1fr 1fr;
-      gap: 5px; margin: 6px 0 14px;
-    }
-
-    .perm-item-popup {
-      display: flex; align-items: center; gap: 7px;
-      padding: 6px 8px; border-radius: 6px;
-      cursor: pointer; font-size: 13px; color: #374151;
-      border: 1px solid #e5e7eb; transition: 0.15s;
-    }
-
-    .perm-item-popup:hover { background: #f0f7ff; border-color: #0d6efd; }
-
-    .perm-item-popup input[type="checkbox"] {
-      transform: scale(1.1); accent-color: #0d6efd;
-      cursor: pointer; width: auto; margin: 0;
-    }
-
-    .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 12px;
-      font-size: 11px; font-weight: 600;
-    }
-    .badge-admin    { background: #dbeafe; color: #1d4ed8; }
-    .badge-employee { background: #dcfce7; color: #166534; }
-    .badge-school   { background: #fef9c3; color: #854d0e; }
-
-    /* VENDOR (owner) */
-    .top-bar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .vendor-filter { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; }
-    .vendor-filter select {
-      padding: 7px 10px; border-radius: 7px; border: 1px solid #d1d5db;
-      background: white; font-size: 13px; min-width: 220px;
-    }
-    .showing-note { font-size: 12px; color: #6b7280; }
-    .vendor-chip {
-      display: inline-block; padding: 2px 8px; border-radius: 10px;
-      background: #eef2ff; color: #4338ca; font-size: 11px; font-weight: 600; white-space: nowrap;
-    }
-    .vendor-chip.holding  { background: #f1f5f9; color: #475569; }
-    .vendor-chip.platform { background: #dbeafe; color: #1d4ed8; }
-    .popup select:disabled { color: #6b7280; cursor: not-allowed; }
-    .vendor-hint { font-size: 11px; color: #6b7280; margin: -6px 0 12px; }
-
-    /* A vendor editing its own schools (Edit own schools): no adding/deleting, no vendor column */
-    body.vendor-mode .admin-only { display: none !important; }
-  </style>
 </head>
 
-<body>
+<!-- P2f.1: the shared top bar (layout.js) replaces the old nav; Dashboard and Log out are in it -->
+<body class="md-app md-schools" data-md-layout>
 
-<nav>
-  <div class="nav-left">🏫 School Management</div>
-  <div>
-    <button class="admin-only" onclick="location.href='add_school.html'">➕ Add School</button>
-    <button onclick="loadSchools()">🔄 Refresh</button>
-    <button onclick="location.href='dashboard.html'">Dashboard</button>
-    <button onclick="logout()">Logout</button>
-  </div>
-</nav>
-
-<div class="top-bar">
-  <b>Total Schools: <span id="totalSchools">0</span></b>
-  <label class="vendor-filter admin-only">
-    Vendor:
-    <select id="vendorFilter" onchange="renderSchools()">
-      <option value="">All vendors</option>
-    </select>
-  </label>
-  <span class="showing-note" id="showingNote"></span>
-</div>
-
-<div class="table-wrapper">
-  <table>
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Code</th>
-        <th class="admin-only">Vendor</th>
-        <th>School Name</th>
-        <th>Address</th>
-        <th>Contact</th>
-        <th>Fields</th>
-        <th>Color</th>
-        <th>Login</th>
-        <th>Permissions</th>
-        <th>Created</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody id="schoolTable"></tbody>
-  </table>
-</div>
-
-<!-- OVERLAY -->
-<div class="overlay" id="overlay" onclick="closePopup()"></div>
-
-<!-- EDIT POPUP -->
-<div class="popup" id="editPopup">
-  <h3>Edit School</h3>
-
-  <label class="field-label">School ID</label>
-  <input id="edit_school_id" disabled>
-
-  <label class="field-label">School Code</label>
-  <input id="edit_school" disabled>
-
-  <div class="admin-only">
-    <label class="field-label">Vendor (owner)</label>
-    <select id="edit_vendor"></select>
-    <div class="vendor-hint" id="editVendorHint"></div>
+<main class="md-main md-schools__main" id="mdMain">
+  <div class="md-pagehead sm-head">
+    <div>
+      <h1 class="md-h1">🏫 Schools</h1>
+      <p class="sm-head__count"><b id="totalSchools">0</b> <span id="totalSchoolsWord">schools</span></p>
+    </div>
+    <div class="sm-head__acts">
+      <button type="button" class="md-btn md-btn--secondary" id="smRefresh" onclick="loadSchools(); if (smMayDelete()) smLoadDeleted();">Refresh</button>
+      <a class="md-btn md-btn--primary admin-only" href="add_school.html">➕ Add school</a>
+    </div>
   </div>
 
-  <label class="field-label">School Name</label>
-  <input id="edit_school_name" placeholder="School Name">
-
-  <label class="field-label">Address</label>
-  <input id="edit_address" placeholder="Address">
-
-  <label class="field-label">Contact</label>
-  <input id="edit_contact" placeholder="Contact">
-
-  <label class="field-label">Fields</label>
-  <input id="edit_fields" placeholder="Fields">
-  <div class="vendor-hint">A new field gets its own column. Removing a field only hides it — its data is kept.</div>
-
-  <label class="field-label">📅 Academic session</label>
-  <div id="editSessionBox" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:4px;">
-    <div><div style="font-size:11px; color:#6b7280;">Starts in</div>
-      <select id="edit_session_start_month" title="The month this school's new session begins"><option value="1">January</option><option value="2">February</option><option value="3" selected>March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
-    <div><div style="font-size:11px; color:#6b7280;">First session</div>
-      <select id="edit_first_session" title="Nothing exists before this session"></select></div>
-    <div><div style="font-size:11px; color:#6b7280;">Last class</div>
-      <select id="edit_last_class" title="Students in this class become 'Passed out' at promotion"></select></div>
-  </div>
-  <div class="vendor-hint" id="editSessionHint" style="margin-bottom:10px;"></div>
-
-  <label class="field-label">👩‍🏫 Staff cards</label>
-  <label style="display:flex; gap:6px; align-items:center; font-size:13px; cursor:pointer; margin-bottom:8px;"
-         title="Staff and management get their own records and card designs. Switching off keeps their data.">
-    <input type="checkbox" id="edit_staff_enabled" style="width:auto; margin:0;" onchange="toggleEditStaff()"> This school also needs staff cards
-  </label>
-  <div id="editStaffBox" style="display:none;">
-    <label class="field-label">Staff fields</label>
-    <input id="edit_staff_fields" placeholder="Father's/Husband's Name,DOB,Phone,Address,Blood Group,Employee ID">
-    <div class="vendor-hint">🔒 Name, Category (Staff / Management) and Designation are always included.</div>
+  <!-- P2f.2: Schools / Deleted schools (only for logins that may delete) -->
+  <div class="sm-views" id="smViews" role="tablist" aria-label="Show" hidden>
+    <button type="button" role="tab" class="sm-view" id="smViewSchools" aria-selected="true" onclick="smShowView('schools')">Schools</button>
+    <button type="button" role="tab" class="sm-view" id="smViewDeleted" aria-selected="false" onclick="smShowView('deleted')">🗑 Deleted schools <span class="sm-view__n" id="smDelCount"></span></button>
   </div>
 
+  <div class="sm-list" id="smSchoolsView">
+    <div class="md-toolbar sm-toolbar">
+      <label class="md-search sm-search">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span class="md-sr">Search schools</span>
+        <input id="schoolSearch" class="md-input" type="search" autocomplete="off" placeholder="Search name, code, address or contact" oninput="renderSchools()">
+      </label>
+      <label class="vendor-filter admin-only sm-vendor">
+        <span>Vendor</span>
+        <select id="vendorFilter" class="md-select" onchange="renderSchools()">
+          <option value="">All vendors</option>
+        </select>
+      </label>
+      <span class="showing-note sm-showing" id="showingNote" aria-live="polite"></span>
+      <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="smClearFilters" onclick="smClearFilters()" hidden>Clear filters</button>
+    </div>
 
-  <label class="field-label">Logo URL</label>
-  <input id="edit_logo" placeholder="Logo">
-
-  <label class="field-label">Card Color</label>
-  <input type="color" id="edit_color">
-
-  <label class="field-label" for="edit_card_sides">Card sides</label>
-  <select id="edit_card_sides">
-    <option value="2">Front + Back (2 sides)</option>
-    <option value="1">Front only (1 side)</option>
-  </select>
-
-  <label class="field-label">Card designs</label>
-  <div id="edit_designs"></div>
-
-  <!-- PERMISSIONS -->
-  <label class="field-label">School User Permissions</label>
-  <div class="perm-grid-popup" id="editPermGrid">
-
-    <label class="perm-item-popup">
-      <input type="checkbox" value="add">
-      <span>➕ Add Students</span>
-    </label>
-
-    <label class="perm-item-popup">
-      <input type="checkbox" value="manage">
-      <span>🧾 Manage Students</span>
-    </label>
-
-    <label class="perm-item-popup">
-      <input type="checkbox" value="print">
-      <span>🖨 Print Students</span>
-    </label>
-
-    <label class="perm-item-popup">
-      <input type="checkbox" value="form">
-      <span>📄 School Forms</span>
-    </label>
-
-    <label class="perm-item-popup" id="editExportPermItem">
-      <input type="checkbox" value="export" id="editExportPermBox">
-      <span>💾 Export</span>
-    </label>
-
-    <label class="perm-item-popup">
-      <input type="checkbox" value="bulk">
-      <span>📤 Bulk Upload</span>
-    </label>
-
-    <!-- "Manage Schools" is not offered: a school login can never manage schools -->
-
-    <label class="perm-item-popup">
-      <input type="checkbox" value="restore">
-      <span>♻️ Restore</span>
-    </label>
-    <label class="perm-item-popup" title="Add / edit the school's staff records (with Add / Manage)">
-      <input type="checkbox" value="staff">
-      <span>👩‍🏫 Staff data</span>
-    </label>
-
+    <div class="md-tablewrap sm-tablewrap">
+      <table class="md-table sm-table">
+        <thead>
+          <tr>
+            <th scope="col"><button type="button" class="sm-sort" data-sort="id">ID</button></th>
+            <th scope="col"><button type="button" class="sm-sort" data-sort="code">Code</button></th>
+            <th scope="col" class="admin-only">Vendor</th>
+            <th scope="col"><button type="button" class="sm-sort" data-sort="name">School</button></th>
+            <th scope="col">Contact</th>
+            <th scope="col">Login</th>
+            <th scope="col"><button type="button" class="sm-sort" data-sort="created">Added</button></th>
+            <th scope="col" class="sm-th-act"><span class="md-sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="schoolTable"></tbody>
+      </table>
+      <div class="sm-empty" id="smEmpty" hidden></div>
+    </div>
   </div>
 
-  <div class="popup-actions">
-    <button class="save-btn"   onclick="updateSchoolData()">Save</button>
-    <button class="cancel-btn" onclick="closePopup()">Cancel</button>
+  <!-- P2f.2: DELETED SCHOOLS -->
+  <div class="sm-list" id="smDeletedView" hidden>
+    <div class="sm-delnote" id="smDelNote"></div>
+    <div class="md-tablewrap sm-tablewrap">
+      <table class="md-table sm-table sm-deltable">
+        <thead>
+          <tr>
+            <th scope="col">School</th>
+            <th scope="col" class="admin-only">Vendor</th>
+            <th scope="col">Deleted</th>
+            <th scope="col">Deleted for good</th>
+            <th scope="col">Records</th>
+            <th scope="col" class="sm-th-act"><span class="md-sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="smDeletedTable"></tbody>
+      </table>
+      <div class="sm-empty" id="smDelEmpty" hidden></div>
+    </div>
+  </div>
+</main>
+
+<!-- P2f.2: one dialog for Restore / Delete for good / Download a copy / messages (filled by the page) -->
+<div class="md-overlay sm-del" id="smAskDlg" hidden>
+  <div class="md-modal" role="alertdialog" aria-modal="true" aria-labelledby="smAskTitle" aria-describedby="smAskBody">
+    <div class="md-modal__body">
+      <h2 class="md-h2" id="smAskTitle"></h2>
+      <div id="smAskBody"></div>
+      <div class="md-field sm-del__field" id="smAskCodeBox" hidden>
+        <label class="md-label" for="smAskCode">Type the school code <b id="smAskCodeShow"></b> to confirm</label>
+        <input id="smAskCode" class="md-input" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="sm-progress" id="smAskProgress" role="status" aria-live="polite" hidden></div>
+      <div class="sm-saveerr" id="smAskErr" role="alert" hidden></div>
+    </div>
+    <div class="md-modal__foot">
+      <button type="button" class="md-btn md-btn--secondary" id="smAskCancel">Cancel</button>
+      <button type="button" class="md-btn md-btn--primary" id="smAskGo">OK</button>
+    </div>
   </div>
 </div>
 
-<script>
-schoolsData = [];
+<!-- EDIT SCHOOL: side panel (P2f.1). The old ids are kept: other code and the tests use them. -->
+<div class="sm-scrim" id="overlay" hidden></div>
+<aside class="sm-panel" id="editPopup" role="dialog" aria-modal="true" aria-labelledby="smPanelTitle" hidden>
+  <header class="sm-panel__head">
+    <div class="sm-panel__logo" id="smPanelLogo" aria-hidden="true"></div>
+    <div class="sm-panel__who">
+      <h2 class="sm-panel__title" id="smPanelTitle">Edit school</h2>
+      <div class="sm-panel__sub" id="smPanelSub"></div>
+    </div>
+    <button type="button" class="sm-x" id="smPanelClose" aria-label="Close" onclick="closePopup()">✕</button>
+  </header>
 
-const ALL_PERMS = ["add","manage","print","form","export","bulk","schools","restore"];
+  <div class="sm-tabs" role="tablist" aria-label="Edit school">
+    <button type="button" role="tab" class="sm-tab" id="smTab-details" data-tab="details" aria-controls="smSec-details" aria-selected="true">Details</button>
+    <button type="button" role="tab" class="sm-tab" id="smTab-fields" data-tab="fields" aria-controls="smSec-fields" aria-selected="false">Fields</button>
+    <button type="button" role="tab" class="sm-tab" id="smTab-cards" data-tab="cards" aria-controls="smSec-cards" aria-selected="false">Cards</button>
+    <button type="button" role="tab" class="sm-tab" id="smTab-login" data-tab="login" aria-controls="smSec-login" aria-selected="false">School login</button>
+    <button type="button" role="tab" class="sm-tab" id="smTab-session" data-tab="session" aria-controls="smSec-session" aria-selected="false">Session</button>
+  </div>
 
-/* ── VENDORS (owner of each school) ── */
-let vendorsData = [];   // from getVendors(); empty if they could not be loaded
+  <div class="sm-panel__body" id="smPanelBody">
+    <!-- DETAILS -->
+    <section class="sm-sec" id="smSec-details" role="tabpanel" aria-labelledby="smTab-details">
+      <div class="sm-grid2">
+        <div class="md-field"><label class="md-label" for="edit_school_id">School ID</label><input id="edit_school_id" class="md-input" disabled></div>
+        <div class="md-field"><label class="md-label" for="edit_school">School code</label><input id="edit_school" class="md-input" disabled>
+          <div class="md-help">The code can't change: the login and sheets use it.</div></div>
+      </div>
 
-function escHtml(v) {
-  return String(v === undefined || v === null ? "" : v)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-function vKind(v)        { return String(v.kind || "").trim().toLowerCase(); }
-function vIsPlatform(v)  { return vKind(v) === "platform" || String(v.vendor_id) === "1"; }
-function vIsHolding(v)   { return vKind(v) === "holding"; }
-function vIsArchived(v)  { return String(v.status || "").toLowerCase() === "archived"; }
-function schoolVendorId(s) { const v = String(s.vendor_id === undefined ? "" : s.vendor_id).trim(); return v === "" ? "1" : v; }
-function findVendorById(id) { return vendorsData.find(v => String(v.vendor_id) === String(id)); }
-function vendorChip(id) {
-  const v = findVendorById(id);
-  if (!v) return `<span class="vendor-chip">vendor ${escHtml(id)}</span>`;
-  const cls = vIsHolding(v) ? "holding" : vIsPlatform(v) ? "platform" : "";
-  return `<span class="vendor-chip ${cls}">${escHtml(v.name)}</span>`;
-}
+      <div class="md-field admin-only">
+        <label class="md-label" for="edit_vendor">Vendor (owner)</label>
+        <select id="edit_vendor" class="md-select"></select>
+        <div class="md-help vendor-hint" id="editVendorHint"></div>
+      </div>
 
-// Only an admin with Manage Vendors may change a school's owner (the server checks this too).
-function iCanManageVendors() {
-  return getRole() === "admin" && getPermissions().includes("vendors");
-}
+      <div class="md-field" id="smNameField">
+        <label class="md-label" for="edit_school_name">School name</label>
+        <input id="edit_school_name" class="md-input" maxlength="120" autocomplete="off">
+        <div class="md-help" id="smNameErr"></div>
+      </div>
+      <div class="md-field">
+        <label class="md-label" for="edit_address">Address</label>
+        <textarea id="edit_address" class="md-textarea" rows="2" maxlength="300"></textarea>
+      </div>
+      <div class="md-field">
+        <label class="md-label" for="edit_contact">Contact</label>
+        <input id="edit_contact" class="md-input" maxlength="60" autocomplete="off">
+      </div>
 
-async function loadVendorsForSchools() {
-  if (getRole() === "vendor") { vendorsData = []; return; }   // a vendor may not list vendors - and doesn't need to
-  const res = await getVendors();
-  vendorsData = (res && !res.error && Array.isArray(res.vendors)) ? res.vendors : [];
-}
+      <div class="md-field">
+        <span class="md-label" id="smLogoLabel">Logo</span>
+        <div class="sm-logo" aria-labelledby="smLogoLabel">
+          <div class="sm-logo__box" id="smLogoBox"></div>
+          <div class="sm-logo__side">
+            <div class="sm-logo__btns">
+              <label class="md-btn md-btn--secondary md-btn--sm sm-file">
+                <input type="file" id="smLogoFile" accept="image/png,image/jpeg,image/webp" onchange="smPickLogo(this)">
+                <span id="smLogoPickTxt">Upload logo</span>
+              </label>
+              <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="smLogoRemove" onclick="smRemoveLogo()">Remove</button>
+              <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="smLogoUndo" onclick="smUndoLogo()" hidden>Keep the old logo</button>
+            </div>
+            <div class="md-help" id="smLogoNote">PNG, JPG or WEBP, up to 5 MB. It is uploaded when you save.</div>
+          </div>
+        </div>
+        <input type="hidden" id="edit_logo">
+      </div>
 
-function fillVendorFilter() {
-  const sel  = document.getElementById("vendorFilter");
-  const keep = sel.value;
-  const counts = {};
-  schoolsData.forEach(s => { const id = schoolVendorId(s); counts[id] = (counts[id] || 0) + 1; });
+      <div class="md-field">
+        <label class="md-label" for="edit_color">Card colour</label>
+        <div class="sm-colour">
+          <input type="color" id="edit_color" oninput="smColourText()">
+          <input type="text" id="smColourHex" class="md-input" maxlength="7" spellcheck="false" aria-label="Card colour as #RRGGBB" oninput="smColourFromText()">
+        </div>
+        <div class="md-help" id="smColourErr"></div>
+      </div>
+    </section>
 
-  // every vendor that isn't archived, plus any vendor that owns a school (even if not loaded)
-  const ids = vendorsData.filter(v => !vIsArchived(v)).map(v => String(v.vendor_id));
-  Object.keys(counts).forEach(id => { if (!ids.includes(id)) ids.push(id); });
-  ids.sort((a, b) => Number(a) - Number(b));
+    <!-- FIELDS -->
+    <section class="sm-sec" id="smSec-fields" role="tabpanel" aria-labelledby="smTab-fields" hidden>
+      <h3 class="sm-h">Student fields</h3>
+      <p class="sm-p">Asked on Add records and Bulk upload, in this order. Select a field to move or hide it, or drag it.</p>
+      <div class="sm-chips" id="smFieldChips" role="listbox" aria-label="Student fields" aria-orientation="horizontal"></div>
+      <div class="sm-chipbar" id="smFieldBar" hidden></div>
+      <div class="sm-add">
+        <input id="smFieldNew" class="md-input" maxlength="40" placeholder="New field, e.g. Blood Group" autocomplete="off"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();smAddField('student');}" aria-label="New student field">
+        <button type="button" class="md-btn md-btn--secondary" onclick="smAddField('student')">Add field</button>
+      </div>
+      <div class="md-help sm-err" id="smFieldErr" role="alert"></div>
+      <div class="sm-hidden" id="smFieldHidden"></div>
+      <input type="hidden" id="edit_fields">
 
-  sel.innerHTML = `<option value="">All vendors (${schoolsData.length})</option>` + ids.map(id => {
-    const v = findVendorById(id);
-    const name = v ? v.name : "vendor " + id;
-    return `<option value="${escHtml(id)}">${escHtml(name)} (${counts[id] || 0})</option>`;
-  }).join("");
-  sel.value = ids.includes(keep) ? keep : "";
-}
+      <h3 class="sm-h sm-h--gap">👩‍🏫 Staff cards</h3>
+      <label class="sm-check">
+        <input type="checkbox" id="edit_staff_enabled" onchange="toggleEditStaff()">
+        <span>This school also needs staff cards</span>
+      </label>
+      <p class="sm-p">Switching staff cards off keeps the staff records.</p>
+      <div id="editStaffBox" style="display:none;">
+        <div class="sm-chips" id="smStaffChips" role="listbox" aria-label="Staff fields" aria-orientation="horizontal"></div>
+        <div class="sm-chipbar" id="smStaffBar" hidden></div>
+        <div class="sm-add">
+          <input id="smStaffNew" class="md-input" maxlength="40" placeholder="New staff field, e.g. Vehicle No." autocomplete="off"
+                 onkeydown="if(event.key==='Enter'){event.preventDefault();smAddField('staff');}" aria-label="New staff field">
+          <button type="button" class="md-btn md-btn--secondary" onclick="smAddField('staff')">Add field</button>
+        </div>
+        <div class="md-help sm-err" id="smStaffErr" role="alert"></div>
+        <div class="sm-hidden" id="smStaffHidden"></div>
+        <input type="hidden" id="edit_staff_fields">
+      </div>
+      <p class="sm-note">A field can't be renamed: its data stays in a column of that name. Hide it and add the new name instead.</p>
+    </section>
 
-/* LOAD */
-async function loadSchools() {
-  const [raw] = await Promise.all([getSchools(true), loadVendorsForSchools()]);
-  const headers = raw[0];
+    <!-- CARDS -->
+    <section class="sm-sec" id="smSec-cards" role="tabpanel" aria-labelledby="smTab-cards" hidden>
+      <div class="md-field">
+        <label class="md-label" for="edit_card_sides">Card sides</label>
+        <select id="edit_card_sides" class="md-select">
+          <option value="2">Front + Back (2 sides)</option>
+          <option value="1">Front only (1 side)</option>
+        </select>
+      </div>
+      <h3 class="sm-h sm-h--gap">Card designs</h3>
+      <p class="sm-p">The Template Builder design each kind of card prints with.</p>
+      <div id="edit_designs" class="sm-designs"></div>
+    </section>
 
-  schoolsData = raw.slice(1).map(r => {
-    let obj = {};
-    headers.forEach((h, i) => obj[h] = r[i]);
-    return obj;
-  });
+    <!-- SCHOOL LOGIN -->
+    <section class="sm-sec" id="smSec-login" role="tabpanel" aria-labelledby="smTab-login" hidden>
+      <div class="sm-login" id="smLoginBox"></div>
+      <h3 class="sm-h sm-h--gap">What the school login may do</h3>
+      <div class="perm-grid-popup sm-perms" id="editPermGrid">
+        <label class="perm-item-popup sm-perm"><input type="checkbox" value="add"><span><b>➕ Add Students</b><small>Add records one by one</small></span></label>
+        <label class="perm-item-popup sm-perm"><input type="checkbox" value="manage"><span><b>🧾 Manage Students</b><small>Edit, delete, mark Left</small></span></label>
+        <label class="perm-item-popup sm-perm"><input type="checkbox" value="print"><span><b>🖨 Print Students</b><small>Print ID cards</small></span></label>
+        <label class="perm-item-popup sm-perm"><input type="checkbox" value="form"><span><b>📄 School Forms</b><small>Forms for parents to fill in</small></span></label>
+        <label class="perm-item-popup sm-perm" id="editExportPermItem"><input type="checkbox" value="export" id="editExportPermBox"><span><b>💾 Export</b><small>Download records (admins give it)</small></span></label>
+        <label class="perm-item-popup sm-perm"><input type="checkbox" value="bulk"><span><b>📤 Bulk Upload</b><small>Upload records from Excel</small></span></label>
+        <label class="perm-item-popup sm-perm" title="Take, upload and replace photos only - details read-only, phone numbers hidden"><input type="checkbox" value="photos" id="editPhotosPermBox"><span><b>📸 Photos</b><small>Take, upload and replace photos</small></span></label>
+        <label class="perm-item-popup sm-perm"><input type="checkbox" value="restore"><span><b>♻️ Restore</b><small>Bring back deleted records</small></span></label>
+        <label class="perm-item-popup sm-perm" title="Add / edit the school's staff records (with Add / Manage)"><input type="checkbox" value="staff"><span><b>👩‍🏫 Staff data</b><small>Staff records, with Add / Manage</small></span></label>
+      </div>
+      <div class="md-help sm-err" id="smPermErr" role="alert"></div>
+      <p class="sm-note" id="smPermNote"></p>
+    </section>
 
-  document.getElementById("totalSchools").innerText = schoolsData.length;
-  fillVendorFilter();
-  renderSchools();
-}
+    <!-- SESSION -->
+    <section class="sm-sec" id="smSec-session" role="tabpanel" aria-labelledby="smTab-session" hidden>
+      <h3 class="sm-h">📅 Academic session</h3>
+      <div class="sm-grid2" id="editSessionBox">
+        <div class="md-field"><label class="md-label" for="edit_session_start_month">Starts in</label>
+          <select id="edit_session_start_month" class="md-select" title="The month this school's new session begins"><option value="1">January</option><option value="2">February</option><option value="3" selected>March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
+        <div class="md-field"><label class="md-label" for="edit_last_class">Last class</label>
+          <select id="edit_last_class" class="md-select" title="Students in this class become 'Passed out' at promotion"></select></div>
+      </div>
+      <!-- First session: set when the school is added; only an admin changes it, and only on purpose -->
+      <div class="sm-first" id="smFirstBox">
+        <div class="sm-first__line"><span class="md-label">First session</span>
+          <span id="smFirstText"></span>
+          <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="smFirstChange" onclick="smFirstEdit(true)" hidden>Change</button></div>
+        <div class="sm-first__edit" id="smFirstEdit" hidden>
+          <p class="sm-first__warn">⚠ Only change this if the school has records from before it was added. Sessions before the first session can't be opened anywhere.</p>
+          <div class="sm-first__row">
+            <select id="edit_first_session" class="md-select" title="Nothing exists before this session" aria-label="First session"></select>
+            <button type="button" class="md-btn md-btn--secondary md-btn--sm" id="smFirstKeep" onclick="smFirstEdit(false)">Keep&nbsp;<span id="smFirstKeepVal"></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="md-help vendor-hint sm-sesshint" id="editSessionHint"></div>
+    </section>
+  </div>
 
-function renderSchools() {
-  const filter = document.getElementById("vendorFilter").value;
-  const list   = filter ? schoolsData.filter(s => schoolVendorId(s) === filter) : schoolsData;
-  document.getElementById("showingNote").innerText =
-    filter ? `Showing ${list.length} of ${schoolsData.length}` : "";
+  <footer class="sm-panel__foot">
+    <div class="sm-changes" id="smChanges" aria-live="polite">No changes</div>
+    <div class="sm-saveerr" id="smSaveErr" role="alert" hidden></div>
+    <div class="sm-discard" id="smDiscard" hidden>
+      <span>Close without saving? Your changes will be lost.</span>
+      <button type="button" class="md-btn md-btn--secondary md-btn--sm" onclick="smKeepEditing()">Keep editing</button>
+      <button type="button" class="md-btn md-btn--danger md-btn--sm" id="smDiscardGo" onclick="smDiscardChanges()">Discard changes</button>
+    </div>
+    <div class="sm-foot__btns" id="smFootBtns">
+      <button type="button" class="md-btn md-btn--secondary cancel-btn" onclick="closePopup()">Cancel</button>
+      <button type="button" class="md-btn md-btn--primary save-btn" id="smSaveBtn" onclick="updateSchoolData()">Save changes</button>
+    </div>
+  </footer>
+</aside>
 
-  const table = document.getElementById("schoolTable");
-  table.innerHTML = list.map(s => `
-    <tr>
-      <td>${s.school_id}</td>
-      <td><b>${s.school}</b></td>
-      <td class="admin-only">${vendorChip(schoolVendorId(s))}</td>
-      <td>${s.school_name}</td>
-      <td>${s.address || "-"}</td>
-      <td>${s.contact || "-"}</td>
-      <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.fields || "-"}</td>
-      <td><div style="background:${s.card_color};width:24px;height:24px;border-radius:4px;border:1px solid #ccc;"></div></td>
-      <td style="font-size:12px;">
-        <b>User:</b> ${String(s.school||"").toLowerCase()}
-      </td>
-      <td style="font-size:12px;">${formatPerms(s.permissions)}</td>
-      <td style="font-size:12px;">${s.created_at || "-"}</td>
-      <td>
-        <button onclick="editSchool('${s.school_id}')">✏️ Edit</button>
-        ${smMayRunSessions() ? `<button data-school="${escHtml(s.school)}" onclick="goNewSession(this.dataset.school)"
-          title="Move this school to its next session (promotion), or undo the last one">🔁 Session</button>` : ""}
-        <button class="admin-only" onclick="deleteSchoolData('${s.school_id}')"
-          style="border-color:#dc3545;color:#dc3545;">🗑 Delete</button>
-      </td>
-    </tr>
-  `).join("");
-}
+<!-- DELETE (until deleted schools can be restored): type the code to confirm -->
+<div class="md-overlay sm-del" id="smDelDlg" hidden>
+  <div class="md-modal" role="alertdialog" aria-modal="true" aria-labelledby="smDelTitle" aria-describedby="smDelText">
+    <div class="md-modal__body">
+      <h2 class="md-h2" id="smDelTitle">Delete school</h2>
+      <div id="smDelText"></div>
+      <div class="md-field sm-del__field">
+        <label class="md-label" for="smDelCode">Type the school code <b id="smDelCodeShow"></b> to confirm</label>
+        <input id="smDelCode" class="md-input" autocomplete="off" spellcheck="false" oninput="smDelCheck()">
+      </div>
+      <div class="sm-saveerr" id="smDelErr" role="alert" hidden></div>
+    </div>
+    <div class="md-modal__foot">
+      <button type="button" class="md-btn md-btn--secondary" onclick="smDelClose()">Cancel</button>
+      <button type="button" class="md-btn md-btn--danger" id="smDelGo" disabled onclick="smDelGo()">Delete for good</button>
+    </div>
+  </div>
+</div>
 
-function formatPerms(perms) {
-  if (!perms) return "-";
-  return perms.split(",").map(p => `<span style="background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:10px;font-size:11px;margin:1px;display:inline-block;">${p.trim()}</span>`).join(" ");
-}
-
-/* EDIT */
-function editSchool(id) {
-  const s = schoolsData.find(x => String(x.school_id) === id);
-  if (!s) return;
-
-  document.getElementById("edit_school_id").value   = s.school_id;
-  document.getElementById("edit_school").value      = s.school;
-  document.getElementById("edit_school_name").value = s.school_name;
-  document.getElementById("edit_address").value     = s.address;
-  document.getElementById("edit_contact").value     = s.contact;
-  document.getElementById("edit_fields").value      = s.fields;
-  document.getElementById("edit_staff_enabled").checked = String(s.staff_enabled || "").toLowerCase() === "yes";
-  document.getElementById("edit_staff_fields").value = s.staff_fields || "Father's/Husband's Name,DOB,Phone,Address,Blood Group,Employee ID";
-  toggleEditStaff();
-  lockExportForNonAdmins();
-  fillSessionSettings(s);
-  document.getElementById("edit_logo").value        = s.logo;
-  document.getElementById("edit_color").value       = s.card_color || "#FF5733";
-  document.getElementById("edit_card_sides").value  = String(s.card_sides === undefined || s.card_sides === null ? "" : s.card_sides).trim() === "1" ? "1" : "2";   // L1
-  editDesigns.load(s.school);   // T1c.1: the Template Builder 2.0 design each card type prints with
-
-  // Vendor (owner): active + suspended vendors and Unassigned Schools; never archived ones
-  // (unless it is the school's current owner, so the popup shows the truth).
-  const vendorSel = document.getElementById("edit_vendor");
-  const curVid    = schoolVendorId(s);
-  const options   = vendorsData.filter(v => !vIsArchived(v) || String(v.vendor_id) === curVid)
-    .sort((a, b) => Number(a.vendor_id) - Number(b.vendor_id));
-  if (!options.some(v => String(v.vendor_id) === curVid)) options.unshift({ vendor_id: curVid, name: "vendor " + curVid });
-  vendorSel.innerHTML = options.map(v => {
-    const tag = vIsHolding(v) ? " (waiting for a new owner)" : vIsPlatform(v) ? " (your own schools)" : vIsArchived(v) ? " (archived)" : "";
-    return `<option value="${escHtml(v.vendor_id)}">${escHtml(v.name)}${tag}</option>`;
-  }).join("");
-  vendorSel.value = curVid;
-  vendorSel.disabled = !iCanManageVendors() || !vendorsData.length;
-  document.getElementById("editVendorHint").innerText = !vendorsData.length
-    ? "Vendors could not be loaded - the owner will not change."
-    : vendorSel.disabled ? "Only an admin with Manage Vendors can change the owner." : "";
-
-  // 🔥 Set permission checkboxes
-  const currentPerms = (s.permissions || "").split(",").map(p => p.trim());
-  // A vendor can only give the school login permissions it holds itself (the server checks this too)
-  document.querySelectorAll("#editPermGrid label").forEach(l => {
-    const cb = l.querySelector("input");
-    l.style.display = (getRole() === "vendor" && cb && !getPermissions().includes(cb.value)) ? "none" : "";
-  });
-  document.querySelectorAll("#editPermGrid input[type='checkbox']").forEach(cb => {
-    cb.checked = currentPerms.includes(cb.value);
-  });
-
-  document.getElementById("overlay").style.display  = "block";
-  document.getElementById("editPopup").style.display = "block";
-}
-
-/* GET SELECTED PERMS FROM EDIT POPUP */
-function getEditPermissions() {
-  return [...document.querySelectorAll("#editPermGrid input:checked")]
-    .map(cb => cb.value).join(",");
-}
-
-/* UPDATE */
-// 💾 Export: only an admin gives or removes it (others see it, greyed out; the server keeps it as it was)
-function lockExportForNonAdmins() {
-  const b = document.getElementById("editExportPermBox"), item = document.getElementById("editExportPermItem");
-  if (!b || sessionStorage.getItem("role") === "admin") return;
-  b.disabled = true;
-  if (item) { item.style.opacity = ".55"; item.title = "Only an admin can give or remove Export"; }
-}
-
-// SE1: the school's session settings in the edit box - admins change them, everyone else sees them
-function fillSessionSettings(s) {
-  const clean = v => String(v === undefined || v === null ? "" : v).replace(/^'/, "").trim();
-  const isLabel = v => /^\d{4}-\d{2}$/.test(v);
-  const active = isLabel(clean(s.active_session)) ? clean(s.active_session) : "";
-  const first = isLabel(clean(s.first_session)) ? clean(s.first_session) : active;
-  const startY = Number((active || "2026").slice(0, 4));
-  const label = y => `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
-  const firstSel = document.getElementById("edit_first_session");
-  const years = []; for (let y = startY; y >= startY - 10; y--) years.push(label(y));
-  firstSel.innerHTML = years.map(l => `<option value="${l}" ${l === first ? "selected" : ""}>${l}</option>`).join("");
-  document.getElementById("edit_session_start_month").value = String(Number(clean(s.session_start_month)) || 3);
-  const classes = (typeof CONFIG !== "undefined" && CONFIG.classes) ? CONFIG.classes : [];
-  const last = clean(s.last_class);
-  document.getElementById("edit_last_class").innerHTML = `<option value="">Default (${classes[classes.length - 1] || "12"})</option>` +
-    classes.map(c => `<option value="${c}" ${String(c) === last ? "selected" : ""}>${c}</option>`).join("");
-  const admin = sessionStorage.getItem("role") === "admin";
-  ["edit_session_start_month", "edit_first_session", "edit_last_class"].forEach(id => { document.getElementById(id).disabled = !admin; });
-  const hint = document.getElementById("editSessionHint");
-  hint.textContent = (active ? `Active session: ${active}. ` : "") +
-    (admin ? "Changing these is recorded in the audit log." : "Only an admin can change session settings.");
-  // SE2: promotion to the next session (and its undo) has its own page
-  if (smMayRunSessions()) {
-    const a = document.createElement("a");
-    a.href = "new_session.html?school=" + encodeURIComponent(s.school);
-    a.textContent = "🔁 Start the next session / undo →";
-    a.style.cssText = "font-weight:700; margin-left:6px;";
-    hint.appendChild(a);
-  }
-}
-
-// SE3a: admins, and people an admin gave 🔁 Session & promotion
-function smMayRunSessions() {
-  if (sessionStorage.getItem("role") === "admin") return true;
-  try { return JSON.parse(sessionStorage.getItem("permissions") || "[]").includes("session"); } catch (err) { return false; }
-}
-
-// SE2: 🔁 the New Session page for one school
-function goNewSession(code) {
-  location.href = "new_session.html?school=" + encodeURIComponent(code);
-}
-
-function toggleEditStaff() {
-  document.getElementById("editStaffBox").style.display = document.getElementById("edit_staff_enabled").checked ? "" : "none";
-}
-
-async function updateSchoolData() {
-  const permissions = getEditPermissions();
-  if (!permissions) {
-    alert("Select at least one permission");
-    return;
-  }
-
-  const data = {
-    school_id:   document.getElementById("edit_school_id").value,
-    school:      document.getElementById("edit_school").value,
-    school_name: document.getElementById("edit_school_name").value,
-    address:     document.getElementById("edit_address").value,
-    contact:     document.getElementById("edit_contact").value,
-    fields:      document.getElementById("edit_fields").value,
-    logo:        document.getElementById("edit_logo").value,
-    card_color:  document.getElementById("edit_color").value,
-    card_sides:  document.getElementById("edit_card_sides").value,   // L1: 1 = front only, 2 = front + back
-    permissions: permissions,   // 🔥
-    staff_enabled: document.getElementById("edit_staff_enabled").checked ? "yes" : "no",
-    staff_fields:  document.getElementById("edit_staff_fields").value
-  };
-  // SE1: session settings - sent by admins only (the server refuses them from anyone else)
-  if (sessionStorage.getItem("role") === "admin") {
-    data.session_start_month = document.getElementById("edit_session_start_month").value;
-    data.first_session       = document.getElementById("edit_first_session").value;
-    data.last_class          = document.getElementById("edit_last_class").value;
-  }
-
-  // Owner: only sent when it changes. Unchanged = the school keeps its vendor.
-  const vendorSel = document.getElementById("edit_vendor");
-  const s         = schoolsData.find(x => String(x.school_id) === String(data.school_id));
-  const oldVid    = s ? schoolVendorId(s) : "";
-  if (!vendorSel.disabled && vendorSel.value && vendorSel.value !== oldVid) {
-    const from = findVendorById(oldVid), to = findVendorById(vendorSel.value);
-    const ok = confirm(`Move "${data.school}" from ${from ? from.name : "vendor " + oldVid} to ${to ? to.name : "vendor " + vendorSel.value}?\n\nThis changes who owns the school. It is recorded in the vendor history.`);
-    if (!ok) return;
-    data.vendor_id = vendorSel.value;
-  }
-
-  // T1c.2: moving to another vendor: card design changes chosen here are saved first (they are the old vendor's designs)
-  let problems = [];
-  if (data.vendor_id) problems = await editDesigns.apply(data.school);
-
-  let res = await updateSchool(data);
-  // T1c.2: the school prints with a design of its old vendor: copy it to the school (its own design), or move without it
-  if (res && res.error_code === "designs_to_copy") {
-    const to = findVendorById(data.vendor_id), choice = await askMoveDesigns(data.school_name || data.school, res.designs || [], to ? to.name : "vendor " + data.vendor_id);
-    if (!choice) { if (problems.length) alert(problems.join("\n")); editDesigns.load(data.school); return; }
-    res = await updateSchool(Object.assign({}, data, choice === "copy" ? { copy_designs: "1" } : { clear_designs: "1" }));
-  }
-
-  if (res && res.error) {
-    alert(res.error);
-  } else {
-    // T1c.1: then the card designs (only the ones that changed)
-    if (!data.vendor_id) problems = await editDesigns.apply(data.school);
-    if (problems.length) alert("School saved, but:\n" + problems.join("\n"));
-    closePopup();
-    sessionStorage.removeItem("schoolsCache"); // clear cache
-    loadSchools();
-  }
-}
-
-/* UPDATE SCHOOL via api */
-async function updateSchool(data) {
-  const params = new URLSearchParams({ action: "updateSchool", ...data });
-  const res = await fetch(`${API_URL}?${params.toString()}`);
-  return res.json();
-}
-
-/* DELETE */
-async function deleteSchoolData(id) {
-  if (!confirm("⚠️ This will delete all student data of this school. Continue?")) return;
-
-  const params = new URLSearchParams({ action: "deleteSchool", school_id: id });
-  const res    = await fetch(`${API_URL}?${params.toString()}`);
-  const result = await res.json();
-
-  if (result.error) {
-    alert(result.error);
-  } else {
-    sessionStorage.removeItem("schoolsCache");
-    loadSchools();
-  }
-}
-
-/* POPUP */
-function closePopup() {
-  document.getElementById("overlay").style.display  = "none";
-  document.getElementById("editPopup").style.display = "none";
-}
-
-/* NAV */
-function goAddSchool() {
-  window.location.href = "add_school.html";
-}
-
-/* CARD DESIGNS (T1c.1) */
-const editDesigns = mdDesignPicker(document.getElementById("edit_designs"), {});
-
-/* T1c.2: a school moving to another vendor: its print designs that belong to the old vendor (for all its schools)
-   are copied to the school as its own designs (the version it prints with), or the school moves without them */
-function askMoveDesigns(schoolName, designs, toName) {
-  return new Promise(resolve => {
-    if (!document.getElementById("mvCss")) {
-      const st = document.createElement("style"); st.id = "mvCss";
-      st.textContent = `.mv-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
-        .mv-box{background:#fff;border-radius:12px;max-width:520px;width:100%;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.25);font:15px/1.5 inherit;color:#1f2937}
-        .mv-box h3{margin:0 0 8px;font-size:18px}.mv-box ul{margin:8px 0 12px;padding-left:20px}.mv-box p{margin:6px 0}
-        .mv-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}.mv-acts button{padding:9px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font:inherit;font-weight:600;cursor:pointer}
-        .mv-acts .mv-go{background:#1d4ed8;border-color:#1d4ed8;color:#fff}`;
-      document.head.appendChild(st);
-    }
-    const esc = v => String(v === undefined || v === null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    const label = { student: "Student", staff: "Staff", management: "Management" };
-    const ov = document.createElement("div"); ov.className = "mv-ov"; ov.id = "mvDlg";
-    ov.innerHTML = `<div class="mv-box" role="dialog" aria-modal="true" aria-labelledby="mvTitle"><h3 id="mvTitle">Card designs</h3>
-      <p>${esc(schoolName)} prints with ${designs.length === 1 ? "a design" : "designs"} of its current vendor (for all its schools):</p>
-      <ul>${designs.map(d => `<li><b>${esc(label[d.card_type] || d.card_type)} cards:</b> "${esc(d.name)}", version ${esc(d.version)}</li>`).join("")}</ul>
-      <p><b>Copy and move</b>: ${designs.length === 1 ? "it is" : "they are"} copied to ${esc(schoolName)} as its own design (the version it prints with), so its cards look the same. ${esc(toName)} will be able to see and edit the copy. The original stays with the current vendor.</p>
-      <p><b>Move without the design</b>: no design is set for these cards; they can't be printed until one is set.</p>
-      <div class="mv-acts"><button type="button" data-mv="">Cancel</button><button type="button" data-mv="clear">Move without the design</button><button type="button" class="mv-go" data-mv="copy">Copy and move</button></div></div>`;
-    const done = v => { ov.remove(); document.removeEventListener("keydown", key); resolve(v); };
-    const key = e => { if (e.key === "Escape") done(""); };
-    ov.addEventListener("click", e => { const b = e.target.closest("[data-mv]"); if (b) done(b.dataset.mv); else if (e.target === ov) done(""); });
-    document.addEventListener("keydown", key);
-    document.body.appendChild(ov);
-    const go = ov.querySelector(".mv-go"); if (go && go.focus) go.focus();
-  });
-}
-
-/* INIT */
-// Vendor login with "Edit own schools": only its own schools (the server sends only those)
-if (getRole() === "vendor") document.body.classList.add("vendor-mode");
-
-loadSchools();
-</script>
-
+<script src="js/school_management.js"></script>
 </body>
 </html>
