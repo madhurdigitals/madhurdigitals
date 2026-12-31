@@ -92,7 +92,7 @@
 <li><b>Edit</b> changes a record and can replace its photo. The old photo is removed only after the new one is saved.</li>
 <li>When editing, the date of birth and phone rules are checked only for what you change, so an old record can always be edited.</li>
 <li><b>Left</b> marks a student who has left the school. <b>Re-admit</b> brings them back with the same Student ID; you choose the new class.</li>
-<li><b>Delete</b> asks first. Deleted records can be brought back with <b>Restore deleted</b> (if your login has it).</li>
+<li><b>Delete</b> asks first and needs the <b>🧾 Manage</b> permission. Deleted records can be brought back with <b>Restore deleted</b> (if your login has it).</li>
 <li><b>📅 Session</b>: earlier sessions can be opened to look at and reprint, but not changed.</li>
 </ul></div>
     </section>
@@ -194,19 +194,29 @@
 </div>
     </section>
     <section class="md-panel md-help-sec" id="restore" data-perm="restore" data-role="" aria-labelledby="h-restore">
-      <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-restore">Restore deleted</h2><p>Deleted records stay here and can be brought back to their school. Deleting from here is permanent, so it asks first.</p></div>
+      <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-restore">Restore deleted</h2><p>Deleted students and staff stay here until they are restored or deleted permanently. The page shows <b>one school at a time</b>; <b>Change school</b> picks another (only the schools your login may open). Search, Class and Section narrow the list; the newest deleted come first.</p><ul>
+<li><b>↩ Restore</b> puts a record back exactly as it was: a student who had left or passed out comes back that way. Tick several to restore them together.</li>
+<li>If someone in the school looks like the same person, nothing is restored and the page says who. Delete that record first, or choose <b>Restore anyway</b> (both stay).</li>
+<li><b>⋮ → 👁 View details</b> shows every field and the photo before you restore.</li>
+<li><b>⋮ → 🗑 Delete permanently</b> (admins only) removes the record and its photo for good. Type <b>DELETE</b> to confirm; it can't be undone.</li>
+</ul></div>
     </section>
     <section class="md-panel md-help-sec" id="users" data-perm="users|own_users" data-role="" aria-labelledby="h-users">
       <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-users">Users and permissions</h2><ul>
 <li>Add a login, choose its role and schools, and tick what it may do (add, manage, print, export and so on). People see only the pages and buttons they're allowed.</li>
 <li>Reset a password or archive a login that's no longer needed.</li>
 <li><b>Rules that keep logins safe:</b> only an admin adds or changes an admin; nobody changes their own role, schools or permissions or switches themselves off (your own password: yes); at least one active admin always stays; staff with Manage Users give only permissions and schools they have themselves.</li>
+<li>Under <b>Role</b>, 🤝 shows which vendor a login belongs to (Madhur Digitals for your own people; for a school login, the vendor of its school).</li>
 <li>Search finds a login by its name, a school's name or code, or its vendor. <b>Show</b> picks Active, Inactive, Weak password or Never logged in. Before Save, the panel lists what you changed.</li>
 <li><b>📸 Photos</b> is for someone who only takes photos (for example at a school for a day): they can open the Photos page and take, upload and replace photos, see details read-only with <b>phone numbers hidden</b> and no address, and can't edit, delete or remove a photo. Each photo they save shows their name and the date. Switch the login off when the job is done. <b>Manage</b> already includes everything Photos can do.</li>
 </ul></div>
     </section>
     <section class="md-panel md-help-sec" id="vendors" data-perm="vendors" data-role="admin" aria-labelledby="h-vendors">
-      <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-vendors">Vendors</h2><p>Partners (vendors) and their branding: name, logo and colour. A vendor's people see the vendor's look, and their own login link.</p><p><b>✏️ Edit</b> opens a panel with a live look of the vendor's brand, its logo (uploaded when you press Save), its logins and its login link. Search finds a vendor by name, web name, contact, phone or email; <b>Show</b> picks Active or Suspended. Suspend and Archive say exactly how many logins and schools they affect before you confirm.</p></div>
+      <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-vendors">Vendors</h2><p>Partners (vendors) and their branding: name, logo and colour. A vendor's people see the vendor's look, and their own login link.</p><p>Each vendor row has <b>✏️ Edit</b> (details, logo, colour, branding, Max users, with a live look of the brand) and <b>⋮</b>: 👤 Users, 🔗 Copy login link, ⏸ Suspend / ▶ Activate, 🗄 Archive; each says what it does. Search finds a vendor by name, web name, contact, phone or email; <b>Show</b> picks Active + suspended, Active, Suspended, Archived or All.</p><ul>
+<li>A vendor has <b>one vendor login</b> (its owner: sees all the vendor's schools, also new ones) and <b>staff</b> (only the schools ticked for them). <b>👤 Users</b> lists both; <b>＋ Add staff</b> adds staff. <b>＋ Create vendor login</b> shows only when the vendor has none (the list then says ⚠ No vendor login).</li>
+<li><b>Max users</b> counts the vendor login and its staff (school logins are not counted). It is strict for everyone: when it is full, raise Max users in Edit.</li>
+<li><b>Suspend</b> stops the vendor login, its staff and the school logins whose schools all belong to it; <b>Activate</b> switches the same people back on. <b>Archive</b> moves its schools to another vendor and switches its people off; nothing is deleted and <b>↩ Restore</b> brings it back. Both say exactly what they affect before you confirm.</li>
+</ul></div>
     </section>
     <section class="md-panel md-help-sec" id="problems" data-perm="" data-role="" aria-labelledby="h-problems">
       <div class="md-panel__body md-prose"><h2 class="md-h2" id="h-problems">Common problems</h2><dl class="md-help-dl">

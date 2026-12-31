@@ -51,7 +51,7 @@
       { label: "Session pipeline", sub: "Where every school stands",        page: "pipeline.html",    perm: "session" },
       { sep: true },
       { label: "Template Builder", page: "template_builder_v2.html", perm: "templates" },
-      { label: "Restore deleted",  page: "restore_students.html", perm: "restore" }
+      { label: "Restore deleted",  page: "restore_students.html", perm: "restore", pick: "restore" }
     ] },
     { group: "Admin", items: [
       { label: "Users",   page: "manage_users.html",   perm: "users|own_users" },

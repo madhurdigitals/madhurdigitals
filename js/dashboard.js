@@ -698,7 +698,8 @@ function continueAction() {
     add: "add_student.html", manage: "manage_student.html",
     print: "print_student.html", bulk: "bulk_upload.html",
     form: "school_form.html", export: "export_student.html",
-    photos: "manage_photos.html"
+    photos: "manage_photos.html",
+    restore: "restore_students.html"      // P2f.8: Restore asks for the school like the other cards
   };
   if (routes[mode]) window.location.href = routes[mode];
 }
