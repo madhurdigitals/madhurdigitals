@@ -1,1093 +1,316 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Manage Vendors</title>
+  <meta charset="utf-8">
+  <title>Vendors — Madhur Digitals</title>
   <script src="js/protect.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/api.js"></script>
-  <link rel="stylesheet" href="css/manage_student.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/manage_vendors.css">
+  <script src="js/layout.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <style>
-    /* ── PAGE (same look as Manage Users) ── */
-    body { background: #f5f7fb; }
-
-    .container { max-width: 1150px; margin: 20px auto; padding: 15px; }
-
-    .heading-wrapper { text-align: center; margin: 15px 0 5px; }
-    .heading-badge {
-      display: inline-block; padding: 8px 18px;
-      background: rgba(13,110,253,0.1); color: #0d6efd;
-      border-radius: 20px; font-weight: 600;
-    }
-
-    table { font-size: 13px; }
-    td, th { padding: 10px 8px; }
-    td.vendor-name { text-align: left; font-weight: 600; max-width: 220px; }
-
-    /* ── BADGES / CHIPS ── */
-    .badge {
-      display: inline-block; padding: 3px 10px;
-      border-radius: 12px; font-size: 11px; font-weight: 600;
-    }
-    .badge-active    { background: #dcfce7; color: #166534; }
-    .badge-suspended { background: #fee2e2; color: #991b1b; }
-    .badge-platform  { background: #dbeafe; color: #1d4ed8; }
-
-    .slug-chip {
-      display: inline-block; padding: 2px 8px; border-radius: 10px;
-      background: #f1f5f9; color: #475569; font-size: 11px;
-    }
-
-    .swatch {
-      display: inline-block; width: 22px; height: 22px; border-radius: 5px;
-      border: 1px solid #d1d5db; vertical-align: middle;
-    }
-
-    .logo-thumb {
-      width: 26px; height: 26px; border-radius: 6px; object-fit: contain;
-      vertical-align: middle; margin-right: 6px; border: 1px solid #e5e7eb; background: #fff;
-    }
-
-    /* ── TABLE ACTION BUTTONS ── */
-    .btn-edit    { background: #fef9c3; color: #854d0e; border: 1px solid #fbbf24; }
-    .btn-suspend { background: #fee2e2; color: #991b1b; border: 1px solid #dc2626;
-                   padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 4px; }
-    .btn-activate{ background: #dcfce7; color: #166534; border: 1px solid #16a34a;
-                   padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 4px; }
-
-    .badge-holding   { background: #f1f5f9; color: #475569; }
-    .badge-archived  { background: #e5e7eb; color: #4b5563; }
-    tr.row-archived td { color: #9ca3af; }
-
-    .btn-archive { background: #f3f4f6; color: #374151; border: 1px solid #9ca3af;
-                   padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 4px; }
-    .btn-restore { background: #dbeafe; color: #1d4ed8; border: 1px solid #3b82f6;
-                   padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
-
-    .toggle-archived { display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
-                       color: #4b5563; margin-left: 16px; cursor: pointer; }
-    .toggle-archived input { accent-color: #0d6efd; }
-
-    .btn-logins { background: #eef2ff; color: #4338ca; border: 1px solid #818cf8;
-                  padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 4px; }
-    .seat { font-weight: 600; }
-    .wl-chip { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; background: #fef3c7;
-               color: #92400e; font-size: 10px; font-weight: 700; vertical-align: middle; }
-    .brand-chip { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; background: #e0e7ff;
-                  color: #3730a3; font-size: 10px; font-weight: 700; vertical-align: middle; }
-    .wl-row { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 12px; font-size: 13px; cursor: pointer; }
-    .wl-row input { width: auto; margin: 2px 0 0; accent-color: #0d6efd; }
-    .seat.full { color: #b45309; }
-    .seat.over { color: #b91c1c; }
-    .login-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
-    .login-row:last-child { border-bottom: none; }
-    .perm-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 4px 0 12px; font-size: 13px; }
-    .perm-mini label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-    .perm-mini input { width: auto; margin: 0; accent-color: #0d6efd; }
-    .pw-once { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f0fdf4;
-               border: 1px solid #86efac; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
-    .pw-once code { font-size: 18px; font-weight: 700; letter-spacing: 1px; color: #166534; user-select: all; }
-
-    /* The shared stylesheet limits every cell to 160px and hides the rest ("...").
-       The Actions cell holds up to 4 buttons, so it may grow and wrap instead. */
-    td.actions-cell {
-      max-width: none; min-width: 230px; overflow: visible; white-space: normal; text-overflow: clip;
-    }
-    td.actions-cell button { margin: 2px 2px; }
-    /* A button whose action is running: locked, neutral grey, "waiting" cursor */
-    .btn-busy, .btn-busy:hover {
-      background: #f3f4f6 !important; color: #374151 !important; border-color: #9ca3af !important;
-      cursor: wait !important; opacity: .9; filter: none !important;
-    }
-    tr button:disabled:not(.btn-busy) { opacity: .45; cursor: not-allowed; }
-
-    .empty-row td { color: #6b7280; padding: 24px; }
-
-    /* ── ARCHIVE / RESTORE DIALOGS ── */
-    .dlg-section { margin-bottom: 14px; }
-    .dlg-section p { font-size: 13px; color: #374151; margin-bottom: 6px; line-height: 1.5; }
-    .dlg-list {
-      max-height: 170px; overflow-y: auto; border: 1px solid #e5e7eb;
-      border-radius: 7px; padding: 6px; background: #f9fafb;
-    }
-    .dlg-item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; font-size: 13px; border-radius: 5px; }
-    .dlg-item input { width: auto; margin: 0; accent-color: #0d6efd; }
-    .dlg-item.disabled { color: #9ca3af; }
-    .dlg-item .why { margin-left: auto; font-size: 11px; color: #9ca3af; }
-    .dlg-note { font-size: 12px; color: #6b7280; background: #f8fafc; border-left: 3px solid #cbd5e1;
-                padding: 8px 10px; border-radius: 4px; margin-bottom: 12px; }
-    .popup select {
-      width: 100%; padding: 9px 11px; box-sizing: border-box; border-radius: 7px;
-      border: 1px solid #d1d5db; background: #f9fafb; font-size: 14px; margin-bottom: 4px;
-    }
-    .btn-danger { background: #dc2626; color: white; }
-    .btn-danger:hover { background: #b91c1c; }
-    .btn-danger:disabled, .btn-save:disabled { opacity: 0.6; cursor: wait; }
-
-    /* ── OVERLAY + POPUP ── */
-    .overlay {
-      display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,0.45); z-index: 999;
-      backdrop-filter: blur(3px);
-    }
-
-    .popup {
-      display: none; position: fixed; top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      background: white; padding: 25px; border-radius: 14px;
-      z-index: 1000; width: 460px; max-width: 95%;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
-      max-height: 92vh; overflow-y: auto;
-    }
-
-    .popup h3 { margin: 0 0 16px; color: #0d6efd; }
-
-    .field-label {
-      display: block; font-size: 11px; font-weight: 700;
-      color: #6b7280; text-transform: uppercase;
-      letter-spacing: 0.5px; margin-bottom: 4px;
-    }
-
-    .popup input {
-      width: 100%; padding: 9px 11px; box-sizing: border-box;
-      border-radius: 7px; border: 1px solid #d1d5db;
-      background: #f9fafb; font-size: 14px; margin-bottom: 12px;
-    }
-    .popup input:focus {
-      outline: none; border-color: #0d6efd;
-      box-shadow: 0 0 0 3px rgba(13,110,253,0.12);
-      background: #fff;
-    }
-    .popup input:disabled { color: #9ca3af; cursor: not-allowed; }
-
-    .color-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
-    .color-row input[type="color"] { width: 56px; height: 40px; padding: 3px; margin: 0; cursor: pointer; }
-    .color-row input[type="text"]  { margin: 0; flex: 1; }
-
-    .hint { font-size: 11px; color: #6b7280; margin: -8px 0 12px; }
-
-    /* ── POPUP ACTIONS ── */
-    .popup-actions { display: flex; gap: 10px; margin-top: 8px; }
-    .popup-actions button { flex: 1; padding: 10px; border-radius: 7px; border: none; cursor: pointer; font-size: 14px; }
-    .btn-save   { background: #0d6efd; color: white; }
-    .btn-save:hover { background: #0b5ed7; }
-    .btn-save:disabled { background: #93c5fd; cursor: wait; }
-    .btn-cancel { background: #e5e7eb; color: #333; }
-  </style>
 </head>
 
-<body>
+<!-- P2f.5: Vendors in the app look; Add / Edit in a side panel; questions and messages inside the page. -->
+<body class="md-app md-vendors" data-md-layout>
 
-<nav>
-  <div class="logo" onclick="location.href='dashboard.html'" style="cursor:pointer;">
-    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+<main class="md-main vn-main" id="mdMain">
+  <div class="md-pagehead vn-head">
     <div>
-      <div class="title-text">Madhur Digitals</div>
+      <h1 class="md-h1">🤝 Vendors</h1>
+      <p class="vn-head__count"><b id="totalVendors">0</b> vendors</p>
     </div>
+    <button type="button" class="md-btn md-btn--primary submit-btn" onclick="openAddPopup()">➕ Add Vendor</button>
   </div>
-  <div class="nav-actions">
-    <button onclick="location.href='school_management.html'">Schools</button>
-    <button onclick="location.href='dashboard.html'">Dashboard</button>
-    <button onclick="logout()">Logout</button>
+
+  <div class="md-toolbar vn-toolbar">
+    <label class="md-search vn-search">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span class="md-sr">Search vendors</span>
+      <input id="vendorSearch" class="md-input" type="search" autocomplete="off" placeholder="Search name, web name, contact, phone or email" oninput="renderVendors()">
+    </label>
+    <label class="vn-show">
+      <span>Show</span>
+      <select id="vnShow" class="md-select" onchange="renderVendors()">
+        <option value="">Active + suspended</option>
+        <option value="active">Active</option>
+        <option value="suspended">Suspended</option>
+        <option value="archived" id="vnShowArchived">Archived (0)</option>
+        <option value="all">All</option>
+      </select>
+    </label>
+    <span class="vn-showing" id="vnShowing" aria-live="polite"></span>
+    <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="vnClear" onclick="vnClearFilters()" hidden>Clear filters</button>
   </div>
-</nav>
 
-<div class="heading-wrapper">
-  <div class="heading-badge">🤝 Manage Vendors</div>
-</div>
+  <div class="md-tablewrap vn-tablewrap">
+    <table class="md-table vn-table">
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Vendor</th>
+          <th scope="col">Contact</th>
+          <th scope="col" title="Used in the vendor's login link and as its vendor login's username. Fixed after the vendor is added.">Web name</th>
+          <th scope="col" title="Schools this vendor owns">Schools</th>
+          <th scope="col" title="Users used of Max users: the vendor login + its staff, active or not. School logins are not counted. Deleted users free their place.">Users</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="vn-th-act"><span class="md-sr">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody id="vendorsTable">
+        <tr class="empty-row"><td colspan="8">Loading vendors…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
 
-<div class="container">
+<div class="overlay vn-scrim" id="overlay" onclick="vnTryClose()"></div>
 
-  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:16px 20px;">
-    <div>
-      <b>Total Vendors: <span id="totalVendors">0</span></b>
-      <label class="toggle-archived">
-        <input type="checkbox" id="showArchived" onchange="renderVendors()"> Show archived (<span id="archivedCount">0</span>)
-      </label>
+<!-- ADD / EDIT: side panel -->
+<aside class="popup vn-panel" id="vendorPopup" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
+  <header class="vn-panel__head">
+    <h2 class="vn-panel__title" id="popupTitle">Add Vendor</h2>
+    <button type="button" class="vn-x" onclick="vnTryClose()" aria-label="Close">✕</button>
+  </header>
+
+  <div class="vn-panel__body">
+    <!-- live look of the vendor's brand -->
+    <div class="vn-brandprev" id="vnBrandPrev" aria-hidden="true">
+      <div class="vn-brandprev__logo" id="vnPrevLogo"></div>
+      <div class="vn-brandprev__txt"><b id="vnPrevName">Vendor name</b><small id="vnPrevLevel">Madhur Digitals look</small></div>
     </div>
-    <button class="submit-btn" onclick="openAddPopup()" style="flex:none;width:auto;padding:10px 20px;">
-      ➕ Add Vendor
-    </button>
-  </div>
 
-  <div class="card">
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Vendor</th>
-            <th>Contact Person</th>
-            <th>Phone</th>
-            <th>Email</th>
-            <th>Web Name</th>
-            <th>Color</th>
-            <th>Schools</th>
-            <th>Users</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="vendorsTable">
-          <tr class="empty-row"><td colspan="11">Loading vendors…</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-</div>
-
-<!-- OVERLAY -->
-<div class="overlay" id="overlay" onclick="closePopup()"></div>
-
-<!-- ADD / EDIT POPUP -->
-<div class="popup" id="vendorPopup">
-
-  <h3 id="popupTitle">Add Vendor</h3>
-
-  <div id="idRow" style="display:none;">
-    <label class="field-label">Vendor ID</label>
-    <input id="pv_id" disabled>
-  </div>
-
-  <label class="field-label">Vendor Name *</label>
-  <input id="pv_name" placeholder="e.g. ABC Digital Services" oninput="updateSlugHint()">
-
-  <label class="field-label">Contact Person</label>
-  <input id="pv_contact" placeholder="e.g. Ravi Kumar">
-
-  <label class="field-label">Phone</label>
-  <input id="pv_phone" placeholder="e.g. 9876543210">
-
-  <label class="field-label">Email</label>
-  <input id="pv_email" placeholder="e.g. ravi@abc.com">
-
-  <label class="field-label">Logo URL</label>
-  <input id="pv_logo" placeholder="https://...">
-
-  <label class="field-label">Brand Color</label>
-  <div class="color-row">
-    <input type="color" id="pv_color_pick" value="#0d6efd"
-      oninput="document.getElementById('pv_color').value = this.value.toLowerCase()">
-    <input type="text" id="pv_color" value="#0d6efd" maxlength="7"
-      oninput="syncColorPicker()">
-  </div>
-
-  <label class="field-label" id="slugLabel">Username (also the web name)</label>
-  <input id="pv_slug" placeholder="made from the name if left blank" oninput="updateSlugHint()">
-  <div class="hint" id="slugHint">The vendor's first login and its login link use it. English letters, numbers and dashes.</div>
-
-  <!-- Add Vendor only: the vendor's first login -->
-  <div id="firstLoginBlock">
-    <label class="field-label">First login — permissions</label>
-    <div class="perm-mini" id="flPerms">
-      <label><input type="checkbox" value="add" checked> ➕ Add</label>
-      <label><input type="checkbox" value="manage" checked> 🧾 Manage</label>
-      <label><input type="checkbox" value="print" checked> 🖨 Print</label>
-      <label><input type="checkbox" value="export"> 💾 Export</label>
-      <label><input type="checkbox" value="bulk" checked> 📤 Bulk Upload</label>
-      <label><input type="checkbox" value="form" checked> 📄 Forms</label>
-      <label title="Design ID card templates (their templates stay private to them)"><input type="checkbox" value="templates" checked> 🎨 Template Builder</label>
-      <label title="Restore deleted students of their own schools"><input type="checkbox" value="restore" checked> ♻️ Restore</label>
-      <label title="Add / edit staff records of their schools"><input type="checkbox" value="staff" checked> 👩‍🏫 Staff data</label>
-      <label title="Edit their own schools (no adding or moving; deleting needs 🗑 Delete own schools)"><input type="checkbox" value="own_schools" checked> 🏫 Edit own schools</label>
-      <label title="Manage their staff and schools' logins (no deleting)"><input type="checkbox" value="own_users" checked> 👥 Manage own users</label>
-      <label title="Move their own schools to Deleted schools (kept 60 days) and restore them. Deleting for good stays with admins."><input type="checkbox" value="delete_own_schools"> 🗑 Delete own schools</label>
-    </div>
-    <div class="hint" style="margin-top:-6px;">A strong password is generated and shown once, with the login link.</div>
-  </div>
-
-  <div id="maxUsersRow">
-    <label class="field-label">Max users</label>
-    <input id="pv_max_users" type="number" min="1" max="999" value="2">
-    <div class="hint">Vendor logins + their staff, active or not. School logins are not counted.</div>
-    <label class="field-label">Branding</label>
-    <select id="pv_branding" onchange="updateBrandingHint()"
-            title="How this vendor's people and schools see the portal">
-      <option value="madhur" title="The normal Madhur Digitals portal. The login link shows the Madhur Digitals login.">Madhur Digitals (Default)</option>
-      <option value="branded" title="Vendor's name, logo and colour, with 'Powered by Madhur Digitals'. The login link shows the vendor's branded login page.">Vendor branded</option>
-      <option value="white_label" title="Vendor's name, logo and colour only - Madhur Digitals is completely invisible (premium).">White-label</option>
-    </select>
-    <div class="hint" id="brandingHint"></div>
-  </div>
-
-  <div class="popup-actions">
-    <button class="btn-save" id="saveBtn" onclick="saveVendor()">Add Vendor</button>
-    <button class="btn-cancel" onclick="closePopup()">Cancel</button>
-  </div>
-
-</div>
-
-<!-- LOGINS POPUP -->
-<div class="popup" id="loginsPopup">
-  <h3 id="loginsTitle">Logins</h3>
-  <div class="dlg-note" id="loginsSeats"></div>
-  <div class="dlg-section">
-    <p><b>Vendor logins</b></p>
-    <div class="dlg-list" id="loginsList"></div>
-  </div>
-  <div class="dlg-section" id="newLoginForm">
-    <p><b>Add a vendor login</b></p>
-    <input id="nl_username" placeholder="Username, e.g. abc_owner" autocomplete="off">
-    <div class="perm-mini" id="nlPerms">
-      <label><input type="checkbox" value="add" checked> ➕ Add</label>
-      <label><input type="checkbox" value="manage" checked> 🧾 Manage</label>
-      <label><input type="checkbox" value="print" checked> 🖨 Print</label>
-      <label><input type="checkbox" value="export"> 💾 Export</label>
-      <label><input type="checkbox" value="bulk" checked> 📤 Bulk Upload</label>
-      <label><input type="checkbox" value="form" checked> 📄 Forms</label>
-      <label title="Design ID card templates (their templates stay private to them)"><input type="checkbox" value="templates" checked> 🎨 Template Builder</label>
-      <label title="Restore deleted students of their own schools"><input type="checkbox" value="restore" checked> ♻️ Restore</label>
-      <label title="Add / edit staff records of their schools"><input type="checkbox" value="staff" checked> 👩‍🏫 Staff data</label>
-      <label title="Edit their own schools (no adding or moving; deleting needs 🗑 Delete own schools)"><input type="checkbox" value="own_schools" checked> 🏫 Edit own schools</label>
-      <label title="Manage their staff and schools' logins (no deleting)"><input type="checkbox" value="own_users" checked> 👥 Manage own users</label>
-      <label title="Move their own schools to Deleted schools (kept 60 days) and restore them. Deleting for good stays with admins."><input type="checkbox" value="delete_own_schools"> 🗑 Delete own schools</label>
-    </div>
-    <div class="hint" style="margin-top:-6px;">A strong password is generated and shown once. Staff are added on Manage Users (Role: Employee, Vendor: this vendor).</div>
-  </div>
-  <div id="newLoginResult" style="display:none;">
-    <p style="font-size:13px;">Login created for <b id="nlDoneUser"></b>:</p>
-    <div class="pw-once"><code id="nlDonePw"></code><button type="button" id="nlCopy" onclick="copyLoginPassword()">📋 Copy</button></div>
-    <div class="dlg-note">⚠ Copy it now — it will not be shown again.</div>
-  </div>
-  <div class="popup-actions">
-    <button class="btn-save" id="nlCreateBtn" onclick="createVendorLogin()">Create login</button>
-    <button class="btn-cancel" onclick="closePopup()">Close</button>
-  </div>
-</div>
-
-<!-- ARCHIVE POPUP -->
-<div class="popup" id="archivePopup">
-  <h3 id="archiveTitle">Archive Vendor</h3>
-  <div id="archiveBody"></div>
-  <div class="popup-actions">
-    <button class="btn-danger" id="archiveBtn" onclick="confirmArchive()">Archive vendor</button>
-    <button class="btn-cancel" onclick="closePopup()">Cancel</button>
-  </div>
-</div>
-
-<!-- RESTORE POPUP -->
-<div class="popup" id="restorePopup">
-  <h3 id="restoreTitle">Restore Vendor</h3>
-  <div id="restoreBody"></div>
-  <div class="popup-actions">
-    <button class="btn-save" id="restoreBtn" onclick="confirmRestore()">Restore vendor</button>
-    <button class="btn-cancel" onclick="closePopup()">Cancel</button>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script>
-/* ── STATE ── */
-let allVendors    = [];
-let schoolCounts  = {};     // vendor_id (string) -> number of schools it owns
-let allSchools    = [];     // [{ school_id, school, school_name, vendor_id }]
-let allUsers      = null;   // from getUsers(); null = could not load
-let dialogVendor  = null;   // vendor shown in the archive / restore dialog
-let editingId     = null;   // null = add mode
-let saving        = false;  // blocks double clicks on Save
-
-/* ── HELPERS ── */
-function esc(v) {
-  return String(v === undefined || v === null ? "" : v)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-// Same rule the server uses, so the preview matches what gets saved.
-function makeSlug(text) {
-  return String(text || "").toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
-    .substring(0, 40).replace(/-+$/g, "");
-}
-
-function showToast(msg, isError) {
-  const t = document.getElementById("toast");
-  t.innerText = msg;
-  t.className = "toast " + (isError ? "toast-error" : "toast-success");
-  t.style.display = "block";
-  clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => { t.style.display = "none"; }, 2800);
-}
-
-// Handles a server reply. Returns true if it was an error (already shown to the user).
-function handleError(res, fallback) {
-  if (!res) { alert(fallback); return true; }
-  if (!res.error) return false;
-  // Session over: api.js shows the "log in again" box on top of this page - no message, no logout here.
-  if (["no_token", "invalid_token", "expired_token"].includes(res.auth_error)) return true;
-  alert(res.error);
-  return true;
-}
-
-// Same meaning as on the server: kind "platform" = Madhur Digitals, "holding" = Unassigned Schools.
-function kindOf(v)     { return String(v.kind || "").trim().toLowerCase(); }
-function isPlatform(v) { return kindOf(v) === "platform" || String(v.vendor_id) === "1"; }
-function isHolding(v)  { return kindOf(v) === "holding"; }
-function isArchived(v) { return String(v.status || "").toLowerCase() === "archived"; }
-function vendorName(id) {
-  const v = allVendors.find(x => String(x.vendor_id) === String(id));
-  return v ? v.name : "vendor " + id;
-}
-function userVendor(u) { return String(u.vendor_id === undefined || u.vendor_id === "" ? "1" : u.vendor_id); }
-
-/* ── INIT ── */
-async function init() {
-  await Promise.all([loadVendors(), loadSchoolCounts(), loadUsers()]);
-  renderVendors();
-}
-
-async function loadVendors() {
-  const res = await getVendors();
-  if (handleError(res, "Failed to load vendors")) {
-    allVendors = [];
-    return;
-  }
-  allVendors = (res.vendors || []).slice().sort((a, b) => Number(a.vendor_id) - Number(b.vendor_id));
-}
-
-async function loadSchoolCounts() {
-  schoolCounts = {};
-  allSchools   = [];
-  try {
-    const raw = await getSchools(true);
-    const headers = raw[0] || [];
-    const col = name => headers.indexOf(name);
-    raw.slice(1).forEach(r => {
-      if (String(r[0]).trim() === "") return;
-      const vIdx = col("vendor_id");
-      const vid  = vIdx === -1 || String(r[vIdx]).trim() === "" ? "1" : String(r[vIdx]).trim();
-      schoolCounts[vid] = (schoolCounts[vid] || 0) + 1;
-      allSchools.push({ school_id: String(r[col("school_id")]), school: String(r[col("school")]),
-                        school_name: String(r[col("school_name")] || ""), vendor_id: vid });
-    });
-  } catch (err) {
-    console.error("School count error:", err);
-  }
-}
-
-async function loadUsers() {
-  const res = await getUsers();
-  allUsers = (res && !res.error && Array.isArray(res.users)) ? res.users : null;
-}
-
-// Vendor logins + staff of a vendor, active or not - what Max users counts (school logins don't count).
-function seatUsersOf(vendorId) {
-  if (!allUsers) return [];
-  return allUsers.filter(u => userVendor(u) === String(vendorId) &&
-    String(u.active || "").toLowerCase() !== "archived" &&          // archived = seat freed (same rule as the server)
-    (String(u.role).toLowerCase() === "vendor" || String(u.role).toLowerCase() === "employee"));
-}
-
-function activeUsersOf(vendorId) {
-  if (!allUsers) return [];
-  return allUsers.filter(u => userVendor(u) === String(vendorId) &&
-                              String(u.active || "").toLowerCase() === "yes");
-}
-
-/* ── TABLE ── */
-function renderVendors() {
-  const archived   = allVendors.filter(isArchived);
-  const showArch   = document.getElementById("showArchived").checked;
-  const list       = showArch ? allVendors : allVendors.filter(v => !isArchived(v));
-
-  document.getElementById("totalVendors").innerText  = allVendors.length - archived.length;
-  document.getElementById("archivedCount").innerText = archived.length;
-  const tbody = document.getElementById("vendorsTable");
-
-  if (!list.length) {
-    tbody.innerHTML = `<tr class="empty-row"><td colspan="11">No vendors to show. If this is the first time, run setupVendorColumns() in Apps Script.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = list.map(v => {
-    const id       = String(v.vendor_id);
-    const status   = String(v.status || "active").toLowerCase();
-    const color    = /^#[0-9a-fA-F]{6}$/.test(String(v.brand_color)) ? v.brand_color : "#ffffff";
-    const logo     = String(v.logo || "").trim();
-    let users = allUsers ? activeUsersOf(id).length : "?";
-    if (allUsers && !isPlatform(v) && !isHolding(v) && String(v.max_users === undefined ? "" : v.max_users) !== "") {
-      const used = seatUsersOf(id).length, max = Number(v.max_users);
-      users = `<span class="seat ${used > max ? "over" : used === max ? "full" : ""}" title="Vendor logins + staff (active or not) / Max users">${used} / ${max}</span>`;
-    }
-
-    let badge, actions;
-    if (isArchived(v)) {
-      badge   = `<span class="badge badge-archived">Archived</span>`;
-      actions = `<button class="btn-restore" onclick="openRestore('${esc(id)}')">Restore</button>`;
-    } else if (isPlatform(v)) {
-      badge   = `<span class="badge badge-platform">Platform</span>`;
-      actions = `<button class="btn-edit" onclick="openEditPopup('${esc(id)}')">✏️ Edit</button>`;
-    } else if (isHolding(v)) {
-      badge   = `<span class="badge badge-holding">Holding</span>`;
-      actions = `<button class="btn-edit" onclick="openEditPopup('${esc(id)}')">✏️ Edit</button>`;
-    } else {
-      badge   = `<span class="badge badge-${status === "suspended" ? "suspended" : "active"}">${status === "suspended" ? "Suspended" : "Active"}</span>`;
-      actions = `<button class="btn-edit" onclick="openEditPopup('${esc(id)}')">✏️ Edit</button>` +
-        (status === "suspended"
-          ? `<button class="btn-activate" onclick="changeStatus('${esc(id)}', 'active', this)">Activate</button>`
-          : `<button class="btn-suspend"  onclick="changeStatus('${esc(id)}', 'suspended', this)">Suspend</button>`) +
-        `<button class="btn-logins" onclick="openLogins('${esc(id)}')">👤 Logins</button>` +
-        (["branded", "white_label"].includes(String(v.branding || "").toLowerCase())
-          ? `<button class="btn-logins" onclick="copyVendorLink('${esc(v.slug)}', this)" title="Copy this vendor's branded login link (shows its name, logo and colour)">🔗 Link</button>` : "") +
-        `<button class="btn-archive" onclick="openArchive('${esc(id)}')">Archive</button>`;
-    }
-
-    return `
-      <tr class="${isArchived(v) ? "row-archived" : ""}">
-        <td>${esc(id)}</td>
-        <td class="vendor-name">
-          ${logo ? `<img class="logo-thumb" src="${esc(logo)}" alt="" onerror="this.style.display='none'">` : ""}${esc(v.name)}${String(v.branding || "").toLowerCase() === "white_label"
-            ? `<span class="wl-chip" title="White-label: this vendor's people see only the vendor's brand - Madhur Digitals is invisible">🏷 White-label</span>`
-            : String(v.branding || "").toLowerCase() === "branded"
-            ? `<span class="brand-chip" title="Vendor branded: the vendor's look with 'Powered by Madhur Digitals'">🎨 Branded</span>` : ""}
-        </td>
-        <td>${esc(v.contact) || "-"}</td>
-        <td>${esc(v.phone) || "-"}</td>
-        <td>${esc(v.email) || "-"}</td>
-        <td><span class="slug-chip">${esc(v.slug) || "-"}</span></td>
-        <td><span class="swatch" style="background:${color};" title="${esc(v.brand_color)}"></span></td>
-        <td>${schoolCounts[id] || 0}</td>
-        <td>${users}</td>
-        <td>${badge}</td>
-        <td class="actions-cell">${actions}</td>
-      </tr>
-    `;
-  }).join("");
-}
-
-/* ── POPUP ── */
-function fillPopup(v) {
-  document.getElementById("pv_id").value      = v ? v.vendor_id : "";
-  document.getElementById("pv_name").value    = v ? (v.name || "") : "";
-  document.getElementById("pv_contact").value = v ? (v.contact || "") : "";
-  document.getElementById("pv_phone").value   = v ? (v.phone || "") : "";
-  document.getElementById("pv_email").value   = v ? (v.email || "") : "";
-  document.getElementById("pv_logo").value    = v ? (v.logo || "") : "";
-  document.getElementById("pv_slug").value    = v ? (v.slug || "") : "";
-  // Add: the username/web name is chosen + the first login is created. Edit: it is fixed (links are shared).
-  document.getElementById("pv_slug").disabled = !!v;
-  document.getElementById("slugLabel").innerText = v ? "Username / web name (fixed)" : "Username (also the web name)";
-  document.getElementById("firstLoginBlock").style.display = v ? "none" : "";
-  document.querySelectorAll("#flPerms input").forEach(cb => { cb.checked = cb.defaultChecked; });
-  const color = v && /^#[0-9a-fA-F]{6}$/.test(String(v.brand_color)) ? String(v.brand_color).toLowerCase() : "#0d6efd";
-  document.getElementById("pv_color").value      = color;
-  document.getElementById("pv_color_pick").value = color;
-  // Max users: only for normal vendors (not Madhur Digitals or Unassigned Schools)
-  const special = v && (isPlatform(v) || isHolding(v));
-  document.getElementById("maxUsersRow").style.display = special ? "none" : "";
-  const lvl = v ? String(v.branding || "").toLowerCase() : "";
-  document.getElementById("pv_branding").value = ["branded", "white_label"].includes(lvl) ? lvl : "madhur";
-  updateBrandingHint();
-  document.getElementById("pv_max_users").value = v && String(v.max_users || "") !== "" ? v.max_users : 2;
-  updateSlugHint();
-}
-
-function openAddPopup() {
-  editingId = null;
-  document.getElementById("popupTitle").innerText = "Add Vendor";
-  document.getElementById("saveBtn").innerText    = "Add Vendor";
-  document.getElementById("idRow").style.display  = "none";
-  fillPopup(null);
-  openPopup();
-}
-
-function openEditPopup(id) {
-  const v = allVendors.find(x => String(x.vendor_id) === String(id));
-  if (!v) return;
-  editingId = String(v.vendor_id);
-  document.getElementById("popupTitle").innerText = `Edit Vendor: ${v.name}`;
-  document.getElementById("saveBtn").innerText    = "Save Changes";
-  document.getElementById("idRow").style.display  = "block";
-  fillPopup(v);
-  openPopup();
-}
-
-function openPopup() {
-  document.getElementById("overlay").style.display     = "block";
-  document.getElementById("vendorPopup").style.display = "block";
-  document.getElementById("pv_name").focus();
-}
-
-function closePopup() {
-  if (saving) return;
-  ["overlay", "vendorPopup", "archivePopup", "restorePopup", "loginsPopup"].forEach(id => {
-    document.getElementById(id).style.display = "none";
-  });
-  dialogVendor = null;
-}
-
-function syncColorPicker() {
-  const val = document.getElementById("pv_color").value.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(val)) document.getElementById("pv_color_pick").value = val.toLowerCase();
-}
-
-function updateSlugHint() {
-  const typed = document.getElementById("pv_slug").value.trim();
-  const slug  = typed ? makeSlug(typed) : makeSlug(document.getElementById("pv_name").value);
-  const hint  = document.getElementById("slugHint");
-  if (typed && !slug) {
-    hint.innerText = "Use English letters or numbers.";
-  } else if (slug) {
-    hint.innerText = `Will be saved as: ${slug}`;
-  } else {
-    hint.innerText = document.getElementById("pv_slug").disabled
-      ? "Fixed after creation: the vendor's login and its login link use it."
-      : "The vendor's first login and its login link use it. English letters, numbers and dashes.";
-  }
-}
-
-/* ── SAVE ── */
-async function saveVendor() {
-  if (saving) return;
-
-  const data = {
-    name:        document.getElementById("pv_name").value.trim(),
-    contact:     document.getElementById("pv_contact").value.trim(),
-    phone:       document.getElementById("pv_phone").value.trim(),
-    email:       document.getElementById("pv_email").value.trim(),
-    logo:        document.getElementById("pv_logo").value.trim(),
-    brand_color: document.getElementById("pv_color").value.trim().toLowerCase(),
-    slug:        document.getElementById("pv_slug").value.trim()
-  };
-  if (document.getElementById("maxUsersRow").style.display !== "none") {
-    data.max_users = document.getElementById("pv_max_users").value.trim();
-    data.branding = document.getElementById("pv_branding").value;
-    if (!/^\d+$/.test(data.max_users) || Number(data.max_users) < 1 || Number(data.max_users) > 999) {
-      alert("Max users must be a whole number from 1 to 999"); return;
-    }
-  }
-
-  if (!data.name) { alert("Vendor name is required"); return; }
-  if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) { alert("Enter a valid email address"); return; }
-  if (data.brand_color && !/^#[0-9a-f]{6}$/.test(data.brand_color)) { alert("Brand color must look like #1a2b3c"); return; }
-  if (data.slug && !makeSlug(data.slug)) { alert("Web name must use English letters or numbers"); return; }
-  if (!data.slug && !makeSlug(data.name)) { alert("Enter a web name using English letters or numbers"); return; }
-  // (edit: the web name is fixed and not sent)
-
-  saving = true;
-  const btn = document.getElementById("saveBtn");
-  const btnText = btn.innerText;
-  btn.disabled = true;
-  btn.innerText = "Saving…";
-
-  try {
-    if (!editingId) {
-      data.create_login = true;
-      data.login_permissions = [...document.querySelectorAll("#flPerms input:checked")].map(cb => cb.value).join(",");
-    }
-    if (editingId) delete data.slug;          // fixed after creation
-    const res = editingId
-      ? await updateVendor(Object.assign({ vendor_id: editingId }, data))
-      : await addVendor(data);
-
-    if (handleError(res, "Failed to save vendor")) return;
-
-    saving = false;
-    closePopup();
-    if (editingId) {
-      showToast(res.changed ? "Vendor saved" : "No changes to save");
-    } else {
-      showToast(`Vendor added (web name: ${res.slug})`);
-    }
-    await loadVendors();
-    await loadUsers();
-    renderVendors();
-    if (!editingId && res.login) showVendorLoginCard(res.login.username, res.login.password, res.slug, res.branding);
-
-  } finally {
-    saving = false;
-    btn.disabled = false;
-    btn.innerText = btnText;
-  }
-}
-
-/* ── SUSPEND / ACTIVATE ── */
-
-// Locks a row while its action runs: the clicked button shows what is happening, the row's other
-// buttons are disabled. Returns a function that puts everything back (used if the action fails).
-function startBusy(btn, label) {
-  if (!btn) return () => {};
-  const scope = btn.closest("tr") || btn.parentElement;
-  const saved = [...scope.querySelectorAll("button")].map(b => [b, b.innerHTML, b.disabled, b.className]);
-  saved.forEach(([b]) => { b.disabled = true; });
-  btn.className = btn.className + " btn-busy";
-  btn.innerHTML = label;
-  return () => saved.forEach(([b, html, dis, cls]) => { b.innerHTML = html; b.disabled = dis; b.className = cls; });
-}
-
-// Who a suspension would switch off: active vendor logins + staff, and active logins of its schools
-function suspendQuestion(v) {
-  const id = String(v.vendor_id);
-  const codes = allSchools.filter(s => s.vendor_id === id).map(s => String(s.school).toLowerCase());
-  const users = allUsers || [];
-  const isActive = u => String(u.active || "").toLowerCase() === "yes";
-  const people = users.filter(u => isActive(u) && userVendor(u) === id &&
-    ["vendor", "employee"].includes(String(u.role).toLowerCase())).length;
-  const schoolLogins = users.filter(u => isActive(u) && String(u.role).toLowerCase() === "school" &&
-    String(u.school || "").split(",").map(x => x.trim().replace(/\(\d+\)$/, "").toLowerCase()).every(c => c && codes.includes(c))).length;
-  return `Suspend "${v.name}"?\n\n` +
-    `This deactivates and logs out ${people} vendor login(s) and staff, and ${schoolLogins} school login(s) of its ${codes.length} school(s).\n` +
-    `Their schools and students are kept.\n\n` +
-    `Activating the vendor later switches exactly these users back on. You can also activate a single user meanwhile on Manage Users.`;
-}
-
-function activateQuestion(v) {
-  let n = 0;
-  try { n = (JSON.parse(v.suspend_note || "{}").users || []).length; } catch (e) { n = 0; }
-  return `Activate "${v.name}" again?\n\n${n} user(s) deactivated by the suspension will be switched back on.\n` +
-         `Users deactivated or deleted separately stay as they are.`;
-}
-
-async function changeStatus(id, status, btn) {
-  const v = allVendors.find(x => String(x.vendor_id) === String(id));
-  if (!v) return;
-
-  const question = status === "suspended" ? suspendQuestion(v) : activateQuestion(v);
-  if (!confirm(question)) return;
-
-  const undo = startBusy(btn, status === "suspended" ? "⏳ Suspending…" : "⏳ Activating…");
-  const res = await setVendorStatus(id, status);
-  if (handleError(res, "Failed to change status")) { undo(); return; }
-
-  showToast(status === "suspended"
-    ? `Vendor suspended — ${res.deactivated || 0} user(s) deactivated`
-    : `Vendor activated — ${res.reactivated || 0} user(s) switched back on`);
-  await loadUsers();
-  await loadVendors();
-  renderVendors();
-}
-
-/* ── BRANDING LEVEL ── */
-const BRANDING_HINTS = {
-  madhur:      "This vendor's people and schools see the normal Madhur Digitals portal.",
-  branded:     "They see the vendor's name, logo and colour, with \"Powered by Madhur Digitals\". The login link shows the vendor's branded page.",
-  white_label: "They see only the vendor's name, logo and colour — Madhur Digitals is completely invisible (premium)."
-};
-function updateBrandingHint() {
-  const sel = document.getElementById("pv_branding");
-  document.getElementById("brandingHint").innerText = BRANDING_HINTS[sel.value] || "";
-}
-
-/* ── BRANDED LOGIN LINK ── */
-async function copyVendorLink(slug, btn) {
-  const link = new URL("login.html?v=" + encodeURIComponent(slug), window.location.href).href;
-  let copied = false;
-  try { await navigator.clipboard.writeText(link); copied = true; } catch (err) { copied = false; }
-  if (!copied) {
-    const tmp = document.createElement("textarea");
-    tmp.value = link; document.body.appendChild(tmp); tmp.select();
-    try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
-    tmp.remove();
-  }
-  showToast(copied ? "Login link copied: " + link : "Copy this link: " + link);
-  if (btn) { const old = btn.innerHTML; btn.innerHTML = copied ? "✅ Copied" : "🔗 Link"; setTimeout(() => { btn.innerHTML = old; }, 1500); }
-}
-
-/* ── LOGINS (vendor logins of one vendor) ── */
-let loginsVendor = null;
-let creatingLogin = false;
-
-function openLogins(id) {
-  const v = allVendors.find(x => String(x.vendor_id) === String(id));
-  if (!v) return;
-  loginsVendor = v;
-  document.getElementById("loginsTitle").innerText = `Logins — ${v.name}`;
-  renderLogins();
-  document.getElementById("nl_username").value = "";
-  document.querySelectorAll("#nlPerms input").forEach(cb => { cb.checked = cb.defaultChecked; });
-  document.getElementById("newLoginForm").style.display   = "";
-  document.getElementById("newLoginResult").style.display = "none";
-  document.getElementById("nlCreateBtn").style.display    = "";
-  document.getElementById("overlay").style.display     = "block";
-  document.getElementById("loginsPopup").style.display = "block";
-}
-
-function renderLogins() {
-  const v = loginsVendor;
-  const seats = seatUsersOf(v.vendor_id);
-  const logins = seats.filter(u => String(u.role).toLowerCase() === "vendor");
-  const staff  = seats.length - logins.length;
-  const max = String(v.max_users || "") !== "" ? Number(v.max_users) : null;
-  document.getElementById("loginsSeats").innerText =
-    `Users: ${seats.length}${max !== null ? " of " + max : ""} (${logins.length} vendor login(s) + ${staff} staff). School logins are not counted.`;
-  document.getElementById("loginsList").innerHTML = logins.length
-    ? logins.map(u => {
-        const active = String(u.active).toLowerCase() === "yes";
-        const last = u.last_login ? new Date(u.last_login).toLocaleString() : "never logged in";
-        return `<div class="login-row"><span><b>${esc(u.username)}</b> <span style="color:#6b7280;">· ${esc(last)}</span></span>
-                <span class="badge ${active ? "badge-active" : "badge-suspended"}">${active ? "Active" : "Inactive"}</span></div>`;
-      }).join("")
-    : `<div class="dlg-item" style="color:#6b7280;">No vendor logins yet.</div>`;
-}
-
-async function createVendorLogin(override) {
-  if (creatingLogin || !loginsVendor) return;
-  const username = document.getElementById("nl_username").value.trim().toLowerCase();
-  if (!/^[a-z0-9._-]{3,40}$/.test(username)) { alert("Username: 3-40 characters - letters, numbers, dot, dash or underscore"); return; }
-  const perms = [...document.querySelectorAll("#nlPerms input:checked")].map(cb => cb.value).join(",");
-
-  creatingLogin = true;
-  const btn = document.getElementById("nlCreateBtn");
-  btn.disabled = true; btn.innerText = "Creating…";
-  try {
-    const res = await addUser({ username: username, password: "", generate_password: true, role: "vendor",
-                                school: "", permissions: perms, vendor_id: loginsVendor.vendor_id, override_limit: !!override });
-    if (res && res.limit_reached && !override) {
-      creatingLogin = false;
-      if (confirm(res.error + "\n\nCreate it anyway?")) return createVendorLogin(true);
-      return;
-    }
-    if (handleError(res, "Failed to create the login")) return;
-    document.getElementById("nlDoneUser").innerText = res.username;
-    document.getElementById("nlDonePw").innerText   = res.password || "(set by you)";
-    document.getElementById("nlCopy").innerText     = "📋 Copy";
-    document.getElementById("newLoginForm").style.display   = "none";
-    document.getElementById("newLoginResult").style.display = "";
-    btn.style.display = "none";
-    await loadUsers();
-    renderLogins();
-    renderVendors();
-  } finally {
-    creatingLogin = false;
-    btn.disabled = false; btn.innerText = "Create login";
-  }
-}
-
-// The link a vendor's people log in with: the vendor's branded page, or the normal Madhur Digitals login
-function portalLinkFor(slug, branding) {
-  const branded = ["branded", "white_label"].includes(String(branding || "").toLowerCase());
-  return new URL(branded ? "login.html?v=" + encodeURIComponent(slug) : "login.html", window.location.href).href;
-}
-
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch (err) { /* fall back */ }
-  const tmp = document.createElement("textarea");
-  tmp.value = text; document.body.appendChild(tmp); tmp.select();
-  let ok = false;
-  try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
-  tmp.remove();
-  return ok;
-}
-
-// After Add Vendor: the first login, shown ONCE, with the right login link
-function showVendorLoginCard(username, password, slug, branding) {
-  const link = portalLinkFor(slug, branding);
-  const wrap = document.createElement("div");
-  wrap.id = "vendorLoginCard";
-  wrap.innerHTML = `
-    <div style="position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:3000; display:flex; align-items:center; justify-content:center;">
-      <div style="background:#fff; border-radius:14px; padding:22px; width:440px; max-width:92%; box-shadow:0 10px 40px rgba(0,0,0,.25);">
-        <h3 style="margin:0 0 6px; color:#166534;">✅ Vendor created — first login</h3>
-        <p style="font-size:13px; color:#6b7280; margin:0 0 12px;">Send these to the vendor. The password is shown <b>only now</b>.</p>
-        <div style="font-size:13px; line-height:1.9; background:#f8fafc; border:1px solid #e5e7eb; border-radius:8px; padding:10px 12px; word-break:break-all;">
-          <div><b>Login:</b> <span id="vlcLink"></span></div>
-          <div><b>Username:</b> <span id="vlcUser"></span></div>
-          <div><b>Password:</b> <code id="vlcPw" style="font-size:15px; font-weight:700; color:#166534;"></code></div>
+    <section class="vn-sec" aria-labelledby="vnSecDetails">
+      <h3 class="vn-sec__h" id="vnSecDetails">Details</h3>
+      <div class="md-field" id="idRow" style="display:none;">
+        <label class="md-label" for="pv_id">Vendor ID</label>
+        <input id="pv_id" class="md-input" disabled>
+      </div>
+      <div class="md-field">
+        <label class="md-label" for="pv_name">Vendor name <span class="md-req">*</span></label>
+        <input id="pv_name" class="md-input" maxlength="80" placeholder="e.g. ABC Digital Services" autocomplete="off" oninput="updateSlugHint(); vnPreview(); vnChanged()">
+      </div>
+      <div class="vn-grid2">
+        <div class="md-field">
+          <label class="md-label" for="pv_contact">Contact person</label>
+          <input id="pv_contact" class="md-input" maxlength="80" placeholder="e.g. Ravi Kumar" autocomplete="off" oninput="vnChanged()">
         </div>
-        <div style="display:flex; gap:8px; margin-top:14px;">
-          <button type="button" id="vlcCopy" style="flex:1; padding:10px; border:none; border-radius:8px; background:#0d6efd; color:#fff; cursor:pointer;">📋 Copy all</button>
-          <button type="button" id="vlcClose" style="padding:10px 16px; border:1px solid #d1d5db; border-radius:8px; background:#fff; cursor:pointer;">Done</button>
+        <div class="md-field">
+          <label class="md-label" for="pv_phone">Phone</label>
+          <input id="pv_phone" class="md-input" maxlength="20" inputmode="tel" placeholder="e.g. 9876543210" autocomplete="off" oninput="vnChanged()">
         </div>
       </div>
-    </div>`;
-  document.body.appendChild(wrap);
-  wrap.querySelector("#vlcLink").textContent = link;
-  wrap.querySelector("#vlcUser").textContent = username;
-  wrap.querySelector("#vlcPw").textContent   = password;
-  wrap.querySelector("#vlcCopy").onclick = async () => {
-    const ok = await copyText(`Login: ${link}\nUsername: ${username}\nPassword: ${password}`);
-    wrap.querySelector("#vlcCopy").innerText = ok ? "✅ Copied" : "Select the text + Ctrl+C";
-  };
-  wrap.querySelector("#vlcClose").onclick = () => {
-    if (confirm("Have you copied the password? It can't be shown again (you can reset it on Manage Users).")) wrap.remove();
-  };
-}
+      <div class="md-field">
+        <label class="md-label" for="pv_email">Email</label>
+        <input id="pv_email" class="md-input" maxlength="120" inputmode="email" placeholder="e.g. ravi@abc.com" autocomplete="off" oninput="vnChanged()">
+      </div>
+    </section>
 
-async function copyLoginPassword() {
-  const link = loginsVendor ? portalLinkFor(loginsVendor.slug, loginsVendor.branding) : "";
-  const text = (link ? "Login: " + link + "\n" : "") +
-               "Username: " + document.getElementById("nlDoneUser").innerText + "\n" +
-               "Password: " + document.getElementById("nlDonePw").innerText;
-  let copied = false;
-  try { await navigator.clipboard.writeText(text); copied = true; } catch (err) { copied = false; }
-  if (!copied) {
-    const tmp = document.createElement("textarea");
-    tmp.value = text; document.body.appendChild(tmp); tmp.select();
-    try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
-    tmp.remove();
-  }
-  document.getElementById("nlCopy").innerText = copied ? "✅ Copied" : "Select + Ctrl+C";
-}
+    <section class="vn-sec" aria-labelledby="vnSecBrand">
+      <h3 class="vn-sec__h" id="vnSecBrand">Logo and colour</h3>
+      <div class="vn-logo">
+        <div class="vn-logo__box" id="vnLogoBox">No logo</div>
+        <div class="vn-logo__side">
+          <div class="vn-logo__btns">
+            <label class="md-btn md-btn--secondary md-btn--sm vn-file">
+              <input type="file" id="vnLogoFile" accept="image/png,image/jpeg,image/webp" onchange="vnPickLogo(this)">
+              <span id="vnLogoPickTxt">Upload logo</span>
+            </label>
+            <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="vnLogoRemove" onclick="vnRemoveLogo()" hidden>Remove</button>
+          </div>
+          <div class="md-help" id="vnLogoNote">PNG, JPG or WEBP, up to 5 MB. It is uploaded when you press Save.</div>
+        </div>
+      </div>
+      <input type="hidden" id="pv_logo">
+      <div class="md-field">
+        <label class="md-label" for="pv_color">Brand colour</label>
+        <div class="color-row vn-colour">
+          <input type="color" id="pv_color_pick" value="#0d6efd" aria-label="Pick the brand colour"
+            oninput="document.getElementById('pv_color').value = this.value.toLowerCase(); vnPreview(); vnChanged()">
+          <input type="text" id="pv_color" class="md-input" value="#0d6efd" maxlength="7" spellcheck="false" oninput="syncColorPicker(); vnPreview(); vnChanged()">
+        </div>
+      </div>
+    </section>
 
-/* ── ARCHIVE ── */
-function openArchive(id) {
-  const v = allVendors.find(x => String(x.vendor_id) === String(id));
-  if (!v) return;
-  dialogVendor = v;
+    <section class="vn-sec" aria-labelledby="vnSecWeb">
+      <h3 class="vn-sec__h" id="vnSecWeb">Web name</h3>
+      <div class="md-field">
+        <label class="md-label" id="slugLabel" for="pv_slug">Username (also the web name)</label>
+        <input id="pv_slug" class="md-input" maxlength="40" spellcheck="false" autocomplete="off" placeholder="made from the name if left blank" oninput="updateSlugHint()">
+        <div class="hint md-help" id="slugHint">The vendor's first login and its login link use it. English letters, numbers and dashes.</div>
+      </div>
+    </section>
 
-  const schools = allSchools.filter(s => s.vendor_id === String(id));
-  const users   = activeUsersOf(id);
-  const me      = (sessionStorage.getItem("username") || "").toLowerCase();
-  const willOff = users.filter(u => String(u.role).toLowerCase() !== "admin" && String(u.username).toLowerCase() !== me);
-  const staysOn = users.filter(u => !willOff.includes(u));
+    <!-- Add Vendor only: the vendor's first login -->
+    <section class="vn-sec" id="firstLoginBlock" aria-labelledby="vnSecFirst">
+      <h3 class="vn-sec__h" id="vnSecFirst">First login — permissions</h3>
+      <div class="perm-mini vn-perms" id="flPerms">
+        <label><input type="checkbox" value="add" checked> ➕ Add</label>
+        <label><input type="checkbox" value="manage" checked> 🧾 Manage</label>
+        <label><input type="checkbox" value="print" checked> 🖨 Print</label>
+        <label><input type="checkbox" value="export"> 💾 Export</label>
+        <label><input type="checkbox" value="bulk" checked> 📤 Bulk Upload</label>
+        <label><input type="checkbox" value="form" checked> 📄 Forms</label>
+        <label title="Design ID card templates (their templates stay private to them)"><input type="checkbox" value="templates" checked> 🎨 Template Builder</label>
+        <label title="Restore deleted students of their own schools"><input type="checkbox" value="restore" checked> ♻️ Restore</label>
+        <label title="Add / edit staff records of their schools"><input type="checkbox" value="staff" checked> 👩‍🏫 Staff data</label>
+        <label title="Edit their own schools (no adding or moving; deleting needs 🗑 Delete own schools)"><input type="checkbox" value="own_schools" checked> 🏫 Edit own schools</label>
+        <label title="Manage their staff and schools' logins (no deleting)"><input type="checkbox" value="own_users" checked> 👥 Manage own users</label>
+        <label title="Move their own schools to Deleted schools (kept 60 days) and restore them. Deleting for good stays with admins."><input type="checkbox" value="delete_own_schools"> 🗑 Delete own schools</label>
+      </div>
+      <div class="hint md-help">A strong password is generated and shown once, with the login link.</div>
+    </section>
 
-  // Where the schools can go: any vendor that isn't archived and isn't this one. Holding first.
-  const targets = allVendors
-    .filter(x => !isArchived(x) && String(x.vendor_id) !== String(id))
-    .sort((a, b) => (isHolding(b) - isHolding(a)) || (isPlatform(b) - isPlatform(a)) || (Number(a.vendor_id) - Number(b.vendor_id)));
-  const holding = targets.find(isHolding);
-  const optionLabel = x => esc(x.name) + (isHolding(x) ? " (waiting for a new owner)" : isPlatform(x) ? " (your own schools)" : "");
+    <section class="vn-sec" id="maxUsersRow" aria-labelledby="vnSecPlan">
+      <h3 class="vn-sec__h" id="vnSecPlan">Users and look</h3>
+      <div class="vn-grid2">
+        <div class="md-field">
+          <label class="md-label" for="pv_max_users">Max users</label>
+          <input id="pv_max_users" class="md-input" type="number" min="1" max="999" value="2" oninput="vnChanged()">
+          <div class="hint md-help">Vendor logins + their staff, active or not. School logins are not counted.</div>
+        </div>
+        <div class="md-field">
+          <label class="md-label" for="pv_branding">Branding</label>
+          <select id="pv_branding" class="md-select" onchange="updateBrandingHint(); vnPreview(); vnChanged()"
+                  title="How this vendor's people and schools see the portal">
+            <option value="madhur" title="The normal Madhur Digitals portal. The login link shows the Madhur Digitals login.">Madhur Digitals (Default)</option>
+            <option value="branded" title="Vendor's name, logo and colour, with 'Powered by Madhur Digitals'. The login link shows the vendor's branded login page.">Vendor branded</option>
+            <option value="white_label" title="Vendor's name, logo and colour only - Madhur Digitals is completely invisible (premium).">White-label</option>
+          </select>
+        </div>
+      </div>
+      <div class="hint md-help" id="brandingHint"></div>
+    </section>
 
-  let html = "";
+    <!-- Edit of a normal vendor: its logins + login link -->
+    <section class="vn-sec" id="vnLoginsSec" aria-labelledby="vnSecLogins" hidden>
+      <h3 class="vn-sec__h" id="vnSecLogins">Users and login link</h3>
+      <p class="vn-sumline" id="vnLoginsCount"></p>
+      <p class="vn-warnline" id="vnOwnerWarn" hidden></p>
+      <div class="vn-linkrow">
+        <code class="vn-link" id="vnLinkText"></code>
+        <button type="button" class="md-btn md-btn--secondary md-btn--sm" id="vnLinkCopy" onclick="vnCopyPanelLink(this)" title="Copy the link this vendor's people log in with">🔗 Copy login link</button>
+      </div>
+      <button type="button" class="md-btn md-btn--secondary md-btn--sm" id="vnAddLoginBtn" onclick="vnOpenLoginsFromPanel()" title="See this vendor's users and add staff">👤 Open users</button>
+    </section>
+  </div>
 
-  html += `<div class="dlg-section">`;
-  if (!schools.length) {
-    html += `<p>Owns no schools.</p>`;
-  } else {
-    html += `<p>Owns <b>${schools.length}</b> school(s). They will be moved, never deleted — their students are not touched:</p>
-             <div class="dlg-list">${schools.map(s => `<div class="dlg-item">${esc(s.school_name || s.school)} <span class="why">${esc(s.school)}</span></div>`).join("")}</div>
-             <p style="margin-top:10px;"><b>Move them to:</b></p>
-             <select id="archiveMoveTo">${targets.map(x => `<option value="${esc(x.vendor_id)}" ${holding && x === holding ? "selected" : ""}>${optionLabel(x)}</option>`).join("")}</select>`;
-  }
-  html += `</div>`;
+  <footer class="vn-panel__foot">
+    <div class="vn-changes" id="vnChanges" hidden></div>
+    <div class="vn-panelerr" id="vnPanelErr" role="alert" hidden></div>
+    <div class="popup-actions vn-actions">
+      <button type="button" class="btn-cancel md-btn md-btn--secondary" onclick="vnTryClose()">Cancel</button>
+      <button type="button" class="btn-save md-btn md-btn--primary" id="saveBtn" onclick="saveVendor()">Add Vendor</button>
+    </div>
+  </footer>
+</aside>
 
-  html += `<div class="dlg-section">`;
-  if (!allUsers) {
-    html += `<p>Users could not be loaded. The server will still deactivate this vendor's users.</p>`;
-  } else if (!users.length) {
-    html += `<p>Has no active users.</p>`;
-  } else {
-    if (willOff.length) {
-      html += `<p><b>${willOff.length}</b> user(s) will be deactivated and logged out:</p>
-               <div class="dlg-list">${willOff.map(u => `<div class="dlg-item">${esc(u.username)} <span class="why">${esc(u.role)}</span></div>`).join("")}</div>`;
-    }
-    if (staysOn.length) {
-      html += `<p style="margin-top:8px;">Stay active (admins and you): ${staysOn.map(u => esc(u.username)).join(", ")}</p>`;
-    }
-  }
-  html += `</div>`;
+<!-- USERS OF A VENDOR (was "Logins") -->
+<div class="popup vn-modal vn-usersbox" id="loginsPopup" role="dialog" aria-modal="true" aria-labelledby="loginsTitle">
+  <h2 class="md-h2" id="loginsTitle">Users</h2>
+  <div class="dlg-note" id="loginsSeats"></div>
+  <p class="vn-explain">A vendor has <b>one vendor login</b> (its owner: sees all the vendor's schools, also new ones) and <b>staff</b> (only the schools ticked for them, student work only). Both count toward Max users.</p>
+  <div class="dlg-section" id="loginsList"></div>
+  <div class="vn-boxacts" id="vnBoxActs">
+    <button type="button" class="md-btn md-btn--primary md-btn--sm" id="vnAddStaffBtn" onclick="vnStartAdd('staff')">＋ Add staff</button>
+    <button type="button" class="md-btn md-btn--secondary md-btn--sm" id="vnAddOwnerBtn" onclick="vnStartAdd('vendor')" hidden title="This vendor has no vendor login. Create one (only admins can).">＋ Create vendor login</button>
+    <a class="md-btn md-btn--ghost md-btn--sm" id="vnManageOnUsers" href="manage_users.html" title="Switch users on / off, reset passwords or change permissions on the Users page">Manage on Users →</a>
+  </div>
 
-  html += `<div class="dlg-note">Later you can restore this vendor and choose which of these schools and users to bring back.</div>`;
+  <div class="dlg-section vn-addform" id="newLoginForm" hidden>
+    <p class="vn-addform__h" id="nlFormTitle"><b>New staff user</b></p>
+    <label class="md-label" for="nl_username">Username</label>
+    <input id="nl_username" class="md-input" placeholder="e.g. ravi.abc" autocomplete="off" spellcheck="false" maxlength="40" oninput="vnLoginNameTyped()">
+    <div class="md-help vn-err" id="nlErr" role="alert"></div>
+    <div id="nsSchoolsWrap">
+      <p class="md-label vn-gap">Schools</p>
+      <label class="vn-allsch"><input type="checkbox" id="nsAll" checked onchange="vnStaffAllChanged()"> ⭐ All of this vendor's schools (also new ones)</label>
+      <div class="vn-schools" id="nsSchools"></div>
+    </div>
+    <p class="md-label vn-gap">Permissions</p>
+    <div class="perm-mini vn-perms" id="nsPerms">
+      <label><input type="checkbox" value="add" checked> ➕ Add</label>
+      <label><input type="checkbox" value="manage" checked> 🧾 Manage</label>
+      <label><input type="checkbox" value="print"> 🖨 Print</label>
+      <label><input type="checkbox" value="export"> 💾 Export</label>
+      <label><input type="checkbox" value="bulk" checked> 📤 Bulk Upload</label>
+      <label><input type="checkbox" value="form" checked> 📄 Forms</label>
+      <label title="Design ID card templates (their templates stay private to the vendor)"><input type="checkbox" value="templates"> 🎨 Template Builder</label>
+      <label title="Add / edit staff records of their schools"><input type="checkbox" value="staff"> 👩‍🏫 Staff data</label>
+      <label title="Take, upload and replace photos only - details read-only, phone numbers hidden"><input type="checkbox" value="photos"> 📸 Photos</label>
+    </div>
+    <div class="perm-mini vn-perms" id="nlPerms" hidden>
+      <label><input type="checkbox" value="add" checked> ➕ Add</label>
+      <label><input type="checkbox" value="manage" checked> 🧾 Manage</label>
+      <label><input type="checkbox" value="print" checked> 🖨 Print</label>
+      <label><input type="checkbox" value="export"> 💾 Export</label>
+      <label><input type="checkbox" value="bulk" checked> 📤 Bulk Upload</label>
+      <label><input type="checkbox" value="form" checked> 📄 Forms</label>
+      <label title="Design ID card templates (their templates stay private to them)"><input type="checkbox" value="templates" checked> 🎨 Template Builder</label>
+      <label title="Restore deleted students of their own schools"><input type="checkbox" value="restore" checked> ♻️ Restore</label>
+      <label title="Add / edit staff records of their schools"><input type="checkbox" value="staff" checked> 👩‍🏫 Staff data</label>
+      <label title="Edit their own schools (no adding or moving; deleting needs 🗑 Delete own schools)"><input type="checkbox" value="own_schools" checked> 🏫 Edit own schools</label>
+      <label title="Manage their staff and schools' logins (no deleting)"><input type="checkbox" value="own_users" checked> 👥 Manage own users</label>
+      <label title="Move their own schools to Deleted schools (kept 60 days) and restore them. Deleting for good stays with admins."><input type="checkbox" value="delete_own_schools"> 🗑 Delete own schools</label>
+    </div>
+    <div class="hint md-help">A strong password is generated and shown once.</div>
+    <div class="vn-actions vn-formacts">
+      <button type="button" class="md-btn md-btn--ghost md-btn--sm" onclick="vnCancelAdd()">Cancel</button>
+      <button type="button" class="btn-save md-btn md-btn--primary md-btn--sm" id="nlCreateBtn" onclick="createVendorLogin()">Create staff user</button>
+    </div>
+  </div>
+  <div id="newLoginResult" style="display:none;">
+    <p class="vn-pwfor">Created: <b id="nlDoneUser"></b> (<span id="nlDoneKind"></span>)</p>
+    <div class="pw-once"><code id="nlDonePw"></code><button type="button" class="md-btn md-btn--secondary md-btn--sm" id="nlCopy" onclick="copyLoginPassword()">📋 Copy</button></div>
+    <div class="dlg-note vn-warn">⚠ Copy it now — it will not be shown again.</div>
+  </div>
+  <div class="popup-actions vn-actions">
+    <button type="button" class="btn-cancel md-btn md-btn--secondary" onclick="closePopup()">Close</button>
+  </div>
+</div>
 
-  document.getElementById("archiveTitle").innerText = `Archive "${v.name}"?`;
-  document.getElementById("archiveBody").innerHTML  = html;
-  document.getElementById("overlay").style.display      = "block";
-  document.getElementById("archivePopup").style.display = "block";
-}
+<!-- ARCHIVE -->
+<div class="popup vn-modal" id="archivePopup" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
+  <h2 class="md-h2" id="archiveTitle">Archive Vendor</h2>
+  <ul class="vn-what" id="archiveWhat"></ul>
+  <div id="archiveBody"></div>
+  <div class="popup-actions vn-actions">
+    <button type="button" class="btn-cancel md-btn md-btn--secondary" onclick="closePopup()">Cancel</button>
+    <button type="button" class="btn-danger md-btn md-btn--danger" id="archiveBtn" onclick="confirmArchive()">Archive vendor</button>
+  </div>
+</div>
 
-async function confirmArchive() {
-  if (saving || !dialogVendor) return;
-  const v      = dialogVendor;
-  const sel    = document.getElementById("archiveMoveTo");
-  const moveTo = sel ? sel.value : "";   // blank = Unassigned Schools (server default)
+<!-- RESTORE -->
+<div class="popup vn-modal" id="restorePopup" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
+  <h2 class="md-h2" id="restoreTitle">Restore Vendor</h2>
+  <ul class="vn-what" id="restoreWhat">
+    <li>The vendor becomes <b>active</b> again.</li>
+    <li>Ticked schools move back to it; unticked ones stay where they are.</li>
+    <li>Only the users you tick are switched on again.</li>
+  </ul>
+  <div id="restoreBody"></div>
+  <div class="popup-actions vn-actions">
+    <button type="button" class="btn-cancel md-btn md-btn--secondary" onclick="closePopup()">Cancel</button>
+    <button type="button" class="btn-save md-btn md-btn--primary" id="restoreBtn" onclick="confirmRestore()">Restore vendor</button>
+  </div>
+</div>
 
-  saving = true;
-  const btn = document.getElementById("archiveBtn");
-  btn.disabled = true; btn.innerText = "Archiving…";
-  try {
-    const res = await archiveVendor(v.vendor_id, moveTo);
-    if (handleError(res, "Failed to archive vendor")) return;
-    saving = false;
-    closePopup();
-    showToast(`Archived "${v.name}": ${res.moved_schools} school(s) moved to ${vendorName(res.moved_to)}, ${res.deactivated_users} user(s) deactivated`);
-    await Promise.all([loadVendors(), loadSchoolCounts(), loadUsers()]);
-    renderVendors();
-  } finally {
-    saving = false;
-    btn.disabled = false; btn.innerText = "Archive vendor";
-  }
-}
+<div class="md-toasts vn-toasts" role="status" aria-live="polite"><div class="md-toast toast" id="toast" hidden></div></div>
 
-/* ── RESTORE ── */
-function openRestore(id) {
-  const v = allVendors.find(x => String(x.vendor_id) === String(id));
-  if (!v) return;
-  dialogVendor = v;
+<!-- questions and messages inside the page (instead of the browser's boxes) -->
+<div class="md-overlay vn-dlg" id="muDlg" hidden>
+  <div class="md-modal" role="alertdialog" aria-modal="true" aria-labelledby="muDlgTitle" aria-describedby="muDlgText">
+    <div class="md-modal__body">
+      <h2 class="md-h2" id="muDlgTitle"></h2>
+      <p id="muDlgText"></p>
+    </div>
+    <div class="md-modal__foot" id="muDlgFoot"></div>
+  </div>
+</div>
 
-  let note = {};
-  try { note = JSON.parse(v.archive_note || "{}") || {}; } catch (e) { note = {}; }
-  const noteSchools = note.schools || [];
-  const noteUsers   = note.users || [];
-  const movedTo     = String(note.moved_to || "");
-
-  let html = `<div class="dlg-note">Restoring makes the vendor active again. Schools that can go back are ticked — untick any that should stay where they are. Users are only reactivated if you tick them.</div>`;
-
-  html += `<div class="dlg-section">`;
-  if (!noteSchools.length) {
-    html += `<p>No schools were moved when this vendor was archived.</p>`;
-  } else {
-    html += `<p>When archived, ${noteSchools.length} school(s) were moved to <b>${esc(note.moved_to_name || vendorName(movedTo))}</b>. Ticked ones will be moved back:</p><div class="dlg-list">`;
-    noteSchools.forEach(ns => {
-      const cur = allSchools.find(s => s.school_id === String(ns.school_id));
-      let why = "";
-      if (!cur) why = "school was deleted";
-      else if (cur.vendor_id !== movedTo) why = "now with " + vendorName(cur.vendor_id) + " — left there";
-      html += why
-        ? `<label class="dlg-item disabled"><input type="checkbox" disabled> ${esc(ns.school)} <span class="why">${esc(why)}</span></label>`
-        : `<label class="dlg-item"><input type="checkbox" class="rs-school" value="${esc(ns.school_id)}" checked> ${esc(cur.school_name || ns.school)} <span class="why">${esc(ns.school)}</span></label>`;
-    });
-    html += `</div>`;
-  }
-  html += `</div>`;
-
-  html += `<div class="dlg-section">`;
-  if (!noteUsers.length) {
-    html += `<p>No users were deactivated when this vendor was archived.</p>`;
-  } else {
-    html += `<p>Tick the users to reactivate:</p><div class="dlg-list">`;
-    noteUsers.forEach(name => {
-      const u = allUsers ? allUsers.find(x => String(x.username).toLowerCase() === String(name).toLowerCase()) : null;
-      let why = "";
-      if (allUsers && !u) why = "user was deleted";
-      else if (u && String(u.active).toLowerCase() === "yes") why = "already active";
-      html += why
-        ? `<label class="dlg-item disabled"><input type="checkbox" disabled> ${esc(name)} <span class="why">${esc(why)}</span></label>`
-        : `<label class="dlg-item"><input type="checkbox" class="rs-user" value="${esc(name)}"> ${esc(name)}</label>`;
-    });
-    html += `</div>`;
-  }
-  html += `</div>`;
-
-  document.getElementById("restoreTitle").innerText = `Restore "${v.name}"?`;
-  document.getElementById("restoreBody").innerHTML  = html;
-  document.getElementById("overlay").style.display      = "block";
-  document.getElementById("restorePopup").style.display = "block";
-}
-
-async function confirmRestore() {
-  if (saving || !dialogVendor) return;
-  const v       = dialogVendor;
-  const schools = [...document.querySelectorAll("#restoreBody .rs-school:checked")].map(c => c.value);
-  const users   = [...document.querySelectorAll("#restoreBody .rs-user:checked")].map(c => c.value);
-
-  saving = true;
-  const btn = document.getElementById("restoreBtn");
-  btn.disabled = true; btn.innerText = "Restoring…";
-  try {
-    const res = await restoreVendor(v.vendor_id, schools, users);
-    if (handleError(res, "Failed to restore vendor")) return;
-    saving = false;
-    closePopup();
-    showToast(`Restored "${v.name}": ${res.moved_back} school(s) moved back, ${res.reactivated} user(s) reactivated`);
-    if (res.skipped && res.skipped.length) alert("Some items were left as they are:\n\n" + res.skipped.join("\n"));
-    await Promise.all([loadVendors(), loadSchoolCounts(), loadUsers()]);
-    renderVendors();
-  } finally {
-    saving = false;
-    btn.disabled = false; btn.innerText = "Restore vendor";
-  }
-}
-
-document.addEventListener("keydown", e => { if (e.key === "Escape") closePopup(); });
-
-// Logged in again through the "Session expired" box -> load the lists that failed
-window.addEventListener("sessionrestored", () => { init(); });
-
-init();
-</script>
-
+<script src="js/manage_vendors.js"></script>
 </body>
 </html>

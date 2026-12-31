@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta charset="utf-8">
   <title>Add Records</title>
   <script src="js/protect.js"></script>
   <script src="js/auth.js"></script>
@@ -379,7 +380,7 @@ async function saveNewStudent(data, row, photoFile, schoolIdForPhoto) {
   row.children[0].innerText = res.student_id;
   row.children[4].innerHTML = `
           <button class="edit-btn" onclick="editRecent(this, event)">Edit</button>
-          <button class="delete-btn" onclick="deleteRecent(this)">Delete</button>`;
+          ${rtCanDelete() ? `<button class="delete-btn" onclick="deleteRecent(this)">Delete</button>` : ""}`;
   showToast(res.already_saved
     ? "Already saved as " + res.student_id + " — not added twice"
     : "Saved: " + res.student_id);
@@ -567,7 +568,7 @@ async function loadData() {
         <td>${s["Section"] || ""}</td>
         <td>
           <button class="edit-btn" onclick="editRecent(this, event)">Edit</button>
-          <button class="delete-btn" onclick="deleteRecent(this)">Delete</button>
+          ${rtCanDelete() ? `<button class="delete-btn" onclick="deleteRecent(this)">Delete</button>` : ""}
         </td>
       </tr>
     `).join("");
@@ -851,6 +852,12 @@ async function syncLatestData(student_id) {
   }
 }
 
+// P2f.6: deleting a student needs Manage (the server refuses Add alone); Add-only typists see no Delete
+function rtCanDelete() {
+  try { return sessionStorage.getItem("role") === "admin" || JSON.parse(sessionStorage.getItem("permissions") || "[]").includes("manage"); }
+  catch (e) { return false; }
+}
+
 async function deleteRecent(btn) {
   const row = btn.closest("tr");
   const student_id = row.children[0].innerText;
@@ -1125,7 +1132,7 @@ function addToRecentTable(data) {
       <td>${data.section || ""}</td>
       <td>
         <button class="edit-btn" onclick="editRecent(this, event)">Edit</button>
-        <button class="delete-btn" onclick="deleteRecent(this)">Delete</button>
+        ${rtCanDelete() ? `<button class="delete-btn" onclick="deleteRecent(this)">Delete</button>` : ""}
       </td>
     </tr>
   `;

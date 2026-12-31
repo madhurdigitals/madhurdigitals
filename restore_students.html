@@ -1,115 +1,144 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="utf-8">
   <title>Restore Records — Madhur Digitals</title>
   <script src="js/protect.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
-  <script src="js/restore_student.js" defer></script>
-
-  <link rel="stylesheet" href="css/manage_student.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/restore_students.css">
+  <script src="js/layout.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <style>
-    .rs-tabs { display:flex; justify-content:center; gap:8px; margin:10px auto 4px; flex-wrap:wrap; }
-    .rs-tabs button { padding:9px 18px; border-radius:22px; border:2px solid #d1d5db; background:#fff; font-size:14px; font-weight:700; cursor:pointer; color:#374151; }
-    .rs-tabs button.on.students { background:#0d6efd; border-color:#0d6efd; color:#fff; }
-    .rs-tabs button.on.staff    { background:#059669; border-color:#059669; color:#fff; }
-    .rs-filters { display:flex; gap:10px; flex-wrap:wrap; }
-    .rs-filters input, .rs-filters select { padding:8px 10px; border-radius:8px; border:1px solid #d1d5db; min-width:160px; }
-    .rs-bulk { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
-    .rs-bulk .count { font-weight:700; color:#374151; margin-right:auto; }
-    .rs-btn { padding:8px 14px; border-radius:8px; border:1px solid #d1d5db; background:#fff; font-size:13px; font-weight:600; cursor:pointer; }
-    .rs-btn.restore { border-color:#16a34a; color:#166534; background:#f0fdf4; }
-    .rs-btn.purge   { border-color:#dc2626; color:#991b1b; background:#fef2f2; }
-    .rs-btn:disabled { opacity:.55; cursor:not-allowed; }
-    .rs-row-btn { padding:5px 10px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; margin:2px; }
-    .rs-row-btn.restore { border:1px solid #16a34a; color:#166534; background:#f0fdf4; }
-    .rs-row-btn.purge   { border:1px solid #dc2626; color:#991b1b; background:#fef2f2; }
-    .rs-progress { display:none; margin:8px 0; font-size:13px; color:#374151; }
-    .rs-result { display:none; margin:8px 0; padding:10px 12px; border-radius:8px; font-size:13px; }
-    .rs-result.ok { background:#f0fdf4; border:1px solid #86efac; color:#166534; }
-    .rs-result.bad { background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; }
-    .rs-empty { color:#6b7280; padding:16px; text-align:center; }
-    #rsConfirm { position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:3000; display:none; align-items:center; justify-content:center; }
-    #rsConfirm .box { background:#fff; border-radius:14px; padding:22px; width:440px; max-width:92%; box-shadow:0 10px 40px rgba(0,0,0,.25); }
-    #rsConfirm h3 { margin:0 0 8px; color:#991b1b; }
-    #rsConfirm ul { max-height:140px; overflow:auto; font-size:13px; padding-left:18px; }
-    #rsConfirm input { width:100%; padding:9px; border-radius:8px; border:1px solid #d1d5db; box-sizing:border-box; margin:8px 0 12px; font-size:15px; }
-  </style>
 </head>
 
-<body>
+<!-- P2f.7: Restore Records in the app look. Students / Staff load separately (only the open tab).
+     Restore + ⋮ (View details, Delete permanently) per row; a bar when records are ticked; questions inside the page. -->
+<body class="md-app md-restore" data-md-layout>
 
-<nav>
-  <div class="logo" onclick="location.href='dashboard.html'" style="cursor:pointer;">
-    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
-    <div class="title-text">Madhur Digitals</div>
-  </div>
-  <div class="nav-actions">
-    <button onclick="location.href='dashboard.html'">Dashboard</button>
-    <button onclick="logout()">Logout</button>
-  </div>
-</nav>
-
-<div class="heading-wrapper">
-  <div class="heading-badge" id="rsHeading">♻️ Restore Students</div>
-</div>
-<div class="rs-tabs" id="rsTabs" style="display:none;">
-  <button type="button" class="students on" data-type="students" title="Deleted students">🎓 Students</button>
-  <button type="button" class="staff" data-type="staff" title="Deleted staff and management">👩‍🏫 Staff</button>
-</div>
-
-<div class="container">
-
-  <div class="card">
-    <div class="rs-filters">
-      <input id="searchName" placeholder="Search name or ID" title="Type part of a name or ID">
-      <select id="filterSchool" title="Only this school"><option value="">All schools</option></select>
-      <select id="filterGroup1" title=""></select>
-      <select id="filterGroup2" title=""></select>
+<!-- P2f.7.1: one school at a time, like Records / Photos (the school chosen on the Dashboard; Change school) -->
+<div class="md-school rs-strip">
+  <div class="md-school__in">
+    <h1 class="rs-title"><span id="rsHeading">♻️ Restore Students</span></h1>
+    <div class="heading-wrapper">
+      <span class="md-school__tag heading-badge"><span class="md-school__label">School</span> <span id="schoolName"></span></span>
+      <span id="schoolNameTop" hidden></span>
     </div>
-  </div>
-
-  <div class="card">
-    <div class="rs-bulk">
-      <label style="display:flex; gap:6px; align-items:center;" title="Select every record shown below">
-        <input type="checkbox" id="selectAllShown"> Select all shown
-      </label>
-      <span class="count" id="rsCount">Selected: 0</span>
-      <button type="button" class="rs-btn restore" id="btnRestoreSel" title="Put the selected records back where they were">↩ Restore selected</button>
-      <button type="button" class="rs-btn purge" id="btnPurgeSel" style="display:none;" title="Remove the selected records for good (admins only)">🗑 Delete permanently</button>
-    </div>
-    <div class="rs-progress" id="rsProgress"></div>
-    <div class="rs-result" id="rsResult"></div>
-    <div class="table-wrapper">
-      <table>
-        <thead id="rsHead"></thead>
-        <tbody id="rsBody"><tr><td class="rs-empty">Loading…</td></tr></tbody>
-      </table>
-    </div>
-  </div>
-
-</div>
-
-<!-- CONFIRM: DELETE PERMANENTLY -->
-<div id="rsConfirm">
-  <div class="box">
-    <h3>🗑 Delete permanently?</h3>
-    <p style="font-size:14px; margin:0 0 6px;" id="rsConfirmText"></p>
-    <ul id="rsConfirmList"></ul>
-    <p style="font-size:13px; color:#991b1b; font-weight:700; margin:6px 0 0;">This cannot be undone. Their photos are removed too.</p>
-    <label style="font-size:13px;">Type <b>DELETE</b> to confirm:</label>
-    <input id="rsConfirmInput" autocomplete="off">
-    <div style="display:flex; gap:8px;">
-      <button type="button" class="rs-btn purge" id="rsConfirmGo" disabled style="flex:1;">Delete permanently</button>
-      <button type="button" class="rs-btn" id="rsConfirmCancel">Cancel</button>
-    </div>
+    <button type="button" class="md-btn md-btn--secondary md-btn--sm rs-change" onclick="changeSchool(event)" title="Show another school's deleted records">Change school</button>
   </div>
 </div>
 
-<div id="toast" class="toast"></div>
+<main class="md-main rs-main" id="mdMain">
+  <p class="rs-sub" id="rsSub">Deleted records stay here until they are restored or deleted permanently.</p>
 
+  <div class="rs-tabs" id="rsTabs" role="tablist" aria-label="Deleted records" style="display:none;">
+    <button type="button" class="rs-tab students on" data-type="students" role="tab" aria-selected="true" title="Deleted students">🎓 Students</button>
+    <button type="button" class="rs-tab staff" data-type="staff" role="tab" aria-selected="false" title="Deleted staff and management">👩‍🏫 Staff</button>
+  </div>
+
+  <div class="md-toolbar rs-toolbar">
+    <label class="md-search rs-search">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span class="md-sr">Search name or ID</span>
+      <input id="searchName" class="md-input" type="search" autocomplete="off" placeholder="Search name or ID" title="Type part of a name or ID">
+    </label>
+    <select id="filterGroup1" class="md-select" title=""></select>
+    <select id="filterGroup2" class="md-select" title=""></select>
+    <span class="rs-showing" id="rsShowing" aria-live="polite"></span>
+    <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="rsClear" hidden>Clear filters</button>
+  </div>
+
+  <div class="rs-progress" id="rsProgress" role="status" aria-live="polite"></div>
+  <div class="rs-result" id="rsResult" role="status" aria-live="polite"></div>
+
+  <div class="md-tablewrap rs-tablewrap">
+    <table class="md-table rs-table">
+      <thead id="rsHead"></thead>
+      <tbody id="rsBody"><tr class="rs-emptyrow"><td class="rs-empty" colspan="8">Loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- shown when records are ticked -->
+  <div class="rs-selbar" id="rsSelBar" hidden>
+    <span class="count" id="rsCount">Selected: 0</span>
+    <button type="button" class="md-btn md-btn--primary md-btn--sm" id="btnRestoreSel" title="Put the selected records back where they were">↩ Restore</button>
+    <button type="button" class="md-btn md-btn--danger md-btn--sm" id="btnPurgeSel" style="display:none;" title="Remove the selected records for good (admins only)">🗑 Delete permanently</button>
+    <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="rsSelClear" title="Untick all">Clear</button>
+  </div>
+</main>
+
+<!-- SCHOOL CHOOSER (only the schools this login may open) -->
+<div id="schoolBox" class="school-box md-overlay rs-schoolbox">
+  <div class="md-modal modal" role="dialog" aria-modal="true" aria-labelledby="rsSchoolTitle">
+    <div class="md-modal__body">
+      <div class="school-header rs-schoolhead">
+        <h2 class="md-h2" id="rsSchoolTitle">Select School</h2>
+        <button type="button" class="md-btn md-btn--ghost md-btn--sm close-btn" onclick="hideSchoolSelector()" aria-label="Close">✕</button>
+      </div>
+      <label class="md-sr" for="schoolSelect">School</label>
+      <select id="schoolSelect" class="md-select"><option>Loading...</option></select>
+      <p class="md-help rs-schoolerr" id="rsSchoolErr" role="alert"></p>
+    </div>
+    <div class="md-modal__foot">
+      <button type="button" class="md-btn md-btn--secondary" onclick="hideSchoolSelector()">Cancel</button>
+      <button type="button" class="md-btn md-btn--primary" id="rsSchoolApply" onclick="applySchoolChange()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAILS (read-only) -->
+<div class="rs-scrim" id="rsScrim" hidden></div>
+<aside class="rs-panel" id="rsPanel" role="dialog" aria-modal="true" aria-labelledby="rsPanelTitle" hidden>
+  <header class="rs-panel__head">
+    <h2 class="md-h2" id="rsPanelTitle">Details</h2>
+    <button type="button" class="md-btn md-btn--ghost md-btn--sm rs-x" id="rsPanelClose" aria-label="Close">✕</button>
+  </header>
+  <div class="rs-panel__body" id="rsPanelBody"></div>
+  <footer class="rs-panel__foot">
+    <button type="button" class="md-btn md-btn--secondary" id="rsPanelCancel">Close</button>
+    <button type="button" class="md-btn md-btn--primary" id="rsPanelRestore">↩ Restore</button>
+  </footer>
+</aside>
+
+<!-- CONFIRM: DELETE PERMANENTLY (type DELETE) -->
+<div class="md-overlay rs-dlg" id="rsConfirm" hidden>
+  <div class="md-modal" role="alertdialog" aria-modal="true" aria-labelledby="rsConfirmTitle" aria-describedby="rsConfirmText">
+    <div class="md-modal__body">
+      <h2 class="md-h2 rs-danger" id="rsConfirmTitle">🗑 Delete permanently?</h2>
+      <p id="rsConfirmText"></p>
+      <ul class="rs-list" id="rsConfirmList"></ul>
+      <ul class="rs-what">
+        <li>The record is removed for good. <b>This cannot be undone.</b></li>
+        <li>Its photo is removed too.</li>
+        <li>The audit log keeps a line saying who deleted it.</li>
+      </ul>
+      <label class="md-label" for="rsConfirmInput">Type <b>DELETE</b> to confirm</label>
+      <input id="rsConfirmInput" class="md-input" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="md-modal__foot">
+      <button type="button" class="md-btn md-btn--secondary" id="rsConfirmCancel">Cancel</button>
+      <button type="button" class="md-btn md-btn--danger" id="rsConfirmGo" disabled>Delete permanently</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUESTIONS + MESSAGES -->
+<div class="md-overlay rs-dlg" id="muDlg" hidden>
+  <div class="md-modal" role="alertdialog" aria-modal="true" aria-labelledby="muDlgTitle" aria-describedby="muDlgText">
+    <div class="md-modal__body">
+      <h2 class="md-h2" id="muDlgTitle"></h2>
+      <p id="muDlgText"></p>
+      <ul class="rs-what" id="muDlgWhat" hidden></ul>
+    </div>
+    <div class="md-modal__foot" id="muDlgFoot"></div>
+  </div>
+</div>
+
+<div class="md-toasts rs-toasts" role="status" aria-live="polite"><div class="md-toast toast" id="toast" hidden></div></div>
+
+<script src="js/restore_student.js"></script>
 </body>
 </html>
