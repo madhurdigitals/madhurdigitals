@@ -1,1221 +1,232 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Manage Users</title>
+  <meta charset="utf-8">
+  <title>Users — Madhur Digitals</title>
   <script src="js/protect.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/api.js"></script>
-  <link rel="stylesheet" href="css/manage_student.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/manage_users.css">
+  <script src="js/layout.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <style>
-    /* ── PAGE ── */
-    body { background: #f5f7fb; }
-
-    .container { max-width: 1100px; margin: 20px auto; padding: 15px; }
-
-    /* ── ROLE BADGES ── */
-    .badge {
-      display: inline-block; padding: 3px 10px;
-      border-radius: 12px; font-size: 11px; font-weight: 600;
-    }
-    .badge-admin    { background: #dbeafe; color: #1d4ed8; }
-    .badge-employee { background: #dcfce7; color: #166534; }
-    .badge-school   { background: #fef9c3; color: #854d0e; }
-    .badge-vendor   { background: #ede9fe; color: #6d28d9; }
-    .badge-archived { background: #e5e7eb; color: #4b5563; }
-
-    /* ── LIST TOOLS ── */
-    .list-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-    .role-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .role-tab {
-      padding: 6px 12px; border-radius: 18px; border: 1px solid #d1d5db; background: #fff;
-      font-size: 12px; font-weight: 600; color: #374151; cursor: pointer;
-    }
-    .role-tab.active { background: #0d6efd; border-color: #0d6efd; color: #fff; }
-    .role-tab .n { opacity: .75; margin-left: 3px; }
-    .user-search { padding: 7px 11px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 13px; min-width: 220px; }
-    .btn-archive-user { background: #f3f4f6; color: #374151; border: 1px solid #9ca3af; }
-    .btn-unarchive    { background: #dbeafe; color: #1d4ed8; border: 1px solid #3b82f6; }
-    tr.row-archived td { color: #9ca3af; }
-
-    /* Active / Inactive: a real button - shows the state, hover shows what a click will do */
-    .btn-toggle {
-      padding: 5px 12px; border-radius: 16px; font-size: 12px; font-weight: 700; cursor: pointer;
-      border: 1.5px solid; box-shadow: 0 1px 2px rgba(0,0,0,.08); transition: background .15s, color .15s, transform .1s;
-      white-space: nowrap;
-    }
-    .btn-toggle:active { transform: scale(.96); }
-    /* Both labels share ONE spot and the button is always as wide as the longer one,
-       so hovering only swaps which label is visible - nothing changes size, nothing flickers. */
-    .btn-toggle { display: inline-grid; justify-items: center; align-items: center; }
-    .btn-toggle .state, .btn-toggle .act { grid-area: 1 / 1; }
-    .btn-toggle .act { visibility: hidden; }
-    .btn-toggle:hover .state { visibility: hidden; }
-    .btn-toggle:hover .act { visibility: visible; }
-    .btn-toggle.btn-locked:hover .state { visibility: visible; }   /* nothing to swap on a locked button */
-    .btn-active   { background: #dcfce7; color: #166534; border-color: #16a34a; }
-    .btn-active:hover   { background: #fee2e2; color: #991b1b; border-color: #dc2626; }
-    .btn-inactive { background: #fee2e2; color: #991b1b; border-color: #dc2626; }
-    .btn-inactive:hover { background: #dcfce7; color: #166534; border-color: #16a34a; }
-    #usersTable button { cursor: pointer; }
-    /* A button whose action is running: locked, neutral grey, "waiting" cursor */
-    .btn-busy, .btn-busy:hover {
-      background: #f3f4f6 !important; color: #374151 !important; border-color: #9ca3af !important;
-      cursor: wait !important; opacity: .9; filter: none !important;
-    }
-    tr button:disabled:not(.btn-busy) { opacity: .45; cursor: not-allowed; }
-    #usersTable .btn-edit, #usersTable .btn-archive-user, #usersTable .btn-unarchive, #usersTable .btn-delete {
-      padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; margin: 2px;
-    }
-    #usersTable .btn-edit:hover, #usersTable .btn-archive-user:hover, #usersTable .btn-unarchive:hover, #usersTable .btn-delete:hover { filter: brightness(.95); }
-    .vendor-chip    { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 10px;
-                      background: #eef2ff; color: #4338ca; font-size: 10px; font-weight: 700; white-space: nowrap; }
-    .vendor-note    { font-size: 12px; color: #4338ca; background: #eef2ff; border-radius: 7px; padding: 8px 10px; margin-bottom: 12px; }
-
-    /* ── STATUS ── */
-    .status-yes { color: #16a34a; font-weight: 600; }
-    .status-no  { color: #dc2626; font-weight: 600; }
-
-    /* ── PERM CHIP ── */
-    .perm-chip {
-      display: inline-block; padding: 2px 7px;
-      background: #e0f2fe; color: #0369a1;
-      border-radius: 10px; font-size: 11px; margin: 1px;
-    }
-
-    /* ── OVERLAY + POPUP ── */
-    .overlay {
-      display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,0.45); z-index: 999;
-      backdrop-filter: blur(3px);
-    }
-
-    .popup {
-      display: none; position: fixed; top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      background: white; padding: 25px; border-radius: 14px;
-      z-index: 1000; width: 460px; max-width: 95%;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
-      max-height: 92vh; overflow-y: auto;
-    }
-
-    .popup h3 { margin: 0 0 16px; color: #0d6efd; }
-
-    .field-label {
-      display: block; font-size: 11px; font-weight: 700;
-      color: #6b7280; text-transform: uppercase;
-      letter-spacing: 0.5px; margin-bottom: 4px;
-    }
-
-    .popup input, .popup select {
-      width: 100%; padding: 9px 11px; box-sizing: border-box;
-      border-radius: 7px; border: 1px solid #d1d5db;
-      background: #f9fafb; font-size: 14px; margin-bottom: 12px;
-    }
-
-    .popup input:focus, .popup select:focus {
-      outline: none; border-color: #0d6efd;
-      box-shadow: 0 0 0 3px rgba(13,110,253,0.12);
-      background: #fff;
-    }
-
-    /* password wrapper */
-    .pass-wrap {
-      position: relative; margin-bottom: 12px;
-    }
-    .pass-wrap input { margin-bottom: 0; padding-right: 38px; }
-    .pass-eye {
-      position: absolute; right: 10px; top: 50%;
-      transform: translateY(-50%);
-      cursor: pointer; font-size: 15px; color: #6b7280;
-    }
-
-    /* ── PERMISSIONS GRID ── */
-    .perm-section-label {
-      font-size: 11px; font-weight: 700; color: #6b7280;
-      text-transform: uppercase; letter-spacing: 0.5px;
-      margin-bottom: 6px;
-    }
-
-    .perm-grid {
-      display: grid; grid-template-columns: 1fr 1fr;
-      gap: 5px; margin-bottom: 14px;
-    }
-
-    .perm-item {
-      display: flex; align-items: center; gap: 7px;
-      padding: 6px 8px; border-radius: 6px; cursor: pointer;
-      font-size: 13px; color: #374151;
-      border: 1px solid #e5e7eb; transition: 0.15s;
-    }
-    .perm-item:hover { background: #f0f7ff; border-color: #0d6efd; }
-    .perm-item input[type="checkbox"] {
-      transform: scale(1.1); accent-color: #0d6efd;
-      cursor: pointer; width: auto; margin: 0;
-    }
-
-    .perm-note { font-size: 13px; line-height: 1.5; color: #1f2937; background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 8px; padding: 10px 12px; margin: -6px 0 14px; }
-    .perm-note[hidden] { display: none; }
-
-    /* ── SCHOOL CHECKLIST ── */
-    .school-list {
-      max-height: 140px; overflow-y: auto;
-      border: 1px solid #d1d5db; border-radius: 7px;
-      padding: 6px; margin-bottom: 12px; background: #f9fafb;
-    }
-
-    .school-check-item {
-      display: flex; align-items: center; gap: 8px;
-      padding: 5px 6px; border-radius: 5px; cursor: pointer;
-      font-size: 13px; transition: 0.15s;
-    }
-    .school-check-item:hover { background: #e0f2fe; }
-    .school-check-item input { width: auto; margin: 0; accent-color: #0d6efd; }
-
-    /* ── POPUP ACTIONS ── */
-    .popup-actions { display: flex; gap: 10px; margin-top: 8px; }
-    .popup-actions button { flex: 1; padding: 10px; border-radius: 7px; border: none; cursor: pointer; font-size: 14px; }
-    .btn-save   { background: #0d6efd; color: white; }
-    .btn-save:hover { background: #0b5ed7; }
-    .btn-cancel { background: #e5e7eb; color: #333; }
-
-    /* ── TABLE ACTION BUTTONS ── */
-    .btn-edit     { background: #fef9c3; color: #854d0e; border: 1px solid #fbbf24; }
-    .btn-toggle   { border: 1px solid #6b7280; }
-    .btn-active   { background: #dcfce7; color: #166534; border-color: #16a34a; }
-    .btn-inactive { background: #fee2e2; color: #991b1b; border-color: #dc2626; }
-    .btn-delete   { background: #fee2e2; color: #991b1b; border: 1px solid #dc2626; }
-
-    table { font-size: 13px; }
-    td, th { padding: 10px 8px; }
-
-    /* ── PASSWORDS ── */
-    .weak-badge {
-      display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px;
-      background: #fef3c7; color: #92400e; font-size: 10px; font-weight: 700; white-space: nowrap;
-    }
-    .pw-info-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 12px; }
-    .pw-info { font-size: 11px; color: #6b7280; line-height: 1.5; }
-    .btn-reset {
-      width: auto !important; flex: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
-      background: #fff7ed; color: #9a3412; border: 1px solid #fdba74; white-space: nowrap;
-    }
-    .btn-reset:disabled { opacity: 0.5; cursor: not-allowed; }
-    #resetPopup { z-index: 1100; width: 400px; }
-    .reset-opt { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 10px; cursor: pointer; }
-    .reset-opt input { width: auto; margin: 0; accent-color: #0d6efd; }
-    .pw-hint { font-size: 11px; color: #6b7280; margin: -6px 0 12px; }
-    .pw-result {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 12px 14px; margin: 8px 0 12px;
-    }
-    .pw-result code { font-size: 20px; font-weight: 700; letter-spacing: 1px; color: #166534; user-select: all; }
-    .pw-result button { width: auto; padding: 6px 12px; border-radius: 6px; border: 1px solid #16a34a; background: #fff; color: #166534; cursor: pointer; }
-    .pw-warn { font-size: 12px; color: #92400e; background: #fffbeb; padding: 8px 10px; border-radius: 6px; margin-bottom: 12px; }
-
-    .heading-wrapper { text-align: center; margin: 15px 0 5px; }
-    .heading-badge {
-      display: inline-block; padding: 8px 18px;
-      background: rgba(13,110,253,0.1); color: #0d6efd;
-      border-radius: 20px; font-weight: 600;
-    }
-  </style>
 </head>
 
-<body>
+<!-- P2f.4: Users in the app look; Add / Edit in a side panel; messages and questions inside the page. -->
+<body class="md-app md-users" data-md-layout>
 
-<nav>
-  <div class="logo" onclick="location.href='dashboard.html'" style="cursor:pointer;">
-    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+<main class="md-main mu-main" id="mdMain">
+  <div class="md-pagehead mu-head">
     <div>
-      <div class="title-text">Madhur Digitals</div>
+      <h1 class="md-h1">👥 Users</h1>
+      <p class="mu-head__count"><b id="totalUsers">0</b> users
+        <span id="limitInfo" style="display:none;" title="Your staff + vendor logins, active or not. School logins are not counted."></span></p>
     </div>
+    <button type="button" class="md-btn md-btn--primary submit-btn" id="addUserBtn" onclick="handleAddUserClick(this)">➕ Add User</button>
   </div>
-  <div class="nav-actions">
-    <button onclick="location.href='dashboard.html'">Dashboard</button>
-    <button onclick="logout()">Logout</button>
+
+  <div class="mu-tabs role-tabs" id="roleTabs" role="tablist" aria-label="Show users"></div>
+
+  <div class="md-toolbar mu-toolbar">
+    <label class="md-search mu-search">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span class="md-sr">Search users</span>
+      <input id="userSearch" class="md-input user-search" type="search" autocomplete="off" placeholder="Search username, school or vendor" oninput="renderUsers()">
+    </label>
+    <label class="mu-show">
+      <span>Show</span>
+      <select id="userShow" class="md-select" onchange="renderUsers()">
+        <option value="">Everyone</option>
+        <option value="on">Active</option>
+        <option value="off">Inactive</option>
+        <option value="weak">Weak password</option>
+        <option value="never">Never logged in</option>
+      </select>
+    </label>
+    <span class="mu-showing" id="muShowing" aria-live="polite"></span>
+    <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="muClear" onclick="muClearFilters()" hidden>Clear filters</button>
   </div>
-</nav>
 
-<div class="heading-wrapper">
-  <div class="heading-badge">👥 Manage Users</div>
-</div>
+  <div class="md-tablewrap mu-tablewrap">
+    <table class="md-table mu-table">
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">Username</th>
+          <th scope="col">Role</th>
+          <th scope="col">Schools</th>
+          <th scope="col">Permissions</th>
+          <th scope="col">Status</th>
+          <th scope="col">Last login</th>
+          <th scope="col" class="mu-th-act"><span class="md-sr">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody id="usersTable"></tbody>
+    </table>
+  </div>
+</main>
 
-<div class="container">
+<!-- ADD / EDIT: side panel -->
+<div class="overlay mu-scrim" id="overlay" onclick="muTryClose()"></div>
+<aside class="popup mu-panel" id="userPopup" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
+  <header class="mu-panel__head">
+    <h2 class="mu-panel__title" id="popupTitle">Add User</h2>
+    <button type="button" class="mu-x" onclick="muTryClose()" aria-label="Close">✕</button>
+  </header>
 
-  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-    <div>
-      <b>Total Users: <span id="totalUsers">0</span></b>
-      <span id="limitInfo" style="display:none;margin-left:14px;font-size:13px;font-weight:600;"
-            title="Your staff + vendor logins, active or not. School logins are not counted."></span>
+  <div class="mu-panel__body">
+    <p class="mu-selfnote" id="muSelfNote" hidden>This is your own login. You can change your password here; your role, schools and permissions can only be changed by another admin.</p>
+
+    <section class="mu-sec" aria-labelledby="muSecLogin">
+      <h3 class="mu-sec__h" id="muSecLogin">Login</h3>
+      <div class="md-field">
+        <label class="md-label" for="pu_username">Username</label>
+        <input id="pu_username" class="md-input" placeholder="e.g. ravi.k" autocomplete="off" spellcheck="false" maxlength="40" oninput="muUsernameTyped()">
+        <div class="md-help" id="muUserHelp">Letters, numbers, dots, - and _ (2 to 40). It can't be changed later.</div>
+        <div class="md-help mu-err" id="muUserErr" role="alert"></div>
+      </div>
+      <div class="md-field">
+        <label class="md-label" for="pu_password">Password</label>
+        <div class="pass-wrap mu-pass">
+          <input id="pu_password" class="md-input" type="password" placeholder="Enter password" autocomplete="new-password" oninput="muChanged()">
+          <button type="button" class="pass-eye mu-eye" onclick="togglePassVis('pu_password', this)" aria-label="Show or hide the password">👁️</button>
+        </div>
+        <div class="pw-info-row mu-pwrow">
+          <div class="pw-info md-help" id="pwInfo"></div>
+          <button type="button" class="btn-reset md-btn md-btn--secondary md-btn--sm" id="resetPwBtn" onclick="openResetPopup()" style="display:none;">🔑 Reset password</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="mu-sec" aria-labelledby="muSecRole">
+      <h3 class="mu-sec__h" id="muSecRole">Role</h3>
+      <div class="md-field">
+        <label class="md-label md-sr" for="pu_role">Role</label>
+        <select id="pu_role" class="md-select" onchange="handleRoleChange(true); muChanged()">
+          <option value="employee">Employee</option>
+          <option value="school">School</option>
+          <option value="admin" id="roleAdminOpt">Admin</option>
+          <option value="vendor" id="roleVendorOpt">Vendor login</option>
+        </select>
+      </div>
+      <!-- VENDOR (vendor logins and vendor staff) - only for admins with Manage Vendors -->
+      <div class="md-field" id="vendorFieldRow" style="display:none;">
+        <label class="md-label" for="pu_vendor">Vendor</label>
+        <select id="pu_vendor" class="md-select" onchange="vendorChanged(); muChanged()"></select>
+      </div>
+      <div class="vendor-note mu-note" id="vendorSchoolsNote" style="display:none;">
+        A vendor login automatically sees every school this vendor owns - including schools added later.
+      </div>
+    </section>
+
+    <!-- SCHOOL ACCESS -->
+    <section class="mu-sec" id="schoolAccessSection" aria-labelledby="muSecSchools">
+      <h3 class="mu-sec__h" id="muSecSchools">Schools</h3>
+      <label class="perm-item mu-allschools">
+        <input type="checkbox" id="allSchoolsCheck" onchange="toggleAllSchools(this); muChanged()">
+        <span id="allSchoolsLabel">⭐ All Schools (*)</span>
+      </label>
+      <input type="search" id="muSchoolFind" class="md-input mu-schoolfind" placeholder="Find a school" autocomplete="off" oninput="muFilterSchools()" aria-label="Find a school">
+      <div class="school-list mu-schools" id="schoolChecklist"></div>
+      <p class="mu-note" id="muSchoolsKept" hidden></p>
+    </section>
+
+    <!-- PERMISSIONS (grouped; the same boxes and values as before) -->
+    <section class="mu-sec" aria-labelledby="muSecPerms">
+      <h3 class="mu-sec__h" id="muSecPerms">Permissions</h3>
+      <div class="perm-grid mu-perms" id="permGrid">
+        <div class="mu-pgroup" data-group="records">
+          <p class="mu-pgroup__h">Records</p>
+          <label class="perm-item"><input type="checkbox" value="add"><span>➕ Add Students</span></label>
+          <label class="perm-item"><input type="checkbox" value="manage"><span>🧾 Manage Students</span></label>
+          <label class="perm-item"><input type="checkbox" value="print"><span>🖨 Print Students</span></label>
+          <label class="perm-item" id="exportPermItem"><input type="checkbox" value="export" id="exportPermBox"><span>💾 Export</span></label>
+          <label class="perm-item"><input type="checkbox" value="bulk"><span>📤 Bulk Upload</span></label>
+          <label class="perm-item"><input type="checkbox" value="form"><span>📄 School Forms</span></label>
+          <label class="perm-item" title="Take, upload and replace photos only - details read-only, phone numbers hidden"><input type="checkbox" value="photos" id="photosPermBox"><span>📸 Photos</span></label>
+          <label class="perm-item"><input type="checkbox" value="restore"><span>♻️ Restore Students</span></label>
+          <label class="perm-item" title="See, add and edit staff records (teachers, drivers, management) - together with Add / Manage"><input type="checkbox" value="staff"><span>👩‍🏫 Staff data</span></label>
+        </div>
+        <div class="mu-pgroup" data-group="schools">
+          <p class="mu-pgroup__h">Schools and cards</p>
+          <label class="perm-item"><input type="checkbox" value="schools"><span>🏫 Manage Schools</span></label>
+          <!-- Template Builder: only an admin gives/removes it (a vendor may give it to its own staff). Never schools. -->
+          <label class="perm-item" id="templatesPermItem" title="Design ID card templates in the Template Builder"><input type="checkbox" value="templates" id="templatesPermBox"><span>🎨 Template Builder</span></label>
+          <!-- SE3a: only an admin gives/removes it; Madhur employees and vendor logins only (never a vendor's staff or a school) -->
+          <label class="perm-item" id="sessionPermItem" title="Move whole schools to the next session (promotion) and undo it"><input type="checkbox" value="session" id="sessionPermBox" onchange="sessionPermWarn(this)"><span>🔁 Session &amp; promotion</span></label>
+          <!-- Vendor logins only (optional, unticked by default): the vendor manages its OWN schools / people -->
+          <label class="perm-item own-perm" style="display:none;" title="Edit its own schools' details, fields, logo, colour and school-login permissions. Can't add or move schools; deleting needs 🗑 Delete own schools."><input type="checkbox" value="own_schools"><span>🏫 Edit own schools</span></label>
+          <!-- P2f.2: vendor logins only, admins give it (off by default): move its own schools to Deleted schools and restore them -->
+          <label class="perm-item own-perm" style="display:none;" title="Move its own schools to Deleted schools (kept 60 days) and restore them. Deleting for good stays with admins. Works together with Edit own schools."><input type="checkbox" value="delete_own_schools"><span>🗑 Delete own schools</span></label>
+        </div>
+        <div class="mu-pgroup" data-group="people">
+          <p class="mu-pgroup__h">People</p>
+          <label class="perm-item"><input type="checkbox" value="users"><span>👥 Manage Users</span></label>
+          <label class="perm-item own-perm" style="display:none;" title="Add staff (within Max users), edit them and their schools' logins, reset passwords, activate/deactivate. Can't delete."><input type="checkbox" value="own_users"><span>👥 Manage own users</span></label>
+          <!-- Only shown when Role = Admin. Only an admin who has it can tick/untick it. -->
+          <label class="perm-item" id="vendorsPermItem" style="display:none;"><input type="checkbox" value="vendors" id="vendorsPermBox"><span>🤝 Manage Vendors</span></label>
+        </div>
+      </div>
+      <!-- P2d.6: what a Photos login can do, shown while the tick is on -->
+      <div class="perm-note mu-note" id="photosPermNote" role="note" hidden></div>
+      <p class="mu-cando" id="muCanDo" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <footer class="mu-panel__foot">
+    <div class="mu-changes" id="muChanges" hidden></div>
+    <div class="mu-panelerr" id="muPanelErr" role="alert" hidden></div>
+    <div class="popup-actions mu-actions">
+      <button type="button" class="btn-cancel md-btn md-btn--secondary" onclick="muTryClose()">Cancel</button>
+      <button type="button" class="btn-save md-btn md-btn--primary" onclick="saveUser()">Save</button>
     </div>
-    <button class="submit-btn" id="addUserBtn" onclick="handleAddUserClick(this)"
-      style="width:auto;padding:10px 20px;">
-      ➕ Add User
-    </button>
-  </div>
+  </footer>
+</aside>
 
-  <div class="card">
-    <div class="list-tools">
-      <div class="role-tabs" id="roleTabs"></div>
-      <input class="user-search" id="userSearch" placeholder="🔍 Search username…" oninput="renderUsers()">
-    </div>
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Username</th>
-            <th>Role</th>
-            <th>Schools</th>
-            <th>Permissions</th>
-            <th>Status</th>
-            <th>Last Login</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="usersTable"></tbody>
-      </table>
-    </div>
-  </div>
-
-</div>
-
-<!-- OVERLAY -->
-<div class="overlay" id="overlay" onclick="closePopup()"></div>
-
-<!-- ADD / EDIT POPUP -->
-<div class="popup" id="userPopup">
-
-  <h3 id="popupTitle">Add User</h3>
-
-  <label class="field-label">Username</label>
-  <input id="pu_username" placeholder="e.g. ravi">
-
-  <label class="field-label">Password</label>
-  <div class="pass-wrap">
-    <input id="pu_password" type="password" placeholder="Enter password">
-    <span class="pass-eye" onclick="togglePassVis('pu_password', this)">👁️</span>
-  </div>
-  <div class="pw-info-row">
-    <div class="pw-info" id="pwInfo"></div>
-    <button type="button" class="btn-reset" id="resetPwBtn" onclick="openResetPopup()" style="display:none;">🔑 Reset password</button>
-  </div>
-
-  <label class="field-label">Role</label>
-  <select id="pu_role" onchange="handleRoleChange(true)">
-    <option value="employee">Employee</option>
-    <option value="school">School</option>
-    <option value="admin">Admin</option>
-    <option value="vendor" id="roleVendorOpt">Vendor login</option>
-  </select>
-
-  <!-- VENDOR (vendor logins and vendor staff) - only for admins with Manage Vendors -->
-  <div id="vendorFieldRow" style="display:none;">
-    <label class="field-label">Vendor</label>
-    <select id="pu_vendor" onchange="vendorChanged()"></select>
-  </div>
-  <div class="vendor-note" id="vendorSchoolsNote" style="display:none;">
-    A vendor login automatically sees every school this vendor owns - including schools added later.
-  </div>
-
-  <!-- SCHOOL ACCESS -->
-  <div id="schoolAccessSection">
-    <label class="field-label">School Access</label>
-
-    <label class="perm-item" style="margin-bottom:8px;">
-      <input type="checkbox" id="allSchoolsCheck" onchange="toggleAllSchools(this)">
-      <span id="allSchoolsLabel">⭐ All Schools (*)</span>
-    </label>
-
-    <div class="school-list" id="schoolChecklist">
-      <!-- populated by JS -->
-    </div>
-  </div>
-
-  <!-- PERMISSIONS -->
-  <div class="perm-section-label">Permissions</div>
-  <div class="perm-grid" id="permGrid">
-
-    <label class="perm-item">
-      <input type="checkbox" value="add">
-      <span>➕ Add Students</span>
-    </label>
-    <label class="perm-item">
-      <input type="checkbox" value="manage">
-      <span>🧾 Manage Students</span>
-    </label>
-    <label class="perm-item">
-      <input type="checkbox" value="print">
-      <span>🖨 Print Students</span>
-    </label>
-    <label class="perm-item" id="exportPermItem">
-      <input type="checkbox" value="export" id="exportPermBox">
-      <span>💾 Export</span>
-    </label>
-    <label class="perm-item">
-      <input type="checkbox" value="bulk">
-      <span>📤 Bulk Upload</span>
-    </label>
-    <label class="perm-item">
-      <input type="checkbox" value="form">
-      <span>📄 School Forms</span>
-    </label>
-    <label class="perm-item">
-      <input type="checkbox" value="schools">
-      <span>🏫 Manage Schools</span>
-    </label>
-    <label class="perm-item" title="Take, upload and replace photos only - details read-only, phone numbers hidden">
-      <input type="checkbox" value="photos" id="photosPermBox">
-      <span>📸 Photos</span>
-    </label>
-    <label class="perm-item">
-      <input type="checkbox" value="restore">
-      <span>♻️ Restore Students</span>
-    </label>
-    <label class="perm-item" title="See, add and edit staff records (teachers, drivers, management) - together with Add / Manage">
-      <input type="checkbox" value="staff">
-      <span>👩‍🏫 Staff data</span>
-    </label>
-    <label class="perm-item">
-      <input type="checkbox" value="users">
-      <span>👥 Manage Users</span>
-    </label>
-    <!-- Template Builder: only an admin gives/removes it (a vendor may give it to its own staff). Never schools. -->
-    <label class="perm-item" id="templatesPermItem" title="Design ID card templates in the Template Builder">
-      <input type="checkbox" value="templates" id="templatesPermBox">
-      <span>🎨 Template Builder</span>
-    </label>
-    <!-- SE3a: only an admin gives/removes it; Madhur employees and vendor logins only (never a vendor's staff or a school) -->
-    <label class="perm-item" id="sessionPermItem" title="Move whole schools to the next session (promotion) and undo it">
-      <input type="checkbox" value="session" id="sessionPermBox" onchange="sessionPermWarn(this)">
-      <span>🔁 Session &amp; promotion</span>
-    </label>
-    <!-- Vendor logins only (optional, unticked by default): the vendor manages its OWN schools / people -->
-    <label class="perm-item own-perm" style="display:none;" title="Edit its own schools' details, fields, logo, colour and school-login permissions. Can't add or move schools; deleting needs 🗑 Delete own schools.">
-      <input type="checkbox" value="own_schools">
-      <span>🏫 Edit own schools</span>
-    </label>
-    <label class="perm-item own-perm" style="display:none;" title="Add staff (within Max users), edit them and their schools' logins, reset passwords, activate/deactivate. Can't delete.">
-      <input type="checkbox" value="own_users">
-      <span>👥 Manage own users</span>
-    </label>
-    <!-- P2f.2: vendor logins only, admins give it (off by default): move its own schools to Deleted schools and restore them -->
-    <label class="perm-item own-perm" style="display:none;" title="Move its own schools to Deleted schools (kept 60 days) and restore them. Deleting for good stays with admins. Works together with Edit own schools.">
-      <input type="checkbox" value="delete_own_schools">
-      <span>🗑 Delete own schools</span>
-    </label>
-    <!-- Only shown when Role = Admin. Only an admin who has it can tick/untick it. -->
-    <label class="perm-item" id="vendorsPermItem" style="display:none;">
-      <input type="checkbox" value="vendors" id="vendorsPermBox">
-      <span>🤝 Manage Vendors</span>
-    </label>
-
-  </div>
-  <!-- P2d.6: what a Photos login can do, shown while the tick is on -->
-  <div class="perm-note" id="photosPermNote" role="note" hidden></div>
-
-  <div class="popup-actions">
-    <button class="btn-save"   onclick="saveUser()">Save</button>
-    <button class="btn-cancel" onclick="closePopup()">Cancel</button>
-  </div>
-
-</div>
-
-<!-- RESET PASSWORD POPUP -->
-<div class="popup" id="resetPopup">
-  <h3 id="resetTitle">Reset password</h3>
+<!-- RESET PASSWORD / NEW PASSWORD (shown once) -->
+<div class="popup mu-modal" id="resetPopup" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+  <h2 class="md-h2" id="resetTitle">Reset password</h2>
 
   <div id="resetForm">
-    <label class="reset-opt">
-      <input type="radio" name="resetMode" value="generate" checked onchange="resetModeChanged()">
-      Generate a strong password
-    </label>
-    <label class="reset-opt">
-      <input type="radio" name="resetMode" value="own" onchange="resetModeChanged()">
-      Type my own
-    </label>
+    <label class="reset-opt"><input type="radio" name="resetMode" value="generate" checked onchange="resetModeChanged()"> Generate a strong password</label>
+    <label class="reset-opt"><input type="radio" name="resetMode" value="own" onchange="resetModeChanged()"> Type my own</label>
     <div id="ownPwWrap" style="display:none;">
-      <input id="reset_pw" type="text" autocomplete="off" placeholder="New password">
-      <div class="pw-hint">At least 6 characters, not only digits, not the username, not a common password.</div>
+      <input id="reset_pw" class="md-input" type="text" autocomplete="off" placeholder="New password">
+      <div class="pw-hint md-help">At least 6 characters, not only digits, not the username, not a common password.</div>
     </div>
     <div class="pw-warn">Their current sessions will be logged out.</div>
-    <div class="popup-actions">
-      <button class="btn-save" id="resetGoBtn" onclick="doReset()">Reset password</button>
-      <button class="btn-cancel" onclick="closeResetPopup()">Cancel</button>
+    <div class="popup-actions mu-actions">
+      <button type="button" class="btn-cancel md-btn md-btn--secondary" onclick="closeResetPopup()">Cancel</button>
+      <button type="button" class="btn-save md-btn md-btn--primary" id="resetGoBtn" onclick="doReset()">Reset password</button>
     </div>
   </div>
 
   <div id="resetResult" style="display:none;">
-    <p style="font-size:14px;">New password for <b id="resetUserName"></b>:</p>
+    <p class="mu-pwfor">New password for <b id="resetUserName"></b>:</p>
     <div class="pw-result">
       <code id="resetNewPw"></code>
-      <button type="button" id="copyPwBtn" onclick="copyNewPassword()">📋 Copy</button>
+      <button type="button" class="md-btn md-btn--secondary md-btn--sm" id="copyPwBtn" onclick="copyNewPassword()">📋 Copy</button>
     </div>
     <div class="pw-warn">⚠ Copy it now — it will not be shown again. Nobody can see it later, not even an admin.</div>
-    <div class="popup-actions">
-      <button class="btn-save" onclick="closeResetPopup()">Done</button>
+    <div class="popup-actions mu-actions">
+      <button type="button" class="btn-save md-btn md-btn--primary" onclick="closeResetPopup()">Done</button>
     </div>
   </div>
 </div>
 
-<script>
-/* ── STATE ── */
-let allUsers   = [];
-let allSchools = [];
-let editingUsername = null; // null = add mode
-
-const PERM_LABELS = {
-  add:"➕ Add", manage:"🧾 Manage", print:"🖨 Print",
-  export:"💾 Export", bulk:"📤 Bulk", form:"📄 Forms",
-  schools:"🏫 Schools", restore:"♻️ Restore", users:"👥 Users",
-  vendors:"🤝 Vendors", own_schools:"🏫 Own schools", own_users:"👥 Own users", delete_own_schools:"🗑 Delete own schools", templates:"🎨 Templates", staff:"👩‍🏫 Staff",
-  session:"🔁 Session", photos:"📸 Photos"
-};
-
-// P2d.6: a short, plain note on what the 📸 Photos permission lets this person do
-function photosPermNote() {
-  const note = document.getElementById("photosPermNote");
-  if (!note) return;
-  const box = document.getElementById("photosPermBox");
-  const has = v => { const c = document.querySelector(`#permGrid input[value="${v}"]`); return !!(c && c.checked && c.closest(".perm-item").style.display !== "none"); };
-  if (!box || !box.checked || box.closest(".perm-item").style.display === "none") { note.hidden = true; return; }
-  const full = ["add", "manage", "bulk", "print", "export", "form", "restore"].filter(has);
-  note.hidden = false;
-  note.innerHTML = full.length
-    ? `<b>📸 Photos</b>: can open the Photos page and take, upload and replace photos. ${has("manage") ? "Manage Students already allows this, and more." : "With the other permissions ticked, this person also sees full student details."}`
-    : `<b>📸 Photos only</b>: this person can open the <b>Photos</b> page for their schools and <b>take, upload and replace</b> photos (one by one or in bulk).
-       They see names, classes and other details <b>read-only</b>: <b>phone numbers are hidden</b> (98•••••123) and <b>no address</b> is shown.
-       They <b>can't</b> edit or delete records, remove a photo, print or export. Every photo they save records their name and the time.${has("staff") ? " With Staff data, the same applies to staff." : ""}`;
-}
-document.addEventListener("change", e => {
-  if (!(e.target && e.target.closest && e.target.closest("#permGrid"))) return;
-  photosPermNote();
-  const note = document.getElementById("photosPermNote");
-  if (e.target.id === "photosPermBox" && note && !note.hidden && note.scrollIntoView) note.scrollIntoView({ block: "nearest" });
-});
-
-// SE3a: ticking 🔁 Session & promotion asks first - it changes the class of every student of a school
-function sessionPermWarn(cb) {
-  if (!cb.checked) return;
-  if (!confirm("🔁 Session & promotion lets this person move whole schools to the next session — " +
-               "the class of every student changes.\n\nThey can only do it for schools they can see, and only once the new session has started. " +
-               "Give it only to someone you trust.\n\nGive it?")) cb.checked = false;
-}
-
-// The logged-in person may give / take Manage Vendors (the server checks this too).
-function iCanManageVendors() {
-  return getRole() === "admin" && getPermissions().includes("vendors");
-}
-
-/* ── PASSWORD RULES (same as the server, which has the final say) ── */
-const COMMON_PASSWORDS = [
-  "password", "password1", "passw0rd", "admin", "admin123", "administrator", "qwerty", "qwerty123",
-  "abc123", "abcdef", "abcd1234", "letmein", "welcome", "welcome1", "iloveyou", "monkey", "dragon",
-  "school", "school123", "student", "teacher", "india", "india123", "test", "test123", "user", "user123",
-  "changeme", "secret", "login", "master", "sunshine", "princess", "football", "cricket"
-];
-function passwordProblem(p, username) {
-  if (p.length < 6) return "Password must be at least 6 characters.";
-  if (/^\d+$/.test(p)) return "Password must not be only digits.";
-  if (username && p.toLowerCase() === username.toLowerCase()) return "Password must not be the same as the username.";
-  if (COMMON_PASSWORDS.includes(p.toLowerCase())) return "This password is too common. Please choose another.";
-  return "";
-}
-
-function passwordInfoText(u) {
-  const parts = [];
-  if (u.password_changed_at) {
-    const when = new Date(u.password_changed_at);
-    parts.push("Password last changed: " + (isNaN(when) ? u.password_changed_at : when.toLocaleString()) +
-               (u.password_changed_by ? " by " + u.password_changed_by : ""));
-  } else {
-    parts.push("Password last changed: not recorded");
-  }
-  if (u.password_weak) parts.push("⚠ Weak password (" + u.password_weak + ") — please reset it.");
-  return parts.join("<br>");
-}
-
-/* ── VENDORS (Phase 2) ── */
-let allVendorsList = [];
-const VENDOR_LOGIN_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "restore", "own_schools", "own_users", "templates", "staff", "session", "photos", "delete_own_schools"];
-const SCHOOL_LOGIN_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "restore", "staff", "photos"];
-
-// The logged-in person is a vendor login managing its OWN people (Manage own users)
-function iAmVendor() { return getRole() === "vendor"; }
-const VENDOR_STAFF_UI_PERMS = ["add", "manage", "print", "export", "bulk", "form", "templates", "staff", "photos"];
-const VENDOR_LOGIN_DEFAULTS = ["add", "manage", "print", "bulk", "form", "templates", "restore", "own_schools", "own_users", "staff"];
-const VENDOR_STAFF_DEFAULTS = ["add", "manage", "bulk", "form"];   // Print + Export unticked for staff
-
-function userVendor(u) { return String(u && u.vendor_id !== undefined && u.vendor_id !== "" ? u.vendor_id : "1"); }
-function vendorById(id) { return allVendorsList.find(v => String(v.vendor_id) === String(id)); }
-function isNormalVendor(v) {
-  const kind = String(v.kind || "").toLowerCase();
-  return String(v.vendor_id) !== "1" && kind !== "platform" && kind !== "holding" &&
-         String(v.status || "").toLowerCase() !== "archived";
-}
-
-async function loadVendorsList() {
-  if (getRole() === "vendor") { allVendorsList = []; return; }   // a vendor may not list vendors - and doesn't need to
-  const res = await getVendors();
-  allVendorsList = (res && !res.error && Array.isArray(res.vendors)) ? res.vendors : [];
-}
-
-// The vendor the user in the popup belongs to ("1" = Madhur Digitals)
-function currentVendorId() {
-  if (document.getElementById("vendorFieldRow").style.display !== "none") {
-    return document.getElementById("pu_vendor").value || "1";
-  }
-  if (editingUsername) return userVendor(allUsers.find(u => u.username === editingUsername));
-  return "1";
-}
-
-function isVendorStaffNow() {
-  return document.getElementById("pu_role").value === "employee" && currentVendorId() !== "1";
-}
-
-function fillVendorSelect(role, wanted) {
-  const sel  = document.getElementById("pu_vendor");
-  const keep = wanted !== undefined ? String(wanted) : sel.value;
-  const list = allVendorsList.filter(isNormalVendor).sort((a, b) => Number(a.vendor_id) - Number(b.vendor_id));
-  const opts = (role === "employee" ? [{ vendor_id: "1", name: "Madhur Digitals (your own staff)" }] : []).concat(list);
-  sel.innerHTML = opts.map(v => `<option value="${v.vendor_id}">${String(v.name).replace(/</g, "&lt;")}</option>`).join("");
-  if (opts.some(v => String(v.vendor_id) === keep)) sel.value = keep;
-  else if (opts.length) sel.value = String(opts[0].vendor_id);
-}
-
-function vendorChanged() {
-  const kept = getSelectedSchools();
-  buildSchoolChecklist(kept === "*" ? "*" : kept.split(",").filter(Boolean));
-  handleRoleChange(true);
-}
-
-/* ── INIT ── */
-async function init() {
-  await Promise.all([loadSchoolList(), loadVendorsList()]);
-  const vOpt = document.getElementById("roleVendorOpt");
-  vOpt.disabled = !iCanManageVendors();     // only an admin with Manage Vendors makes vendor logins
-  if (iAmVendor()) {
-    // A vendor adds staff only; school logins come with schools, vendor logins are made by Madhur Digitals
-    [...document.getElementById("pu_role").options].forEach(o => { o.disabled = o.value !== "employee"; });
-  }
-  await loadUsers();
-}
-
-init();
-
-/* ── LOAD SCHOOLS ── */
-async function loadSchoolList() {
-  const raw = await getSchools(true);
-  const headers = raw[0];
-  allSchools = raw.slice(1).map(r => {
-    let obj = {};
-    headers.forEach((h, i) => obj[h] = r[i]);
-    return obj;
-  });
-}
-
-/* ── LOAD USERS ── */
-async function loadUsers() {
-  const res = await getUsers();
-  if (res.error) { if (!isSessionError(res)) alert(res.error); return; }
-
-  allUsers = res.users || [];
-  myLimit  = res.limit || null;          // vendors only: { used, max }
-  showLimitInfo();
-  renderUsers();
-}
-
-/* ── VENDOR: user limit (checked BEFORE the Add User box opens) ── */
-let myLimit = null;
-
-function limitReached() {
-  return !!(myLimit && myLimit.max !== null && myLimit.max !== undefined && myLimit.used >= myLimit.max);
-}
-
-function showLimitInfo() {
-  const el = document.getElementById("limitInfo");
-  if (!myLimit || myLimit.max === null || myLimit.max === undefined) { el.style.display = "none"; return; }
-  el.style.display = "";
-  el.style.color   = limitReached() ? "#b91c1c" : "#4338ca";
-  el.textContent   = `· Your users: ${myLimit.used} of ${myLimit.max}${limitReached() ? " (limit reached)" : ""}`;
-}
-
-async function handleAddUserClick(btn) {
-  if (!iAmVendor()) { openAddPopup(); return; }          // admins: as before (server asks to confirm if over)
-  if (btn.disabled) return;
-  const label = btn.innerHTML;
-  btn.disabled = true; btn.innerHTML = "⏳ Checking…";
-  try {
-    await loadUsers();                                    // fresh numbers - someone may have changed them meanwhile
-  } finally {
-    btn.disabled = false; btn.innerHTML = label;
-  }
-  if (limitReached()) { showLimitMessage(); return; }
-  openAddPopup();
-}
-
-function showLimitMessage() {
-  const wrap = document.createElement("div");
-  wrap.id = "limitBox";
-  wrap.innerHTML = `
-    <div style="position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:2000;display:flex;align-items:center;justify-content:center;">
-      <div style="background:#fff;border-radius:14px;padding:24px;width:380px;max-width:92%;box-shadow:0 10px 40px rgba(0,0,0,.2);">
-        <h3 style="margin:0 0 8px;color:#b91c1c;">🚫 User limit reached</h3>
-        <p style="font-size:14px;color:#374151;line-height:1.55;margin:0 0 16px;">
-          You've used all <b>${myLimit.used} of ${myLimit.max}</b> users allowed for your account.<br>
-          To add more users, please contact your admin at <b>Madhur Digitals</b>.
-        </p>
-        <button type="button" id="limitOk" style="width:100%;padding:10px;border:none;border-radius:8px;background:#0d6efd;color:#fff;font-size:14px;cursor:pointer;">OK</button>
-      </div>
-    </div>`;
-  document.body.appendChild(wrap);
-  wrap.querySelector("#limitOk").onclick = () => wrap.remove();
-}
-
-/* ── LIST: tabs, search, sort ── */
-let userTab = "all";
-const ROLE_ORDER = { admin: 0, employee: 1, vendor: 2, school: 3 };
-const isArchivedUser = u => String(u.active || "").toLowerCase() === "archived";
-
-function userTabOf(u) {
-  if (isArchivedUser(u)) return "archived";
-  const r = String(u.role || "employee").toLowerCase();
-  return ROLE_ORDER[r] !== undefined ? r : "employee";
-}
-
-function setUserTab(tab) { userTab = tab; renderUsers(); }
-
-function renderUsers() {
-  const counts = { all: 0, admin: 0, employee: 0, vendor: 0, school: 0, archived: 0 };
-  allUsers.forEach(u => { const t = userTabOf(u); counts[t]++; if (t !== "archived") counts.all++; });
-  const tabs = [["all", "All"], ["admin", "Admins"], ["employee", "Employees"], ["vendor", "Vendor logins"], ["school", "Schools"], ["archived", "🗑 Deleted"]];
-  document.getElementById("roleTabs").innerHTML = tabs
-    .filter(([key]) => key === "all" || key === "archived" || counts[key] > 0 || key === userTab)
-    .map(([key, label]) => `<button type="button" class="role-tab ${userTab === key ? "active" : ""}" onclick="setUserTab('${key}')"
-        title="${key === "archived" ? "Deleted users - restore them, or delete them permanently" : "Show " + label.toLowerCase()}">${label}<span class="n">(${counts[key]})</span></button>`)
-    .join("");
-  document.getElementById("totalUsers").innerText = counts.all;
-
-  const q = (document.getElementById("userSearch").value || "").trim().toLowerCase();
-  const list = allUsers
-    .filter(u => userTab === "all" ? !isArchivedUser(u) : userTabOf(u) === userTab)
-    .filter(u => !q || String(u.username).toLowerCase().includes(q))
-    .sort((a, b) => (ROLE_ORDER[String(a.role).toLowerCase()] ?? 9) - (ROLE_ORDER[String(b.role).toLowerCase()] ?? 9) ||
-                    String(a.username).localeCompare(String(b.username)));
-
-  const tbody = document.getElementById("usersTable");
-  if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="8" style="color:#6b7280;padding:20px;">${userTab === "archived" ? "No deleted users." : "No users match."}</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = list.map((u, idx) => {
-
-    const role      = u.role || "employee";
-    const active    = String(u.active || "yes").toLowerCase();
-    const perms = String(u.permissions || "").split(",").map(p => p.trim()).filter(Boolean);
-    const schoolStr = String(u.school || "*");
-    const lastLogin = u.last_login ? new Date(u.last_login).toLocaleString() : "Never";
-
-    const badgeClass = role === "vendor" ? "badge-vendor"
-                     : role === "admin" ? "badge-admin"
-                     : role === "school" ? "badge-school"
-                     : "badge-employee";
-
-    const permChips = perms.map(p =>
-      `<span class="perm-chip">${PERM_LABELS[p] || p}</span>`
-    ).join("");
-
-    // Vendor logins see their vendor's schools; vendor staff with "*" see all of THEIR vendor's schools (not all schools)
-    const vendorScoped = role === "vendor" || (role === "employee" && userVendor(u) !== "1");
-    const schoolDisplay = vendorScoped && (role === "vendor" || schoolStr === "*")
-      ? '<span class="perm-chip" style="background:#eef2ff;color:#4338ca;">🤝 All of the vendor’s schools</span>'
-      : schoolStr === "*"
-      ? '<span class="perm-chip" style="background:#f3e8ff;color:#7c3aed;">⭐ All</span>'
-      : schoolStr.split(",").map(s =>
-          `<span class="perm-chip" style="background:#fef9c3;color:#854d0e;">${s.trim()}</span>`
-        ).join("");
-
-    const toggleClass = active === "yes" ? "btn-active" : "btn-inactive";
-    const toggleLabel = active === "yes" ? "✅ Active" : "❌ Inactive";
-    const archived    = active === "archived";
-    const amAdmin     = getRole() === "admin";
-    const lockedForVendor = iAmVendor() && active === "no" && String(u.deactivated_by || "").toLowerCase() !== "vendor";
-    const statusCell  = archived
-      ? `<span class="badge badge-archived" title="Deleted: can't log in. Restore it, or delete it permanently.">🗑 Deleted</span>`
-      : active === "yes"
-        ? `<button class="btn-toggle btn-active" onclick="handleToggle('${u.username}', this)"
-             title="Active — can log in. Click to deactivate (they are logged out and can't log in until reactivated).">
-             <span class="state">✅ Active</span><span class="act">⏸ Deactivate</span></button>`
-        : lockedForVendor
-        ? `<button class="btn-toggle btn-inactive btn-locked" disabled style="cursor:not-allowed;opacity:.7;"
-             title="Deactivated by Madhur Digitals — please contact them to reactivate."><span class="state">🔒 Inactive</span></button>`
-        : `<button class="btn-toggle btn-inactive" onclick="handleToggle('${u.username}', this)"
-             title="${String(u.deactivated_by || "").toLowerCase() === "suspension"
-               ? "Inactive because its vendor is suspended. Activating the vendor switches it back on - or click to activate just this user now."
-               : "Inactive — can't log in. Click to activate."}">
-             <span class="state">❌ Inactive</span><span class="act">▶ Activate</span></button>`;
-    const actionCell  = archived
-      ? (amAdmin ? `<button class="btn-unarchive" onclick="handleUnarchive('${u.username}', this)" title="Bring this user back — you choose active or inactive">↩ Restore</button>
-                    <button class="btn-delete" onclick="handleDelete('${u.username}', this)" title="Remove for good — cannot be undone (history stays in the audit log)">🗑 Delete permanently</button>` : "")
-      : `<button class="btn-edit" onclick="openEditPopup('${u.username}')" title="Edit details, schools, permissions or password">✏️ Edit</button>` +
-        (amAdmin ? `<button class="btn-archive-user" onclick="handleArchive('${u.username}', this)" title="Delete: can't log in and moves to the Deleted tab. You can restore it from there, or delete it permanently.">🗑 Delete</button>` : "");
-
-    return `
-      <tr class="${archived ? "row-archived" : ""}">
-        <td>${idx + 1}</td>
-        <td><b>${u.username}</b>${u.password_weak ? `<span class="weak-badge" title="${String(u.password_weak).replace(/"/g, "&quot;")}">⚠ Weak password</span>` : ""}</td>
-        <td><span class="badge ${badgeClass}">${role}</span>${userVendor(u) !== "1" && vendorById(userVendor(u))
-              ? `<span class="vendor-chip" title="Belongs to this vendor">🤝 ${String(vendorById(userVendor(u)).name).replace(/</g, "&lt;")}</span>` : ""}</td>
-        <td style="max-width:160px;">${schoolDisplay}</td>
-        <td style="max-width:200px;">${permChips || "-"}</td>
-        <td>${statusCell}</td>
-        <td style="font-size:12px;color:#6b7280;">${lastLogin}</td>
-        <td style="max-width:none;white-space:normal;overflow:visible;">${actionCell}</td>
-      </tr>
-    `;
-  }).join("");
-}
-
-/* ── SCHOOL CHECKLIST ── */
-function buildSchoolChecklist(selectedSchools) {
-  // selectedSchools: "*" or array of "SchoolName(id)" strings
-  const container = document.getElementById("schoolChecklist");
-  const vid  = isVendorStaffNow() ? currentVendorId() : null;
-  const list = vid ? allSchools.filter(s => String(s.vendor_id === undefined || s.vendor_id === "" ? 1 : s.vendor_id) === vid) : allSchools;
-  container.innerHTML = list.map(s => {
-    const entry   = `${s.school}(${s.school_id})`;
-    const checked = selectedSchools !== "*" &&
-                    selectedSchools.some(sel => sel.includes(`${s.school}(`));
-    return `
-      <label class="school-check-item">
-        <input type="checkbox" value="${entry}" ${checked ? "checked" : ""}>
-        ${s.school_name} <span style="color:#9ca3af;font-size:11px;">(${s.school})</span>
-      </label>
-    `;
-  }).join("");
-}
-
-function getSelectedSchools() {
-  const allCheck = document.getElementById("allSchoolsCheck");
-  if (allCheck.checked) return "*";
-
-  const checked = [...document.querySelectorAll("#schoolChecklist input:checked")];
-  return checked.map(cb => cb.value).join(",");
-}
-
-function toggleAllSchools(cb) {
-  const list = document.getElementById("schoolChecklist");
-  list.style.opacity = cb.checked ? "0.4" : "1";
-  list.querySelectorAll("input").forEach(i => i.disabled = cb.checked);
-}
-
-/* ── ROLE CHANGE ── */
-function handleRoleChange(userChanged) {
-  const role    = document.getElementById("pu_role").value;
-  const section = document.getElementById("schoolAccessSection");
-
-  // Vendor field: vendor logins and employees, for admins with Manage Vendors
-  const vRow       = document.getElementById("vendorFieldRow");
-  const showVendor = iCanManageVendors() && (role === "vendor" || role === "employee");
-  const wasVendor  = vRow.style.display !== "none" ? document.getElementById("pu_vendor").value : undefined;
-  if (showVendor) fillVendorSelect(role, wasVendor);
-  vRow.style.display = showVendor ? "" : "none";
-  // On a vendor's own screen, every employee it manages is its staff
-  const vendorPerson = role === "vendor" || isVendorStaffNow() || (iAmVendor() && role === "employee");
-
-  // Admin always gets * and a vendor login sees its vendor's schools automatically — no school selector
-  if (role === "admin" || role === "vendor") {
-    section.style.display = "none";
-  } else {
-    section.style.display = "block";
-  }
-  document.getElementById("vendorSchoolsNote").style.display = role === "vendor" ? "" : "none";
-  document.getElementById("allSchoolsLabel").innerText = isVendorStaffNow() ? "⭐ All of this vendor's schools" : "⭐ All Schools (*)";
-  if (userChanged && role === "employee") {
-    const kept = getSelectedSchools();
-    buildSchoolChecklist(kept === "*" ? "*" : kept.split(",").filter(Boolean));
-    toggleAllSchools(document.getElementById("allSchoolsCheck"));
-  }
-
-  // Vendor people can only hold student-work permissions; school logins never hold global ones;
-  // the optional "own" permissions exist only for vendor logins. A vendor (Manage own users) can only
-  // give permissions it holds itself.
-  const allowed = role === "vendor" ? VENDOR_LOGIN_UI_PERMS
-                : role === "school" ? SCHOOL_LOGIN_UI_PERMS
-                : vendorPerson ? VENDOR_STAFF_UI_PERMS : null;
-  const mine = getPermissions();
-  document.querySelectorAll("#permGrid label.perm-item").forEach(item => {
-    const cb = item.querySelector("input");
-    if (!cb || cb.id === "vendorsPermBox") return;
-    const isOwn = cb.value === "own_schools" || cb.value === "own_users" || cb.value === "delete_own_schools";
-    let show = isOwn ? role === "vendor" : (!allowed || allowed.includes(cb.value));
-    if (iAmVendor() && !mine.includes(cb.value)) show = false;
-    item.style.display = show ? "" : "none";
-    if (!show) cb.checked = false;
-  });
-  // Template Builder: admins give/remove it; a vendor only for its own staff (and only if it has it itself)
-  const tplBox  = document.getElementById("templatesPermBox");
-  const tplItem = document.getElementById("templatesPermItem");
-  const mayTpl  = getRole() === "admin" || (iAmVendor() && role === "employee");
-  tplBox.disabled = !mayTpl;
-  tplItem.style.opacity = mayTpl ? "" : ".55";
-  tplItem.title = mayTpl ? "Design ID card templates in the Template Builder"
-                         : "Only an admin can give or remove Template Builder";
-  // 💾 Export (Excel): only an admin gives or removes it - everyone else just sees it
-  const expBox  = document.getElementById("exportPermBox");
-  const expItem = document.getElementById("exportPermItem");
-  if (expBox && expItem) {
-    const mayExp = getRole() === "admin";
-    expBox.disabled = !mayExp;
-    expItem.style.opacity = mayExp ? "" : ".55";
-    expItem.title = mayExp ? "Download data as Excel (every export is recorded)" : "Only an admin can give or remove Export";
-  }
-  // 🔁 Session & promotion: only an admin gives or removes it (vendor staff / schools never see it - lists above)
-  const sesBox  = document.getElementById("sessionPermBox");
-  const sesItem = document.getElementById("sessionPermItem");
-  if (sesBox && sesItem) {
-    const maySes = getRole() === "admin";
-    sesBox.disabled = !maySes;
-    sesItem.style.opacity = maySes ? "" : ".55";
-    sesItem.title = maySes ? "Move whole schools to the next session (promotion) and undo it" : "Only an admin can give or remove Session & promotion";
-  }
-
-  if (iAmVendor()) {
-    // a school login stays on its school; the vendor's staff choose among the vendor's own schools
-    if (role === "school") section.style.display = "none";
-    document.getElementById("allSchoolsLabel").innerText = "⭐ All my schools";
-  }
-  if (!editingUsername && userChanged && vendorPerson) {
-    const defaults = role === "vendor" ? VENDOR_LOGIN_DEFAULTS : VENDOR_STAFF_DEFAULTS;
-    document.querySelectorAll("#permGrid input").forEach(cb => {
-      if (cb.id !== "vendorsPermBox") cb.checked = defaults.includes(cb.value);
-    });
-  }
-
-  // Manage Vendors exists only for admins
-  const vItem = document.getElementById("vendorsPermItem");
-  const vBox  = document.getElementById("vendorsPermBox");
-  vItem.style.display = role === "admin" ? "" : "none";
-  if (role !== "admin") vBox.checked = false;
-  vBox.disabled       = !iCanManageVendors();
-  vItem.style.opacity = vBox.disabled ? "0.55" : "";
-  vItem.title         = vBox.disabled ? "Only an admin with Manage Vendors can change this" : "";
-  photosPermNote();   // P2d.6
-}
-
-/* ── OPEN ADD POPUP ── */
-function openAddPopup() {
-  editingUsername = null;
-  document.getElementById("popupTitle").innerText = "Add User";
-  document.getElementById("pu_username").value    = "";
-  document.getElementById("pu_username").disabled = false;
-  document.getElementById("pu_password").value    = "";
-  document.getElementById("pu_role").value        = "employee";
-
-  document.getElementById("pu_password").placeholder = "Leave blank to generate a strong password";
-  document.getElementById("pwInfo").innerHTML        = "At least 6 characters, not only digits - or leave blank and one is generated.";
-  fillVendorSelect("employee", "1");
-  document.getElementById("resetPwBtn").style.display = "none";
-
-  // Default perms: none
-  document.querySelectorAll("#permGrid input").forEach(cb => cb.checked = false);
-
-  // School: all by default for employee
-  document.getElementById("allSchoolsCheck").checked = true;
-  buildSchoolChecklist("*");
-  toggleAllSchools(document.getElementById("allSchoolsCheck"));
-
-  handleRoleChange();
-  openPopup();
-}
-
-/* ── OPEN EDIT POPUP ── */
-function openEditPopup(username) {
-  const user = allUsers.find(u => u.username === username);
-  if (!user) return;
-
-  editingUsername = username;
-  document.getElementById("popupTitle").innerText = `Edit User: ${username}`;
-  document.getElementById("pu_username").value    = username;
-  document.getElementById("pu_username").disabled = true;
-  document.getElementById("pu_password").value    = ""; // blank = no change
-  document.getElementById("pu_password").placeholder = "Leave blank to keep the current password";
-  document.getElementById("pwInfo").innerHTML        = passwordInfoText(user);
-  const resetBtn = document.getElementById("resetPwBtn");
-  resetBtn.style.display = "";
-  // Only an admin may reset an admin's password (the server checks this too)
-  resetBtn.disabled = user.role === "admin" && getRole() !== "admin";
-  resetBtn.title    = resetBtn.disabled ? "Only an admin can reset an admin's password" : "";
-  document.getElementById("pu_role").value        = user.role || "employee";
-
-  // Vendor (set before the school list, which depends on it)
-  fillVendorSelect(user.role === "vendor" ? "vendor" : "employee", userVendor(user));
-  document.getElementById("vendorFieldRow").style.display =
-    iCanManageVendors() && (user.role === "vendor" || user.role === "employee") ? "" : "none";
-
-  // Permissions
-  // "all" = every box ticked (for an admin that includes Manage Vendors)
-  const perms = (user.permissions || "").split(",").map(p => p.trim());
-  const isAllPerms = perms.includes("all");
-  document.querySelectorAll("#permGrid input").forEach(cb => {
-    cb.checked = isAllPerms || perms.includes(cb.value);
-  });
-
-  // Schools
-  const schoolRaw = String(user.school || "*");
-  const isAll     = schoolRaw === "*";
-
-  document.getElementById("allSchoolsCheck").checked = isAll;
-  const selectedList = isAll ? "*" : schoolRaw.split(",");
-  buildSchoolChecklist(selectedList);
-  toggleAllSchools(document.getElementById("allSchoolsCheck"));
-
-  handleRoleChange();
-  openPopup();
-}
-
-/* ── SAVE USER ── */
-let savingUser = false;   // blocks a second click while saving
-
-async function saveUser() {
-  if (savingUser) return;
-  const username = document.getElementById("pu_username").value.trim().toLowerCase();
-  const password = document.getElementById("pu_password").value.trim();
-  const role     = document.getElementById("pu_role").value;
-
-  if (!username) { alert("Username is required"); return; }
-
-  if (password) {
-    const problem = passwordProblem(password, username);
-    if (problem) { alert(problem); return; }
-  }
-
-  const perms  = [...document.querySelectorAll("#permGrid input:checked")]
-                   .map(cb => cb.value)
-                   .filter(p => role === "admin" || p !== "vendors")   // Manage Vendors is for admins only
-                   .join(",");
-
-  const school = role === "admin" ? "*" : role === "vendor" ? "" : getSelectedSchools();
-
-  if (role !== "vendor" && !school) { alert("Select at least one school or All Schools"); return; }
-
-  const vendorVisible = document.getElementById("vendorFieldRow").style.display !== "none";
-  const vendorPart    = vendorVisible ? { vendor_id: currentVendorId() } : {};
-
-  const send = override => editingUsername
-    // Edit mode — password blank means no change
-    ? updateUser(Object.assign({ target_username: editingUsername, password: password, role: role,
-                                 school: school, permissions: perms, override_limit: override }, vendorPart))
-    // Add mode — password blank means "generate one"
-    : addUser(Object.assign({ username, password, role, school, permissions: perms,
-                              generate_password: !password, override_limit: override }, vendorPart));
-
-  savingUser = true;
-  const saveBtn = document.querySelector("#userPopup .btn-save");
-  const saveTxt = saveBtn.innerHTML;
-  saveBtn.disabled = true; saveBtn.innerHTML = "⏳ Saving…";
-  let res;
-  try {
-    res = await send(false);
-    if (res && res.limit_reached && confirm(res.error + "\n\nGo ahead anyway?")) res = await send(true);
-  } finally {
-    savingUser = false;
-    saveBtn.disabled = false; saveBtn.innerHTML = saveTxt;
-  }
-
-  if (res && res.error) {
-    if (!isSessionError(res) && !res.limit_reached) alert(res.error);
-  } else if (res && res.password) {
-    showNewPassword(res.username, res.password);      // generated: shown once
-  } else {
-    closePopup();
-    await loadUsers();
-  }
-}
-
-// Shows a just-generated password once, in the same box as Reset password
-function showNewPassword(username, password) {
-  document.getElementById("resetTitle").innerText    = "User created";
-  document.getElementById("resetUserName").innerText = username;
-  document.getElementById("resetNewPw").innerText    = password;
-  document.getElementById("copyPwBtn").innerText     = "📋 Copy";
-  document.getElementById("resetForm").style.display   = "none";
-  document.getElementById("resetResult").style.display = "";
-  document.getElementById("userPopup").style.display   = "none";
-  document.getElementById("resetPopup").style.display  = "block";
-  document.getElementById("overlay").style.display     = "block";
-}
-
-/* ── TOGGLE ── */
-
-// Locks a row while its action runs: the clicked button shows what is happening, the row's other
-// buttons are disabled. Returns a function that puts everything back (used if the action fails).
-function startBusy(btn, label) {
-  if (!btn) return () => {};
-  const scope = btn.closest("tr") || btn.parentElement;
-  const saved = [...scope.querySelectorAll("button")].map(b => [b, b.innerHTML, b.disabled, b.className]);
-  saved.forEach(([b]) => { b.disabled = true; });
-  btn.className = btn.className + " btn-busy";
-  btn.innerHTML = label;
-  return () => saved.forEach(([b, html, dis, cls]) => { b.innerHTML = html; b.disabled = dis; b.className = cls; });
-}
-
-async function handleToggle(username, btn) {
-  const u = allUsers.find(x => x.username === username);
-  const isActive = u && String(u.active).toLowerCase() === "yes";
-  if (isActive && !confirm(`Deactivate "${username}"?\n\nThey are logged out now and can't log in until someone activates them again.`)) return;
-  const undo = startBusy(btn, isActive ? "⏳ Deactivating…" : "⏳ Activating…");
-  const res = await toggleUser(username);
-  if (res && res.error) { undo(); if (!isSessionError(res)) alert(res.error); return; }
-  await loadUsers();
-}
-
-/* ── DELETE ── */
-async function handleArchive(username, btn) {
-  if (!confirm(`Delete "${username}"?\n\nThey can no longer log in and move to the Deleted tab, where you can restore them or delete them permanently.`)) return;
-  const undo = startBusy(btn, "⏳ Deleting…");
-  const res = await archiveUser(username);
-  if (res && res.error) { undo(); if (!isSessionError(res)) alert(res.error); return; }
-  await loadUsers();
-}
-
-async function handleUnarchive(username, btn) {
-  const mode = await askRestoreMode(username);          // "active" | "inactive" | null
-  if (!mode) return;
-  const activate = mode === "active";
-  const undo = startBusy(btn, "⏳ Restoring…");
-  let res = await unarchiveUser(username, false, activate);
-  if (res && res.limit_reached && confirm(res.error + "\n\nRestore anyway?")) res = await unarchiveUser(username, true, activate);
-  if (res && res.error) { undo(); if (!isSessionError(res) && !res.limit_reached) alert(res.error); return; }
-  userTab = "all";
-  await loadUsers();
-}
-
-// Small choice box: restore and activate / restore as inactive / cancel
-function askRestoreMode(username) {
-  return new Promise(resolve => {
-    const wrap = document.createElement("div");
-    wrap.innerHTML = `
-      <div style="position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:2000;display:flex;align-items:center;justify-content:center;">
-        <div style="background:#fff;border-radius:14px;padding:22px;width:360px;max-width:92%;box-shadow:0 10px 40px rgba(0,0,0,.2);font-family:inherit;">
-          <h3 style="margin:0 0 6px;color:#1d4ed8;">↩ Restore user</h3>
-          <p style="font-size:13px;color:#374151;margin:0 0 14px;">How should <b id="rmName"></b> come back from Deleted?</p>
-          <button type="button" id="rmActive" title="They can log in straight away"
-            style="width:100%;padding:10px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-size:14px;cursor:pointer;margin-bottom:8px;">▶ Restore and activate</button>
-          <button type="button" id="rmInactive" title="Back in the list but can't log in until you activate them"
-            style="width:100%;padding:10px;border:1.5px solid #dc2626;border-radius:8px;background:#fff;color:#991b1b;font-size:14px;cursor:pointer;margin-bottom:8px;">⏸ Restore as inactive</button>
-          <button type="button" id="rmCancel"
-            style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#374151;font-size:13px;cursor:pointer;">Cancel</button>
-        </div>
-      </div>`;
-    document.body.appendChild(wrap);
-    wrap.querySelector("#rmName").textContent = username;
-    const done = v => { wrap.remove(); resolve(v); };
-    wrap.querySelector("#rmActive").onclick   = () => done("active");
-    wrap.querySelector("#rmInactive").onclick = () => done("inactive");
-    wrap.querySelector("#rmCancel").onclick   = () => done(null);
-  });
-}
-
-async function handleDelete(username, btn) {
-  if (!confirm(`Delete "${username}" PERMANENTLY?\n\nThis cannot be undone. Their history stays in the audit log.`)) return;
-  const undo = startBusy(btn, "⏳ Deleting…");
-  const res = await deleteUser(username);
-  if (res && res.error) { undo(); if (!isSessionError(res)) alert(res.error); return; }
-  await loadUsers();
-}
-
-/* ── PASSWORD TOGGLE ── */
-function togglePassVis(inputId, icon) {
-  const input = document.getElementById(inputId);
-  input.type  = input.type === "password" ? "text" : "password";
-  icon.innerText = input.type === "password" ? "👁️" : "🙈";
-}
-
-/* ── POPUP HELPERS ── */
-function openPopup() {
-  document.getElementById("overlay").style.display   = "block";
-  document.getElementById("userPopup").style.display = "block";
-}
-
-function closePopup() {
-  document.getElementById("overlay").style.display    = "none";
-  document.getElementById("userPopup").style.display  = "none";
-  document.getElementById("resetPopup").style.display = "none";
-}
-
-/* ── RESET PASSWORD ── */
-let resetting = false;
-
-function openResetPopup() {
-  if (!editingUsername) return;
-  document.getElementById("resetTitle").innerText = `Reset password: ${editingUsername}`;
-  document.querySelector('input[name="resetMode"][value="generate"]').checked = true;
-  document.getElementById("reset_pw").value = "";
-  resetModeChanged();
-  document.getElementById("resetForm").style.display   = "";
-  document.getElementById("resetResult").style.display = "none";
-  document.getElementById("userPopup").style.display   = "none";
-  document.getElementById("resetPopup").style.display  = "block";
-  document.getElementById("overlay").style.display     = "block";
-}
-
-function resetModeChanged() {
-  const own = document.querySelector('input[name="resetMode"]:checked').value === "own";
-  document.getElementById("ownPwWrap").style.display = own ? "" : "none";
-}
-
-async function doReset() {
-  if (resetting || !editingUsername) return;
-  const own = document.querySelector('input[name="resetMode"]:checked').value === "own";
-  const typed = document.getElementById("reset_pw").value.trim();
-  if (own) {
-    const problem = passwordProblem(typed, editingUsername);
-    if (problem) { alert(problem); return; }
-  }
-
-  resetting = true;
-  const btn = document.getElementById("resetGoBtn");
-  btn.disabled = true; btn.innerText = "Resetting…";
-  try {
-    const res = await resetUserPassword(editingUsername, own ? typed : "");
-    if (!res || res.error) { if (!isSessionError(res)) alert((res && res.error) || "Password NOT reset - no answer from the server"); return; }
-    document.getElementById("resetUserName").innerText = res.username;
-    document.getElementById("resetNewPw").innerText    = res.password;
-    document.getElementById("copyPwBtn").innerText     = "📋 Copy";
-    document.getElementById("resetForm").style.display   = "none";
-    document.getElementById("resetResult").style.display = "";
-  } finally {
-    resetting = false;
-    btn.disabled = false; btn.innerText = "Reset password";
-  }
-}
-
-async function copyNewPassword() {
-  const text = document.getElementById("resetNewPw").innerText;
-  let copied = false;
-  try { await navigator.clipboard.writeText(text); copied = true; } catch (err) { copied = false; }
-  if (!copied) {   // older browsers / file:// pages
-    const tmp = document.createElement("textarea");
-    tmp.value = text; document.body.appendChild(tmp); tmp.select();
-    try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
-    tmp.remove();
-  }
-  document.getElementById("copyPwBtn").innerText = copied ? "✅ Copied" : "Select it and press Ctrl+C";
-}
-
-// Logged in again through the "Session expired" box -> load the lists again
-window.addEventListener("sessionrestored", () => { init(); });
-
-function closeResetPopup() {
-  document.getElementById("resetNewPw").innerText = "";   // don't leave it on the page
-  closePopup();
-  loadUsers();
-}
-</script>
-
+<!-- questions and messages inside the page (instead of the browser's boxes) -->
+<div class="md-overlay mu-dlg" id="muDlg" hidden>
+  <div class="md-modal" role="alertdialog" aria-modal="true" aria-labelledby="muDlgTitle" aria-describedby="muDlgText">
+    <div class="md-modal__body">
+      <h2 class="md-h2" id="muDlgTitle"></h2>
+      <p id="muDlgText"></p>
+    </div>
+    <div class="md-modal__foot" id="muDlgFoot"></div>
+  </div>
+</div>
+
+<script src="js/manage_users.js"></script>
 </body>
 </html>

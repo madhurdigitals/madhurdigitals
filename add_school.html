@@ -1,589 +1,244 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Add School</title>
+  <meta charset="utf-8">
+  <title>Add school — Madhur Digitals</title>
   <script src="js/protect.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/api.js"></script>
   <script src="js/tb2_engine.js"></script>
   <script src="js/print_design_picker.js"></script>
-
+  <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/add_school.css">
-
+  <script src="js/layout.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
 
-<body>
+<!-- P2f.3: Add school in 5 steps (Details, Fields, Cards, School login, Check & create). Back keeps what was typed. -->
+<body class="md-app md-addschool" data-md-layout>
 
-<nav>
-  <div class="logo">
-    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
-    <div class="title-text">Madhur Digitals</div>
+<main class="md-main as-main" id="mdMain">
+  <div class="md-pagehead as-head">
+    <div>
+      <h1 class="md-h1">🏫 Add school</h1>
+      <p class="as-head__sub">Nothing is saved until you press Add School on the last step.</p>
+    </div>
+    <button type="button" class="md-btn md-btn--ghost" onclick="goBack()">Cancel</button>
   </div>
-  <div class="nav-actions">
-    <button onclick="goBack()">← Back</button>
-    <button onclick="logout()">Logout</button>
-  </div>
-</nav>
 
-<div class="heading-wrapper">
-  <div class="heading-badge">🏫 Add School</div>
-</div>
+  <ol class="as-steps" id="asSteps" aria-label="Steps">
+    <li><button type="button" class="as-stepbtn" data-go="1"><span class="as-stepbtn__n">1</span><span class="as-stepbtn__t">Details</span></button></li>
+    <li><button type="button" class="as-stepbtn" data-go="2"><span class="as-stepbtn__n">2</span><span class="as-stepbtn__t">Fields</span></button></li>
+    <li><button type="button" class="as-stepbtn" data-go="3"><span class="as-stepbtn__n">3</span><span class="as-stepbtn__t">Cards</span></button></li>
+    <li><button type="button" class="as-stepbtn" data-go="4"><span class="as-stepbtn__n">4</span><span class="as-stepbtn__t">School login</span></button></li>
+    <li><button type="button" class="as-stepbtn" data-go="5"><span class="as-stepbtn__n">5</span><span class="as-stepbtn__t">Check &amp; create</span></button></li>
+  </ol>
+  <p class="as-steps__phone" id="asStepPhone" aria-hidden="true"></p>
 
-<div class="container">
-  <div class="card">
+  <div class="as-layout">
+    <form class="md-card as-card" id="asForm" novalidate onsubmit="event.preventDefault();">
 
-    <div class="section-title"><span class="icon">📋</span> Basic Details</div>
+      <!-- STEP 1: DETAILS -->
+      <section class="as-step" id="asStep1" data-step="1" aria-labelledby="asH1">
+        <h2 class="md-h2 as-step__h" id="asH1">School details</h2>
 
-    <div class="form-row">
-      <label>School Code (Unique)</label>
-      <input id="school" placeholder="e.g. DAV" required>
-    </div>
-
-    <div class="form-row">
-      <label>School Name</label>
-      <input id="school_name" placeholder="Full School Name">
-    </div>
-
-    <div class="form-row">
-      <label>Address</label>
-      <input id="address" placeholder="Full address">
-    </div>
-
-    <div class="form-row">
-      <label>Contact</label>
-      <input id="contact" placeholder="Phone number">
-    </div>
-
-    <!-- Only shown to an admin with Manage Vendors. Everyone else: the school goes to Madhur Digitals. -->
-    <div class="form-row" id="vendorRow" style="display:none;">
-      <label>Vendor (owner)
-        <span class="hint">Who this school belongs to</span>
-      </label>
-      <select id="vendor_id"></select>
-    </div>
-
-    <div class="section-title"><span class="icon">🧾</span> Student Record Fields</div>
-
-    <div class="form-row" style="align-items:flex-start;">
-      <label>Fields
-        <span class="hint">Tap to include/exclude</span>
-      </label>
-      <div class="field-chip-wrap" id="fieldChipWrap"></div>
-    </div>
-    <div class="form-row" style="margin-top:-6px;">
-      <label></label>
-      <div class="field-add-row">
-        <input id="customFieldInput" placeholder="Custom field name (e.g. Blood Group)" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomFieldChip();}">
-        <button type="button" class="field-add-btn" onclick="addCustomFieldChip()">+ Add Field</button>
-      </div>
-      <div class="fields-hint">These become the columns collected for every student at this school.</div>
-    </div>
-    <input type="hidden" id="fields">
-
-    <div id="sessionSection" style="display:none;">
-      <div class="section-title"><span class="icon">📅</span> Academic Session</div>
-      <div class="form-row">
-        <label>Session starts in
-          <span class="hint">The school starts in today's session. Admins only; can be changed later in School Management.</span>
-        </label>
-        <select id="session_start_month" title="The month the school's new session begins (default March)"><option value="1">January</option><option value="2">February</option><option value="3" selected>March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
-      </div>
-    </div>
-
-    <div class="section-title"><span class="icon">👩‍🏫</span> Staff Cards</div>
-
-    <div class="form-row">
-      <label>Staff cards
-        <span class="hint">Teachers, drivers, office staff, principal…</span>
-      </label>
-      <label style="display:flex; gap:8px; align-items:center; font-weight:500; cursor:pointer;" title="Staff and management get their own records and card designs. You can also switch this on later in School Management.">
-        <input type="checkbox" id="staffEnabled" onchange="toggleStaffSection()" style="width:auto;"> This school also needs staff cards
-      </label>
-    </div>
-    <div id="staffSection" style="display:none;">
-      <div class="form-row" style="align-items:flex-start;">
-        <label>Staff fields
-          <span class="hint">Tap to include/exclude</span>
-        </label>
-        <div class="field-chip-wrap" id="staffChipWrap"></div>
-      </div>
-      <div class="form-row" style="margin-top:-6px;">
-        <label></label>
-        <div class="field-add-row">
-          <input id="staffCustomInput" placeholder="Custom staff field (e.g. Vehicle No.)" onkeydown="if(event.key==='Enter'){event.preventDefault();addStaffChip();}">
-          <button type="button" class="field-add-btn" onclick="addStaffChip()">+ Add Field</button>
+        <div class="md-field" id="asNameField">
+          <label class="md-label" for="school_name">School name <span class="md-req">*</span></label>
+          <input id="school_name" class="md-input" maxlength="120" autocomplete="off" placeholder="e.g. Cosmopolitan Public School" oninput="asNameTyped()">
+          <div class="md-help" id="asNameErr"></div>
         </div>
-        <div class="fields-hint">🔒 Name, Category (Staff / Management) and Designation are always included.</div>
-      </div>
-    </div>
-    <input type="hidden" id="staff_fields">
 
-    <div class="section-title"><span class="icon">🎨</span> Card & Branding</div>
-
-    <div class="form-row">
-      <label>Card designs</label>
-      <div id="designPicker"></div>
-    </div>
-
-    <div class="form-row">
-      <label>Logo URL</label>
-      <input id="logo" placeholder="https://...">
-    </div>
-
-    <div class="form-row split">
-      <label>Card Color</label>
-      <div class="field-inline">
-        <input type="color" id="card_color" value="#FF5733" oninput="updateColorPreview()">
-        <div class="color-preview-chip">
-          <span class="swatch-dot" id="colorSwatchDot" style="background:#FF5733;"></span>
-          <span id="colorHexLabel">#FF5733</span>
+        <div class="md-field" id="asCodeField">
+          <label class="md-label" for="school">School code <span class="md-req">*</span></label>
+          <div class="as-code">
+            <input id="school" class="md-input" maxlength="20" autocomplete="off" spellcheck="false" placeholder="e.g. CPS" oninput="asCodeTyped()" aria-describedby="asCodeHelp asCodeState">
+            <span class="as-code__state" id="asCodeState" role="status" aria-live="polite"></span>
+          </div>
+          <div class="md-help" id="asCodeHelp">Made from the name; you can change it. 2–20 letters, numbers, - or _, no spaces. It can't be changed later: the school's login is named after it.</div>
+          <div class="md-help as-err" id="asCodeErr"></div>
         </div>
-      </div>
-    </div>
 
-    <div class="form-row split">
-      <label for="card_sides">Card sides</label>
-      <select id="card_sides">
-        <option value="2" selected>Front + Back (2 sides)</option>
-        <option value="1">Front only (1 side)</option>
-      </select>
-    </div>
+        <!-- Only shown to an admin with Manage Vendors. Everyone else: the school goes to Madhur Digitals. -->
+        <div class="md-field" id="vendorRow" style="display:none;">
+          <label class="md-label" for="vendor_id">Vendor (owner)</label>
+          <select id="vendor_id" class="md-select"></select>
+          <div class="md-help">Who this school belongs to. The card designs below follow the vendor.</div>
+        </div>
 
-    <div class="section-title"><span class="icon">🔐</span> Access</div>
+        <div class="md-field">
+          <label class="md-label" for="address">Address</label>
+          <textarea id="address" class="md-textarea" rows="2" maxlength="300" placeholder="Full address" oninput="asDirty()"></textarea>
+        </div>
+        <div class="md-field">
+          <label class="md-label" for="contact">Contact</label>
+          <input id="contact" class="md-input" maxlength="60" autocomplete="off" inputmode="tel" placeholder="Phone number" oninput="asDirty()">
+        </div>
 
-    <!-- PERMISSIONS -->
-    <div class="form-row">
-      <label>School User Permissions</label>
-      <div class="perm-dropdown">
-
-        <button type="button" class="perm-trigger" id="permTrigger"
-          onclick="togglePermPanel()">
-          ✅ 4 permissions selected ▾
-        </button>
-
-        <div class="perm-panel" id="permPanel">
-
-          <div class="perm-hint">
-            Select what this school's login can access.
-            Add, Manage, Print, Form are selected by default.
+        <div class="as-grid2">
+          <div class="md-field">
+            <span class="md-label" id="asLogoLabel">Logo</span>
+            <div class="as-logo" aria-labelledby="asLogoLabel">
+              <div class="as-logo__box" id="asLogoBox">No logo</div>
+              <div class="as-logo__side">
+                <div class="as-logo__btns">
+                  <label class="md-btn md-btn--secondary md-btn--sm as-file">
+                    <input type="file" id="asLogoFile" accept="image/png,image/jpeg,image/webp" onchange="asPickLogo(this)">
+                    <span id="asLogoPickTxt">Upload logo</span>
+                  </label>
+                  <button type="button" class="md-btn md-btn--ghost md-btn--sm" id="asLogoRemove" onclick="asRemoveLogo()" hidden>Remove</button>
+                </div>
+                <div class="md-help" id="asLogoNote">PNG, JPG or WEBP, up to 5 MB. It is uploaded when you press Add School.</div>
+              </div>
+            </div>
+            <input type="hidden" id="logo">
           </div>
 
-          <div class="perm-grid">
-
-            <label class="perm-item">
-              <input type="checkbox" value="add" checked><span class="perm-check"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>
-                <span class="perm-label">➕ Add Students</span>
-                <span class="perm-desc">Add new student records</span>
-              </span>
-            </label>
-
-            <label class="perm-item">
-              <input type="checkbox" value="manage" checked><span class="perm-check"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>
-                <span class="perm-label">🧾 Manage Students</span>
-                <span class="perm-desc">View and edit students</span>
-              </span>
-            </label>
-
-            <label class="perm-item">
-              <input type="checkbox" value="print" checked><span class="perm-check"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>
-                <span class="perm-label">🖨 Print Students</span>
-                <span class="perm-desc">Generate ID cards</span>
-              </span>
-            </label>
-
-            <label class="perm-item">
-              <input type="checkbox" value="form" checked><span class="perm-check"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>
-                <span class="perm-label">📄 School Forms</span>
-                <span class="perm-desc">Generate blank forms</span>
-              </span>
-            </label>
-
-            <label class="perm-item">
-              <input type="checkbox" value="export" id="exportPermBox"><span class="perm-check"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>
-                <span class="perm-label">💾 Export Students</span>
-                <span class="perm-desc">Export PDF / Excel</span>
-              </span>
-            </label>
-
-            <label class="perm-item">
-              <input type="checkbox" value="bulk"><span class="perm-check"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>
-                <span class="perm-label">📤 Bulk Upload</span>
-                <span class="perm-desc">Upload via Excel/CSV</span>
-              </span>
-            </label>
-
-            <!-- "Manage Schools" is not offered: a school login can never manage schools (it would not be limited to its own school) -->
-
-            <label class="perm-item">
-              <input type="checkbox" value="restore"><span class="perm-check"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>
-                <span class="perm-label">♻️ Restore Students</span>
-                <span class="perm-desc">Restore deleted students</span>
-              </span>
-            </label>
-            <label class="perm-item">
-              <input type="checkbox" value="staff"><span class="perm-check"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>
-                <span class="perm-label">👩‍🏫 Staff data</span>
-                <span class="perm-desc">Add / edit the school's staff records</span>
-              </span>
-            </label>
-
+          <div class="md-field">
+            <label class="md-label" for="card_color">Card colour</label>
+            <div class="as-colour">
+              <input type="color" id="card_color" value="#FF5733" oninput="updateColorPreview()">
+              <input type="text" id="asColourHex" class="md-input" maxlength="7" spellcheck="false" aria-label="Card colour as #RRGGBB" value="#FF5733" oninput="asColourFromText()">
+            </div>
+            <div class="md-help as-err" id="asColourErr"></div>
           </div>
         </div>
+
+        <div id="sessionSection" style="display:none;">
+          <div class="md-field">
+            <label class="md-label" for="session_start_month">Session starts in</label>
+            <select id="session_start_month" class="md-select as-narrow" title="The month the school's new session begins (default March)" onchange="asDirty()"><option value="1">January</option><option value="2">February</option><option value="3" selected>March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
+            <div class="md-help">The school starts in today's session. Admins only; it can be changed later in Schools → Edit.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: FIELDS -->
+      <section class="as-step" id="asStep2" data-step="2" aria-labelledby="asH2" hidden>
+        <h2 class="md-h2 as-step__h" id="asH2">Fields</h2>
+
+        <h3 class="as-h">Student fields</h3>
+        <p class="as-p">Asked on Add records and Bulk upload, in this order. Tap a field to leave it out or put it back.</p>
+        <div class="as-chips" id="fieldChipWrap" aria-label="Student fields"></div>
+        <div class="as-quick" id="asStudentQuick"></div>
+        <div class="as-add">
+          <input id="customFieldInput" class="md-input" maxlength="40" placeholder="Another field, e.g. Transport" autocomplete="off"
+                 onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomFieldChip();}" aria-label="New student field">
+          <button type="button" class="md-btn md-btn--secondary" onclick="addCustomFieldChip()">Add field</button>
+        </div>
+        <div class="md-help as-err" id="asFieldErr" role="alert"></div>
+        <div class="md-help as-warnline" id="asFieldWarn"></div>
+        <input type="hidden" id="fields">
+
+        <h3 class="as-h as-h--gap">👩‍🏫 Staff cards</h3>
+        <label class="as-check" title="Staff and management get their own records and card designs. You can also switch this on later in Schools → Edit.">
+          <input type="checkbox" id="staffEnabled" onchange="toggleStaffSection()">
+          <span>This school also needs staff cards <small>Teachers, drivers, office staff, principal…</small></span>
+        </label>
+        <div id="staffSection" style="display:none;">
+          <div class="as-chips" id="staffChipWrap" aria-label="Staff fields"></div>
+          <div class="as-quick" id="asStaffQuick"></div>
+          <div class="as-add">
+            <input id="staffCustomInput" class="md-input" maxlength="40" placeholder="Another staff field, e.g. Vehicle No." autocomplete="off"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();addStaffChip();}" aria-label="New staff field">
+            <button type="button" class="md-btn md-btn--secondary" onclick="addStaffChip()">Add field</button>
+          </div>
+          <div class="md-help as-err" id="asStaffErr" role="alert"></div>
+          <p class="as-note">🔒 Name, Category (Staff / Management) and Designation are always included.</p>
+        </div>
+        <input type="hidden" id="staff_fields">
+        <p class="as-note">The order can be changed later in Schools → Edit. A field can't be renamed once records have it.</p>
+      </section>
+
+      <!-- STEP 3: CARDS -->
+      <section class="as-step" id="asStep3" data-step="3" aria-labelledby="asH3" hidden>
+        <h2 class="md-h2 as-step__h" id="asH3">Cards</h2>
+        <div class="md-field">
+          <label class="md-label" for="card_sides">Card sides</label>
+          <select id="card_sides" class="md-select as-narrow" onchange="asDirty()">
+            <option value="2" selected>Front + Back (2 sides)</option>
+            <option value="1">Front only (1 side)</option>
+          </select>
+        </div>
+        <h3 class="as-h as-h--gap">Card designs</h3>
+        <p class="as-p">The Template Builder design each kind of card prints with. "None yet" is fine: it can be set later in Schools → Edit. Made a design in another tab just now? Press ↻ Refresh list.</p>
+        <div id="designPicker" class="as-designs"></div>
+      </section>
+
+      <!-- STEP 4: SCHOOL LOGIN -->
+      <section class="as-step" id="asStep4" data-step="4" aria-labelledby="asH4" hidden>
+        <h2 class="md-h2 as-step__h" id="asH4">School login</h2>
+        <div class="as-login">
+          <div><span class="as-login__k">Login name</span> <b id="asLoginName">—</b></div>
+          <div><span class="as-login__k">Password</span> a strong one is made for you and shown once, after the school is created.</div>
+        </div>
+
+        <h3 class="as-h as-h--gap">What the school login may do</h3>
+        <p class="as-p" id="permTrigger">✅ 4 permissions selected</p>
+        <!-- "Manage Schools" is not offered: a school login can never manage schools (it would not be limited to its own school) -->
+        <div class="as-perms" id="permPanel">
+          <label class="as-perm"><input type="checkbox" value="add" checked><span><b>➕ Add Students</b><small>Add records one by one</small></span></label>
+          <label class="as-perm"><input type="checkbox" value="manage" checked><span><b>🧾 Manage Students</b><small>Edit, delete, mark Left</small></span></label>
+          <label class="as-perm"><input type="checkbox" value="print" checked><span><b>🖨 Print Students</b><small>Print ID cards</small></span></label>
+          <label class="as-perm"><input type="checkbox" value="form" checked><span><b>📄 School Forms</b><small>Forms for parents to fill in</small></span></label>
+          <label class="as-perm" id="exportPermItem"><input type="checkbox" value="export" id="exportPermBox"><span><b>💾 Export</b><small>Download records (admins give it)</small></span></label>
+          <label class="as-perm"><input type="checkbox" value="bulk"><span><b>📤 Bulk Upload</b><small>Upload records from Excel</small></span></label>
+          <label class="as-perm" title="Take, upload and replace photos only - details read-only, phone numbers hidden"><input type="checkbox" value="photos" id="photosPermBox"><span><b>📸 Photos</b><small>Take, upload and replace photos</small></span></label>
+          <label class="as-perm"><input type="checkbox" value="restore"><span><b>♻️ Restore</b><small>Bring back deleted records</small></span></label>
+          <label class="as-perm" title="Add / edit the school's staff records (with Add / Manage)"><input type="checkbox" value="staff"><span><b>👩‍🏫 Staff data</b><small>Staff records, with Add / Manage</small></span></label>
+        </div>
+        <div class="md-help as-err" id="asPermErr" role="alert"></div>
+        <p class="as-note" id="asPermNote"></p>
+      </section>
+
+      <!-- STEP 5: CHECK & CREATE -->
+      <section class="as-step" id="asStep5" data-step="5" aria-labelledby="asH5" hidden>
+        <h2 class="md-h2 as-step__h" id="asH5">Check &amp; create</h2>
+        <p class="as-p">Check everything once. Edit takes you back to that step; nothing you typed is lost.</p>
+        <div class="as-sum" id="asSummary"></div>
+      </section>
+
+      <footer class="as-foot">
+        <button type="button" class="md-btn md-btn--secondary" id="asBack" onclick="asBackStep()">◀ Back</button>
+        <span class="as-foot__n" id="asStepNo">Step 1 of 5</span>
+        <button type="button" class="md-btn md-btn--primary" id="asNext" onclick="asNextStep()">Next ▶</button>
+        <button type="button" class="md-btn md-btn--primary submit-btn" id="asCreate" onclick="submitSchool()" hidden>➕ Add School</button>
+      </footer>
+    </form>
+
+    <!-- live look at the card colour, logo and name -->
+    <aside class="as-preview" aria-label="Preview">
+      <div class="as-idcard" id="asIdCard">
+        <div class="as-idcard__band" id="colorSwatchDot">
+          <div class="as-idcard__logo" id="asCardLogo"></div>
+          <div class="as-idcard__school" id="asCardName">School name</div>
+        </div>
+        <div class="as-idcard__body">
+          <div class="as-idcard__photo" aria-hidden="true"></div>
+          <div class="as-idcard__lines" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <div class="as-idcard__foot" id="asCardFoot"><span id="asCardCode">CODE</span><span id="colorHexLabel">#FF5733</span></div>
       </div>
-    </div>
-    <!-- END PERMISSIONS -->
+      <p class="as-preview__note">A quick look at the colour and logo. The real card comes from the card design.</p>
+    </aside>
+  </div>
 
-    <div class="btn-group">
-      <button class="submit-btn" onclick="submitSchool()">➕ Add School</button>
-      <button class="clear-btn" onclick="clearForm()">Clear</button>
-    </div>
+</main>
 
+<div id="toast" class="as-toast" role="status" aria-live="polite"></div>
+
+<!-- leave with unsaved typing -->
+<div class="md-overlay as-dlg" id="asLeaveDlg" hidden>
+  <div class="md-modal" role="dialog" aria-modal="true" aria-labelledby="asLeaveH">
+    <div class="md-modal__body"><h2 class="md-h2" id="asLeaveH">Leave without adding the school?</h2><p>What you typed here is not saved.</p></div>
+    <div class="md-modal__foot">
+      <button type="button" class="md-btn md-btn--secondary" id="asLeaveStay" onclick="asLeave(false)">Keep editing</button>
+      <button type="button" class="md-btn md-btn--danger" id="asLeaveGo" onclick="asLeave(true)">Leave</button>
+    </div>
   </div>
 </div>
 
-<div id="toast"></div>
-
-<script>
-
-/* ── FIELD CHIPS ── */
-const DEFAULT_FIELD_CHIPS = ["Name", "Father's Name", "Class", "Section", "DOB", "Phone", "Address"];
-let fieldChips = [];   // [{ label, active, custom }]
-
-function resetFieldChips() {
-  fieldChips = DEFAULT_FIELD_CHIPS.map(label => ({ label, active: true, custom: false }));
-  renderFieldChips();
-}
-
-function renderFieldChips() {
-  const wrap = document.getElementById("fieldChipWrap");
-  wrap.innerHTML = fieldChips.map((chip, i) => `
-    <span class="field-chip ${chip.active ? "active" : ""}" onclick="toggleFieldChip(${i})">
-      ${chip.label}
-      ${chip.custom ? `<span class="remove-x" onclick="event.stopPropagation(); removeFieldChip(${i})">✕</span>` : ""}
-    </span>
-  `).join("");
-  syncFieldsInput();
-}
-
-function toggleFieldChip(i) {
-  fieldChips[i].active = !fieldChips[i].active;
-  renderFieldChips();
-}
-
-function removeFieldChip(i) {
-  fieldChips.splice(i, 1);
-  renderFieldChips();
-}
-
-function addCustomFieldChip() {
-  const input = document.getElementById("customFieldInput");
-  const raw = input.value.trim();
-  if (!raw) return;
-
-  const exists = fieldChips.some(c => c.label.toLowerCase() === raw.toLowerCase());
-  if (exists) {
-    showToast("That field already exists");
-    return;
-  }
-
-  fieldChips.push({ label: raw, active: true, custom: true });
-  input.value = "";
-  renderFieldChips();
-}
-
-function syncFieldsInput() {
-  document.getElementById("fields").value =
-    fieldChips.filter(c => c.active).map(c => c.label).join(",");
-}
-
-/* ── STAFF FIELDS ── */
-const STAFF_FIXED_CHIPS   = ["Name", "Category", "Designation"];
-const STAFF_DEFAULT_CHIPS = ["Father's/Husband's Name", "DOB", "Phone", "Address", "Blood Group", "Employee ID"];
-let staffChips = [];
-
-function resetStaffChips() {
-  staffChips = STAFF_DEFAULT_CHIPS.map(label => ({ label, active: true, custom: false }));
-  document.getElementById("staffEnabled").checked = false;
-  toggleStaffSection();
-  renderStaffChips();
-}
-
-function toggleStaffSection() {
-  document.getElementById("staffSection").style.display = document.getElementById("staffEnabled").checked ? "" : "none";
-}
-
-function renderStaffChips() {
-  const fixed = STAFF_FIXED_CHIPS.map(l => `<span class="field-chip active" title="Always included" style="cursor:default; opacity:.8;">🔒 ${l}</span>`).join("");
-  document.getElementById("staffChipWrap").innerHTML = fixed + staffChips.map((chip, i) => `
-    <span class="field-chip ${chip.active ? "active" : ""}" onclick="toggleStaffChip(${i})">
-      ${chip.label}
-      ${chip.custom ? `<span class="remove-x" onclick="event.stopPropagation(); removeStaffChip(${i})">✕</span>` : ""}
-    </span>`).join("");
-  document.getElementById("staff_fields").value = staffChips.filter(c => c.active).map(c => c.label).join(",");
-}
-
-function toggleStaffChip(i) { staffChips[i].active = !staffChips[i].active; renderStaffChips(); }
-function removeStaffChip(i) { staffChips.splice(i, 1); renderStaffChips(); }
-
-function addStaffChip() {
-  const input = document.getElementById("staffCustomInput");
-  const raw = input.value.trim();
-  if (!raw) return;
-  const all = STAFF_FIXED_CHIPS.concat(staffChips.map(c => c.label));
-  if (all.some(l => l.toLowerCase() === raw.toLowerCase())) { showToast("That field already exists"); return; }
-  staffChips.push({ label: raw, active: true, custom: true });
-  input.value = "";
-  renderStaffChips();
-}
-
-/* ── VENDOR (owner) ── */
-function iCanManageVendors() {
-  return getRole() === "admin" && getPermissions().includes("vendors");
-}
-
-// New schools can go to any active or suspended vendor - never an archived one, and never
-// "Unassigned Schools" (a new school always needs a real owner).
-async function loadVendorOptions() {
-  if (!iCanManageVendors()) return;             // row stays hidden, server uses Madhur Digitals
-  const res = await getVendors();
-  if (!res || res.error || !Array.isArray(res.vendors)) return;
-  const esc = v => String(v === undefined || v === null ? "" : v)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const list = res.vendors.filter(v =>
-      String(v.status || "").toLowerCase() !== "archived" &&
-      String(v.kind || "").toLowerCase() !== "holding")
-    .sort((a, b) => Number(a.vendor_id) - Number(b.vendor_id));
-  if (!list.length) return;
-  const sel = document.getElementById("vendor_id");
-  sel.innerHTML = list.map(v => {
-    const tag = String(v.vendor_id) === "1" ? " (your own schools)"
-              : String(v.status).toLowerCase() === "suspended" ? " (suspended)" : "";
-    return `<option value="${esc(v.vendor_id)}">${esc(v.name)}${tag}</option>`;
-  }).join("");
-  sel.value = "1";
-  document.getElementById("vendorRow").style.display = "";
-}
-
-document.getElementById("vendor_id").addEventListener("change", () => loadDesignChoices());
-
-/* ── CARD DESIGNS (T1c.1): the Template Builder 2.0 design each card type prints with; "None yet" is fine ── */
-const designPicker = mdDesignPicker(document.getElementById("designPicker"), {
-  schoolInfo: () => ({ school_name: document.getElementById("school_name").value.trim(), address: document.getElementById("address").value.trim(),
-    contact: document.getElementById("contact").value.trim(), logo: document.getElementById("logo").value.trim(),
-    card_color: document.getElementById("card_color").value, card_sides: document.getElementById("card_sides").value })
-});
-function loadDesignChoices() {   // a new school has no own designs yet: the chosen vendor's designs for all its schools
-  const vendorShown = document.getElementById("vendorRow").style.display !== "none";
-  return designPicker.load("", vendorShown ? (document.getElementById("vendor_id").value || "1") : "");
-}
-loadDesignChoices();
-
-/* ── COLOR SWATCH PREVIEW (visual only — does not change submitted data) ── */
-function updateColorPreview() {
-  const val = document.getElementById("card_color").value;
-  document.getElementById("colorSwatchDot").style.background = val;
-  document.getElementById("colorHexLabel").innerText = val.toUpperCase();
-}
-
-/* ── PERMISSIONS PANEL ── */
-function togglePermPanel() {
-  document.getElementById("permPanel").classList.toggle("open");
-}
-
-// Close panel when clicking outside
-document.addEventListener("click", function(e) {
-  const panel   = document.getElementById("permPanel");
-  const trigger = document.getElementById("permTrigger");
-  if (!panel.contains(e.target) && !trigger.contains(e.target)) {
-    panel.classList.remove("open");
-  }
-});
-
-// Update trigger label when checkboxes change
-document.addEventListener("change", function(e) {
-  if (e.target.closest("#permPanel")) updatePermLabel();
-});
-
-function updatePermLabel() {
-  const checked = document.querySelectorAll("#permPanel input:checked");
-  const trigger = document.getElementById("permTrigger");
-  trigger.innerText = `✅ ${checked.length} permission${checked.length !== 1 ? "s" : ""} selected ▾`;
-}
-
-function getSelectedPermissions() {
-  return [...document.querySelectorAll("#permPanel input:checked")]
-    .map(cb => cb.value)
-    .join(",");
-}
-
-/* ── TOAST ── */
-function showToast(msg) {
-  const t = document.getElementById("toast");
-  t.innerText = msg;
-  t.style.display = "block";
-  setTimeout(() => t.style.display = "none", 2500);
-}
-
-/* ── CLEAR ── */
-function clearForm() {
-  document.getElementById("school").value      = "";
-  document.getElementById("school_name").value = "";
-  document.getElementById("address").value     = "";
-  document.getElementById("contact").value     = "";
-  resetFieldChips();
-  resetStaffChips();
-  document.getElementById("logo").value        = "";
-  document.getElementById("card_color").value  = "#FF5733";
-  document.getElementById("card_sides").value  = "2";
-  updateColorPreview();
-  if (document.getElementById("vendor_id").options.length) document.getElementById("vendor_id").value = "1";
-  loadDesignChoices();                                   // T1c.3: the card designs follow the vendor
-
-  // Reset permissions to defaults
-  document.querySelectorAll("#permPanel input").forEach(cb => {
-    cb.checked = ["add", "manage", "print", "form"].includes(cb.value);
-  });
-  updatePermLabel();
-}
-
-/* ── SUBMIT ── */
-let savingSchool = false;   // blocks a second click while the first one is still saving
-
-async function submitSchool() {
-  if (savingSchool) return;
-
-  const school = document.getElementById("school").value.trim();
-  if (!school) {
-    showToast("School code is required");
-    return;
-  }
-
-  const permissions = getSelectedPermissions();
-  if (!permissions) {
-    showToast("Select at least one permission");
-    return;
-  }
-
-  const data = {
-    school:       school,
-    school_name:  document.getElementById("school_name").value.trim(),
-    address:      document.getElementById("address").value.trim(),
-    contact:      document.getElementById("contact").value.trim(),
-    fields:       document.getElementById("fields").value.trim(),
-    staff_enabled: document.getElementById("staffEnabled").checked,
-    staff_fields:  document.getElementById("staff_fields").value.trim(),
-    logo:         document.getElementById("logo").value.trim(),
-    card_color:   document.getElementById("card_color").value,
-    card_sides:   document.getElementById("card_sides").value,   // L1: 1 = front only, 2 = front + back
-    permissions:  permissions,
-    // blank = Madhur Digitals (vendor 1). Only sent when the vendor row is shown.
-    vendor_id:    document.getElementById("vendorRow").style.display === "none" ? "" : document.getElementById("vendor_id").value,
-    // the school login gets a strong generated password (shown once below), not the school ID
-    new_login_password: "generate"
-  };
-  // SE1: only an admin sets the session start month (the server ignores it from anyone else)
-  if (sessionStorage.getItem("role") === "admin") data.session_start_month = document.getElementById("session_start_month").value;
-
-  savingSchool = true;
-  const btn = document.querySelector(".submit-btn");
-  btn.disabled = true;
-  btn.innerText = "Creating…";
-
-  const res = await addSchool(data);
-
-  if (!res || res.error) {
-    showToast((res && res.error) || "School NOT created - no answer from the server");
-    savingSchool = false;
-    btn.disabled = false;
-    btn.innerText = "➕ Add School";
-  } else {
-    // T1c.1: the chosen card designs are set once the school exists; a problem here doesn't undo the school
-    const problems = await designPicker.apply(school);
-    if (problems.length) showToast("School created, but the card design was not set: " + problems.join("; ") + " Set it in Schools → Edit.");
-    showLoginCard(res);
-  }
-}
-
-/* ── NEW SCHOOL LOGIN (shown once) ── */
-function showLoginCard(res) {
-  const login = (res && res.login) || {};
-  if (!login.password) {           // older server: nothing to show
-    showToast("School Created Successfully");
-    setTimeout(() => window.location.href = "school_management.html", 1200);
-    return;
-  }
-  const wrap = document.createElement("div");
-  wrap.id = "loginCard";
-  wrap.innerHTML = `
-    <div style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2000;display:flex;align-items:center;justify-content:center;">
-      <div style="background:#fff;border-radius:14px;padding:24px;width:390px;max-width:92%;box-shadow:0 10px 40px rgba(0,0,0,.2);">
-        <h3 style="margin:0 0 6px;color:#16a34a;">✅ School created</h3>
-        <p style="font-size:13px;color:#374151;margin:0 0 12px;">Login for this school:</p>
-        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;font-size:14px;">
-          <div>Username: <b id="lcUser"></b></div>
-          <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span>Password: <b id="lcPass" style="font-size:18px;letter-spacing:1px;color:#166534;user-select:all;"></b></span>
-            <button type="button" id="lcCopy" style="padding:6px 12px;border-radius:6px;border:1px solid #16a34a;background:#fff;color:#166534;cursor:pointer;">📋 Copy</button>
-          </div>
-        </div>
-        <p style="font-size:12px;color:#92400e;background:#fffbeb;padding:8px 10px;border-radius:6px;margin:12px 0;">
-          ⚠ Copy it now — it will not be shown again. If it is lost, use Reset password on Manage Users.
-        </p>
-        <button type="button" id="lcDone" style="width:100%;padding:11px;border:none;border-radius:8px;background:#0d6efd;color:#fff;font-size:14px;cursor:pointer;">Done</button>
-      </div>
-    </div>`;
-  document.body.appendChild(wrap);
-  document.getElementById("lcUser").textContent = login.username || "";
-  document.getElementById("lcPass").textContent = login.password;
-
-  document.getElementById("lcCopy").onclick = async function () {
-    const text = login.username + " / " + login.password;
-    let copied = false;
-    try { await navigator.clipboard.writeText(text); copied = true; } catch (err) { copied = false; }
-    if (!copied) {
-      const tmp = document.createElement("textarea");
-      tmp.value = text; document.body.appendChild(tmp); tmp.select();
-      try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
-      tmp.remove();
-    }
-    this.textContent = copied ? "✅ Copied" : "Select + Ctrl+C";
-  };
-  document.getElementById("lcDone").onclick = function () {
-    document.getElementById("lcPass").textContent = "";
-    window.location.href = "school_management.html";
-  };
-}
-
-/* ── NAV ── */
-function goBack() {
-  window.location.href = "school_management.html";
-}
-
-/* ── INIT ── */
-updateColorPreview();
-resetFieldChips();
-resetStaffChips();
-loadVendorOptions();
-if (sessionStorage.getItem("role") === "admin") document.getElementById("sessionSection").style.display = "";
-// 💾 Export for the school's login: only an admin gives it
-(function () {
-  const b = document.getElementById("exportPermBox");
-  if (b && sessionStorage.getItem("role") !== "admin") {
-    b.checked = false; b.disabled = true;
-    const item = b.closest("label"); if (item) { item.style.opacity = ".55"; item.title = "Only an admin can give the Export permission"; }
-  }
-})();
-
-</script>
-
+<script src="js/add_school.js"></script>
 </body>
 </html>

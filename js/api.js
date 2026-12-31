@@ -171,6 +171,7 @@ async function addSchool(data) {
       new_login_password: data.new_login_password || ""   // "generate" = strong password, shown once
     });
     if (data.card_sides === "1" || data.card_sides === "2") params.set("card_sides", data.card_sides);   // L1: card sides (new pages only)
+    if (data.session_start_month) params.set("session_start_month", data.session_start_month);   // P2f.3: was never sent (admins' choice was lost)
     // Staff cards (new pages only): on/off + staff fields
     if (data.staff_enabled !== undefined) {
       params.set("staff_enabled", data.staff_enabled ? "yes" : "no");
@@ -1166,9 +1167,10 @@ async function apiGet(params) {
 }
 async function getDeletedStudentsRaw()   { return apiGet({ action: "getDeletedStudents" }); }
 async function getDeletedStaffList()     { return apiGet({ action: "getDeletedStaff" }); }
-async function restoreStudentsMany(ids)  { return apiGet({ action: "restoreStudentsMany", ids: ids.join(",") }); }
+// P2f.6: force = Restore anyway (a deleted student who matches a current one; both stay)
+async function restoreStudentsMany(ids, force) { return apiGet(Object.assign({ action: "restoreStudentsMany", ids: ids.join(",") }, force ? { force: "1" } : {})); }
 async function purgeStudentsMany(ids)    { return apiGet({ action: "purgeStudentsMany", ids: ids.join(",") }); }
-async function restoreStaffMany(items)   { return apiGet({ action: "restoreStaffMany", items: items.join(",") }); }
+async function restoreStaffMany(items, force) { return apiGet(Object.assign({ action: "restoreStaffMany", items: items.join(",") }, force ? { force: "1" } : {})); }   // P2f.6.2: force = Restore anyway
 async function purgeStaffMany(items)     { return apiGet({ action: "purgeStaffMany", items: items.join(",") }); }
 
 

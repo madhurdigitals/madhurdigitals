@@ -654,7 +654,7 @@ async function loadSchoolsForPopup(selectedMode) {
 
 
   dropdown.innerHTML += schools.map(s =>
-    `<option value="${s.school}" data-id="${s.school_id}">${s.school_name}</option>`
+    `<option value="${escHtml(s.school)}" data-id="${escHtml(s.school_id)}">${escHtml(s.school_name)}</option>`   // P2f.3: shown as text
   ).join("");
 
   if (schools.length === 1) dropdown.value = schools[0].school;

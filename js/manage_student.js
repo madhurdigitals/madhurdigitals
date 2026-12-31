@@ -1615,11 +1615,24 @@ async function msRestore(ids) {
   if (!ids.length) return;
   const names = ids.map(id => { const s = students.find(x => String(x[idKey]) === id); return s && s.Name ? `${id} ${s.Name}` : id; });
   if (!confirm(`Restore ${ids.length === 1 ? "this student" : ids.length + " students"} back into the school's list?\n\n${names.slice(0, 8).join("\n")}${names.length > 8 ? "\n…and " + (names.length - 8) + " more" : ""}`)) return;
-  const res = await restoreStudentsMany(ids);
+  let res = await restoreStudentsMany(ids);
   if (!res || res.error) { showToast("NOT restored: " + ((res && res.error) || "no answer from the server"), "error"); return; }
-  showToast(ids.length === 1 ? `Restored ${names[0]}` : `Restored ${ids.length} students`, "success");
-  ids.forEach(id => msSel.delete(id));
-  await loadStudents(true);
+  // P2f.6: every student has its own answer; a match with a student in school is refused unless "Restore anyway"
+  let results = Array.isArray(res.results) ? res.results : [];
+  const dups = results.filter(r => !r.ok && r.error_code === "possible_duplicate");
+  if (dups.length && confirm(`${dups.length} not restored - a student in school looks like the same person:\n\n` +
+      dups.slice(0, 8).map(r => `${r.id}: ${r.error}`).join("\n") + (dups.length > 8 ? "\n…" : "") +
+      `\n\nRestore anyway? Both records will stay.`)) {
+    const again = await restoreStudentsMany(dups.map(r => String(r.id)), true);
+    const byId = {};
+    ((again && again.results) || []).forEach(r => { byId[String(r.id)] = r; });
+    results = results.map(r => byId[String(r.id)] || r);
+  }
+  const done = results.filter(r => r.ok).map(r => String(r.id)), bad = results.filter(r => !r.ok);
+  if (!bad.length) showToast(done.length === 1 ? `Restored ${names[ids.indexOf(done[0])] || done[0]}` : `Restored ${done.length} students`, "success");
+  else showToast(`Restored ${done.length} · NOT restored ${bad.length}: ` + bad.slice(0, 3).map(r => `${r.id} (${r.error})`).join("; "), "error");
+  done.forEach(id => msSel.delete(id));
+  if (done.length) await loadStudents(true);
 }
 
 /* ── ID search: digits find IDs that end with them (or are them), in the whole selected list ── */
